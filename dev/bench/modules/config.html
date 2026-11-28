@@ -125,28 +125,28 @@ td { white-space: nowrap; }
 <h1>config</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 9f872e8 | Commit: 9f872e8d | 2026-11-20T05:39:47.552934+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-20T05:39:47.552934+00:00"></span></p>
+<p class="meta">Version: e608e35 | Commit: e608e35b | 2026-11-28T20:33:30.475885+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-28T20:33:30.475885+00:00"></span></p>
 <h2>config</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Cast Bool</td><td>zerodep</td><td>python-decouple</td><td>944.2 ns</td><td>1.9 µs</td><td>1.06M</td><td>514.7K</td><td title="CV=43.5% | rounds=83655">840.0 ns</td><td title="CV=43.5% | rounds=83655">31.4 µs</td><td title="CV=43.5% | rounds=83655">411.1 ns</td><td title="CV=43.5% | rounds=83655">990.0 ns</td><td title="CV=24.5% | rounds=72401">1.8 µs</td><td title="CV=24.5% | rounds=72401">27.6 µs</td><td title="CV=24.5% | rounds=72401">476.1 ns</td><td title="CV=24.5% | rounds=72401">2.0 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
-<tr><td>Cast Int</td><td>zerodep</td><td>python-decouple</td><td>920.1 ns</td><td>1.8 µs</td><td>1.09M</td><td>557.0K</td><td title="CV=35.3% | rounds=120759">804.0 ns</td><td title="CV=35.3% | rounds=120759">25.1 µs</td><td title="CV=35.3% | rounds=120759">324.9 ns</td><td title="CV=35.3% | rounds=120759">963.0 ns</td><td title="CV=30.5% | rounds=98049">1.6 µs</td><td title="CV=30.5% | rounds=98049">62.7 µs</td><td title="CV=30.5% | rounds=98049">547.9 ns</td><td title="CV=30.5% | rounds=98049">1.9 µs</td><td class="ratio-cell faster">2.0x faster</td></tr>
-<tr><td>Csv Cast</td><td>zerodep</td><td>python-decouple</td><td>2.1 µs</td><td>9.3 µs</td><td>479.9K</td><td>107.0K</td><td title="CV=26.0% | rounds=65994">1.9 µs</td><td title="CV=26.0% | rounds=65994">19.2 µs</td><td title="CV=26.0% | rounds=65994">542.5 ns</td><td title="CV=26.0% | rounds=65994">2.1 µs</td><td title="CV=16.1% | rounds=17903">8.5 µs</td><td title="CV=16.1% | rounds=17903">70.9 µs</td><td title="CV=16.1% | rounds=17903">1.5 µs</td><td title="CV=16.1% | rounds=17903">9.8 µs</td><td class="ratio-cell faster">4.5x faster</td></tr>
-<tr><td>Dotenv Lookup</td><td>zerodep</td><td>python-decouple</td><td>555.7 ns</td><td>1.3 µs</td><td>1.80M</td><td>744.6K</td><td title="CV=14.2% | rounds=88661">521.2 ns</td><td title="CV=14.2% | rounds=88661">5.5 µs</td><td title="CV=14.2% | rounds=88661">78.8 ns</td><td title="CV=14.2% | rounds=88661">574.8 ns</td><td title="CV=32.5% | rounds=118442">1.2 µs</td><td title="CV=32.5% | rounds=118442">35.8 µs</td><td title="CV=32.5% | rounds=118442">436.6 ns</td><td title="CV=32.5% | rounds=118442">1.9 µs</td><td class="ratio-cell faster">2.4x faster</td></tr>
-<tr><td>Env Lookup</td><td>zerodep</td><td>python-decouple</td><td>667.7 ns</td><td>1.3 µs</td><td>1.50M</td><td>742.1K</td><td title="CV=35.4% | rounds=103585">594.0 ns</td><td title="CV=35.4% | rounds=103585">19.8 µs</td><td title="CV=35.4% | rounds=103585">236.1 ns</td><td title="CV=35.4% | rounds=103585">719.0 ns</td><td title="CV=24.7% | rounds=5278">1.2 µs</td><td title="CV=24.7% | rounds=5278">12.4 µs</td><td title="CV=24.7% | rounds=5278">332.3 ns</td><td title="CV=24.7% | rounds=5278">1.4 µs</td><td class="ratio-cell faster">2.0x faster</td></tr>
+<tr><td>Cast Bool</td><td>zerodep</td><td>python-decouple</td><td>1.0 µs</td><td>2.3 µs</td><td>960.6K</td><td>435.0K</td><td title="CV=28.5% | rounds=111508">953.0 ns</td><td title="CV=28.5% | rounds=111508">48.1 µs</td><td title="CV=28.5% | rounds=111508">296.3 ns</td><td title="CV=28.5% | rounds=111508">1.1 µs</td><td title="CV=23.2% | rounds=73606">2.1 µs</td><td title="CV=23.2% | rounds=73606">54.8 µs</td><td title="CV=23.2% | rounds=73606">533.8 ns</td><td title="CV=23.2% | rounds=73606">2.3 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
+<tr><td>Cast Int</td><td>zerodep</td><td>python-decouple</td><td>1.0 µs</td><td>2.2 µs</td><td>984.9K</td><td>460.2K</td><td title="CV=44.9% | rounds=149679">898.0 ns</td><td title="CV=44.9% | rounds=149679">73.2 µs</td><td title="CV=44.9% | rounds=149679">455.8 ns</td><td title="CV=44.9% | rounds=149679">1.6 µs</td><td title="CV=29.3% | rounds=109398">1.9 µs</td><td title="CV=29.3% | rounds=109398">42.6 µs</td><td title="CV=29.3% | rounds=109398">637.6 ns</td><td title="CV=29.3% | rounds=109398">3.3 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
+<tr><td>Csv Cast</td><td>zerodep</td><td>python-decouple</td><td>2.4 µs</td><td>10.0 µs</td><td>420.3K</td><td>99.9K</td><td title="CV=21.3% | rounds=69731">2.2 µs</td><td title="CV=21.3% | rounds=69731">40.2 µs</td><td title="CV=21.3% | rounds=69731">507.9 ns</td><td title="CV=21.3% | rounds=69731">2.4 µs</td><td title="CV=12.8% | rounds=18239">9.6 µs</td><td title="CV=12.8% | rounds=18239">69.7 µs</td><td title="CV=12.8% | rounds=18239">1.3 µs</td><td title="CV=12.8% | rounds=18239">10.2 µs</td><td class="ratio-cell faster">4.2x faster</td></tr>
+<tr><td>Dotenv Lookup</td><td>zerodep</td><td>python-decouple</td><td>625.1 ns</td><td>1.5 µs</td><td>1.60M</td><td>653.8K</td><td title="CV=12.0% | rounds=79152">599.3 ns</td><td title="CV=12.0% | rounds=79152">3.3 µs</td><td title="CV=12.0% | rounds=79152">75.0 ns</td><td title="CV=12.0% | rounds=79152">621.4 ns</td><td title="CV=22.3% | rounds=119403">1.4 µs</td><td title="CV=22.3% | rounds=119403">20.4 µs</td><td title="CV=22.3% | rounds=119403">340.6 ns</td><td title="CV=22.3% | rounds=119403">1.6 µs</td><td class="ratio-cell faster">2.4x faster</td></tr>
+<tr><td>Env Lookup</td><td>zerodep</td><td>python-decouple</td><td>736.9 ns</td><td>1.5 µs</td><td>1.36M</td><td>657.9K</td><td title="CV=36.7% | rounds=141844">673.0 ns</td><td title="CV=36.7% | rounds=141844">60.7 µs</td><td title="CV=36.7% | rounds=141844">270.5 ns</td><td title="CV=36.7% | rounds=141844">812.0 ns</td><td title="CV=23.5% | rounds=5580">1.4 µs</td><td title="CV=23.5% | rounds=5580">18.2 µs</td><td title="CV=23.5% | rounds=5580">357.1 ns</td><td title="CV=23.5% | rounds=5580">1.6 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Config Init</td><td>zerodep_env_only</td><td>465.0 ns</td><td>2.15M</td><td title="CV=13.7% | rounds=86118">440.6 ns</td><td title="CV=13.7% | rounds=86118">3.8 µs</td><td title="CV=13.7% | rounds=86118">63.7 ns</td><td title="CV=13.7% | rounds=86118">477.0 ns</td></tr>
-<tr><td>Config Init</td><td>zerodep_with_dotenv</td><td>1.24 ms</td><td>804.3</td><td title="CV=42.9% | rounds=451">1.14 ms</td><td title="CV=42.9% | rounds=451">9.36 ms</td><td title="CV=42.9% | rounds=451">533.3 µs</td><td title="CV=42.9% | rounds=451">1.31 ms</td></tr>
-<tr><td>Config Init</td><td>zerodep_with_json</td><td>32.1 µs</td><td>31.1K</td><td title="CV=8.7% | rounds=11043">30.4 µs</td><td title="CV=8.7% | rounds=11043">93.8 µs</td><td title="CV=8.7% | rounds=11043">2.8 µs</td><td title="CV=8.7% | rounds=11043">37.4 µs</td></tr>
-<tr><td>Nested Json Lookup</td><td>zerodep</td><td>1.7 µs</td><td>602.4K</td><td title="CV=33.2% | rounds=71043">1.5 µs</td><td title="CV=33.2% | rounds=71043">39.3 µs</td><td title="CV=33.2% | rounds=71043">552.0 ns</td><td title="CV=33.2% | rounds=71043">1.7 µs</td></tr>
+<tr><td>Config Init</td><td>zerodep_env_only</td><td>503.0 ns</td><td>1.99M</td><td title="CV=10.7% | rounds=83369">484.1 ns</td><td title="CV=10.7% | rounds=83369">3.6 µs</td><td title="CV=10.7% | rounds=83369">53.7 ns</td><td title="CV=10.7% | rounds=83369">503.9 ns</td></tr>
+<tr><td>Config Init</td><td>zerodep_with_dotenv</td><td>1.41 ms</td><td>707.7</td><td title="CV=41.9% | rounds=418">1.29 ms</td><td title="CV=41.9% | rounds=418">10.34 ms</td><td title="CV=41.9% | rounds=418">592.5 µs</td><td title="CV=41.9% | rounds=418">1.48 ms</td></tr>
+<tr><td>Config Init</td><td>zerodep_with_json</td><td>37.0 µs</td><td>27.0K</td><td title="CV=8.6% | rounds=10011">35.4 µs</td><td title="CV=8.6% | rounds=10011">97.2 µs</td><td title="CV=8.6% | rounds=10011">3.2 µs</td><td title="CV=8.6% | rounds=10011">40.8 µs</td></tr>
+<tr><td>Nested Json Lookup</td><td>zerodep</td><td>1.8 µs</td><td>558.7K</td><td title="CV=23.0% | rounds=74344">1.6 µs</td><td title="CV=23.0% | rounds=74344">32.3 µs</td><td title="CV=23.0% | rounds=74344">411.4 ns</td><td title="CV=23.0% | rounds=74344">1.9 µs</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -217,13 +217,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [1059044.9159266064, 1086787.866386419, 479860.0322490058, 1799628.5958251103, 1497751.8040770686],
+        data: [960645.190470654, 984906.3215593596, 420344.57869947416, 1599730.4194164805, 1357018.1038557072],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "python-decouple" + ' (ops/s)',
-        data: [514701.11464088724, 557047.1435558632, 106997.63006341721, 744628.8312331386, 742136.3147085425],
+        data: [435032.11763536505, 460246.71091916854, 99907.66579478353, 653762.8010183937, 657862.3153478749],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

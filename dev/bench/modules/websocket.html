@@ -125,18 +125,18 @@ td { white-space: nowrap; }
 <h1>websocket</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 9f872e8 | Commit: 9f872e8d | 2026-11-20T05:39:47.552934+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-20T05:39:47.552934+00:00"></span></p>
+<p class="meta">Version: e608e35 | Commit: e608e35b | 2026-11-28T20:33:30.475885+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-28T20:33:30.475885+00:00"></span></p>
 <h2>websocket</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Burst Messages</td><td>zerodep</td><td>websockets</td><td>3.85 ms</td><td>6.40 ms</td><td>259.8</td><td>156.3</td><td title="CV=17.0% | rounds=262">3.49 ms</td><td title="CV=17.0% | rounds=262">9.97 ms</td><td title="CV=17.0% | rounds=262">652.7 µs</td><td title="CV=17.0% | rounds=262">4.51 ms</td><td title="CV=23.8% | rounds=118">4.85 ms</td><td title="CV=23.8% | rounds=118">14.55 ms</td><td title="CV=23.8% | rounds=118">1.52 ms</td><td title="CV=23.8% | rounds=118">9.22 ms</td><td class="ratio-cell faster">1.7x faster</td></tr>
-<tr><td>Concurrent Messages</td><td>zerodep</td><td>websockets</td><td>14.29 ms</td><td>19.53 ms</td><td>70.0</td><td>51.2</td><td title="CV=6.2% | rounds=71">13.45 ms</td><td title="CV=6.2% | rounds=71">21.09 ms</td><td title="CV=6.2% | rounds=71">887.8 µs</td><td title="CV=6.2% | rounds=71">14.71 ms</td><td title="CV=7.5% | rounds=51">18.07 ms</td><td title="CV=7.5% | rounds=51">29.00 ms</td><td title="CV=7.5% | rounds=51">1.46 ms</td><td title="CV=7.5% | rounds=51">20.33 ms</td><td class="ratio-cell faster">1.4x faster</td></tr>
-<tr><td>Connection Setup</td><td>zerodep</td><td>websockets</td><td>337.2 µs</td><td>1.26 ms</td><td>3.0K</td><td>791.8</td><td title="CV=17.2% | rounds=1319">246.4 µs</td><td title="CV=17.2% | rounds=1319">659.6 µs</td><td title="CV=17.2% | rounds=1319">57.9 µs</td><td title="CV=17.2% | rounds=1319">450.4 µs</td><td title="CV=44.9% | rounds=618">1.07 ms</td><td title="CV=44.9% | rounds=618">15.08 ms</td><td title="CV=44.9% | rounds=618">566.9 µs</td><td title="CV=44.9% | rounds=618">1.41 ms</td><td class="ratio-cell faster">3.7x faster</td></tr>
-<tr><td>Json Rpc Roundtrip</td><td>zerodep</td><td>websockets</td><td>65.4 µs</td><td>103.1 µs</td><td>15.3K</td><td>9.7K</td><td title="CV=12.6% | rounds=6809">59.4 µs</td><td title="CV=12.6% | rounds=6809">187.1 µs</td><td title="CV=12.6% | rounds=6809">8.2 µs</td><td title="CV=12.6% | rounds=6809">85.5 µs</td><td title="CV=16.4% | rounds=4445">79.5 µs</td><td title="CV=16.4% | rounds=4445">475.0 µs</td><td title="CV=16.4% | rounds=4445">16.9 µs</td><td title="CV=16.4% | rounds=4445">128.2 µs</td><td class="ratio-cell faster">1.6x faster</td></tr>
-<tr><td>Large Payload</td><td>zerodep</td><td>websockets</td><td>4.86 ms</td><td>2.53 ms</td><td>205.8</td><td>395.1</td><td title="CV=1.4% | rounds=197">4.78 ms</td><td title="CV=1.4% | rounds=197">5.37 ms</td><td title="CV=1.4% | rounds=197">67.2 µs</td><td title="CV=1.4% | rounds=197">4.96 ms</td><td title="CV=5.1% | rounds=369">2.43 ms</td><td title="CV=5.1% | rounds=369">3.75 ms</td><td title="CV=5.1% | rounds=369">128.2 µs</td><td title="CV=5.1% | rounds=369">2.65 ms</td><td class="ratio-cell slower">1.9x slower</td></tr>
+<tr><td>Burst Messages</td><td>zerodep</td><td>websockets</td><td>3.88 ms</td><td>6.28 ms</td><td>257.8</td><td>159.2</td><td title="CV=22.2% | rounds=253">3.26 ms</td><td title="CV=22.2% | rounds=253">6.31 ms</td><td title="CV=22.2% | rounds=253">860.7 µs</td><td title="CV=22.2% | rounds=253">5.70 ms</td><td title="CV=17.0% | rounds=116">4.84 ms</td><td title="CV=17.0% | rounds=116">8.76 ms</td><td title="CV=17.0% | rounds=116">1.07 ms</td><td title="CV=17.0% | rounds=116">8.19 ms</td><td class="ratio-cell faster">1.6x faster</td></tr>
+<tr><td>Concurrent Messages</td><td>zerodep</td><td>websockets</td><td>11.84 ms</td><td>17.37 ms</td><td>84.5</td><td>57.6</td><td title="CV=12.0% | rounds=82">10.85 ms</td><td title="CV=12.0% | rounds=82">24.17 ms</td><td title="CV=12.0% | rounds=82">1.42 ms</td><td title="CV=12.0% | rounds=82">12.22 ms</td><td title="CV=12.9% | rounds=58">15.53 ms</td><td title="CV=12.9% | rounds=58">33.79 ms</td><td title="CV=12.9% | rounds=58">2.24 ms</td><td title="CV=12.9% | rounds=58">17.70 ms</td><td class="ratio-cell faster">1.5x faster</td></tr>
+<tr><td>Connection Setup</td><td>zerodep</td><td>websockets</td><td>331.2 µs</td><td>1.16 ms</td><td>3.0K</td><td>865.2</td><td title="CV=14.9% | rounds=1650">263.5 µs</td><td title="CV=14.9% | rounds=1650">955.9 µs</td><td title="CV=14.9% | rounds=1650">49.3 µs</td><td title="CV=14.9% | rounds=1650">423.4 µs</td><td title="CV=42.5% | rounds=659">1.00 ms</td><td title="CV=42.5% | rounds=659">11.84 ms</td><td title="CV=42.5% | rounds=659">491.6 µs</td><td title="CV=42.5% | rounds=659">1.25 ms</td><td class="ratio-cell faster">3.5x faster</td></tr>
+<tr><td>Json Rpc Roundtrip</td><td>zerodep</td><td>websockets</td><td>64.5 µs</td><td>106.1 µs</td><td>15.5K</td><td>9.4K</td><td title="CV=24.5% | rounds=8276">56.5 µs</td><td title="CV=24.5% | rounds=8276">774.5 µs</td><td title="CV=24.5% | rounds=8276">15.8 µs</td><td title="CV=24.5% | rounds=8276">87.4 µs</td><td title="CV=31.7% | rounds=5235">83.2 µs</td><td title="CV=31.7% | rounds=5235">1.76 ms</td><td title="CV=31.7% | rounds=5235">33.7 µs</td><td title="CV=31.7% | rounds=5235">128.6 µs</td><td class="ratio-cell faster">1.6x faster</td></tr>
+<tr><td>Large Payload</td><td>zerodep</td><td>websockets</td><td>5.52 ms</td><td>2.82 ms</td><td>181.1</td><td>354.2</td><td title="CV=9.1% | rounds=173">5.34 ms</td><td title="CV=9.1% | rounds=173">10.98 ms</td><td title="CV=9.1% | rounds=173">504.2 µs</td><td title="CV=9.1% | rounds=173">5.74 ms</td><td title="CV=3.9% | rounds=340">2.73 ms</td><td title="CV=3.9% | rounds=340">4.39 ms</td><td title="CV=3.9% | rounds=340">110.0 µs</td><td title="CV=3.9% | rounds=340">2.91 ms</td><td class="ratio-cell slower">2.0x slower</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -208,13 +208,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [259.80126577565636, 69.98312510702513, 2965.769742190802, 15297.570812052547, 205.79641588506058],
+        data: [257.8462333645829, 84.46521702796619, 3018.893602908773, 15502.759646718257, 181.13177899175733],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "websockets" + ' (ops/s)',
-        data: [156.2514758231384, 51.21032248438823, 791.8131582944219, 9700.006513011793, 395.1393689912553],
+        data: [159.23191531626776, 57.56282039501415, 865.2318290472039, 9421.907024836166, 354.1890654350953],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

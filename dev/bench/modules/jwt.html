@@ -125,18 +125,18 @@ td { white-space: nowrap; }
 <h1>jwt</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 9f872e8 | Commit: 9f872e8d | 2026-11-20T05:39:47.552934+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-20T05:39:47.552934+00:00"></span></p>
+<p class="meta">Version: e608e35 | Commit: e608e35b | 2026-11-28T20:33:30.475885+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-28T20:33:30.475885+00:00"></span></p>
 <h2>jwt</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Ecdsa Verify</td><td>zerodep</td><td>pyjwt</td><td>127.5 µs</td><td>98.9 µs</td><td>7.8K</td><td>10.1K</td><td title="CV=12.0% | rounds=2602">116.4 µs</td><td title="CV=12.0% | rounds=2602">563.8 µs</td><td title="CV=12.0% | rounds=2602">15.3 µs</td><td title="CV=12.0% | rounds=2602">153.2 µs</td><td title="CV=6.2% | rounds=3208">92.8 µs</td><td title="CV=6.2% | rounds=3208">149.9 µs</td><td title="CV=6.2% | rounds=3208">6.2 µs</td><td title="CV=6.2% | rounds=3208">110.4 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
-<tr><td>Hmac Sign</td><td>zerodep</td><td>pyjwt</td><td>12.8 µs</td><td>11.2 µs</td><td>78.4K</td><td>89.1K</td><td title="CV=13.6% | rounds=15576">11.8 µs</td><td title="CV=13.6% | rounds=15576">70.7 µs</td><td title="CV=13.6% | rounds=15576">1.7 µs</td><td title="CV=13.6% | rounds=15576">13.3 µs</td><td title="CV=15.1% | rounds=10625">10.4 µs</td><td title="CV=15.1% | rounds=10625">100.7 µs</td><td title="CV=15.1% | rounds=10625">1.7 µs</td><td title="CV=15.1% | rounds=10625">11.7 µs</td><td class="ratio-cell slower">1.1x slower</td></tr>
-<tr><td>Hmac Verify</td><td>zerodep</td><td>pyjwt</td><td>20.2 µs</td><td>15.6 µs</td><td>49.5K</td><td>64.0K</td><td title="CV=46.9% | rounds=1850">18.0 µs</td><td title="CV=46.9% | rounds=1850">383.2 µs</td><td title="CV=46.9% | rounds=1850">9.5 µs</td><td title="CV=46.9% | rounds=1850">22.7 µs</td><td title="CV=18.3% | rounds=8099">14.3 µs</td><td title="CV=18.3% | rounds=8099">130.3 µs</td><td title="CV=18.3% | rounds=8099">2.9 µs</td><td title="CV=18.3% | rounds=8099">16.8 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
-<tr><td>Rsa Pss Verify</td><td>zerodep</td><td>pyjwt</td><td>89.0 µs</td><td>45.9 µs</td><td>11.2K</td><td>21.8K</td><td title="CV=7.1% | rounds=3403">82.5 µs</td><td title="CV=7.1% | rounds=3403">154.6 µs</td><td title="CV=7.1% | rounds=3403">6.3 µs</td><td title="CV=7.1% | rounds=3403">100.8 µs</td><td title="CV=13.3% | rounds=4696">41.3 µs</td><td title="CV=13.3% | rounds=4696">83.7 µs</td><td title="CV=13.3% | rounds=4696">6.1 µs</td><td title="CV=13.3% | rounds=4696">59.3 µs</td><td class="ratio-cell slower">1.9x slower</td></tr>
-<tr><td>Rsa Verify</td><td>zerodep</td><td>pyjwt</td><td>66.6 µs</td><td>40.2 µs</td><td>15.0K</td><td>24.9K</td><td title="CV=7.5% | rounds=1580">60.8 µs</td><td title="CV=7.5% | rounds=1580">112.0 µs</td><td title="CV=7.5% | rounds=1580">5.0 µs</td><td title="CV=7.5% | rounds=1580">76.8 µs</td><td title="CV=13.9% | rounds=2438">37.2 µs</td><td title="CV=13.9% | rounds=2438">147.2 µs</td><td title="CV=13.9% | rounds=2438">5.6 µs</td><td title="CV=13.9% | rounds=2438">49.9 µs</td><td class="ratio-cell slower">1.7x slower</td></tr>
+<tr><td>Ecdsa Verify</td><td>zerodep</td><td>pyjwt</td><td>128.0 µs</td><td>99.0 µs</td><td>7.8K</td><td>10.1K</td><td title="CV=4.3% | rounds=2786">123.7 µs</td><td title="CV=4.3% | rounds=2786">181.6 µs</td><td title="CV=4.3% | rounds=2786">5.5 µs</td><td title="CV=4.3% | rounds=2786">136.4 µs</td><td title="CV=5.2% | rounds=3654">95.4 µs</td><td title="CV=5.2% | rounds=3654">148.1 µs</td><td title="CV=5.2% | rounds=3654">5.1 µs</td><td title="CV=5.2% | rounds=3654">107.6 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
+<tr><td>Hmac Sign</td><td>zerodep</td><td>pyjwt</td><td>14.8 µs</td><td>12.7 µs</td><td>67.7K</td><td>79.0K</td><td title="CV=13.9% | rounds=16066">14.1 µs</td><td title="CV=13.9% | rounds=16066">69.9 µs</td><td title="CV=13.9% | rounds=16066">2.0 µs</td><td title="CV=13.9% | rounds=16066">14.8 µs</td><td title="CV=12.2% | rounds=11939">12.1 µs</td><td title="CV=12.2% | rounds=11939">73.2 µs</td><td title="CV=12.2% | rounds=11939">1.6 µs</td><td title="CV=12.2% | rounds=11939">12.7 µs</td><td class="ratio-cell slower">1.2x slower</td></tr>
+<tr><td>Hmac Verify</td><td>zerodep</td><td>pyjwt</td><td>23.2 µs</td><td>18.2 µs</td><td>43.2K</td><td>55.0K</td><td title="CV=42.5% | rounds=2005">21.1 µs</td><td title="CV=42.5% | rounds=2005">450.5 µs</td><td title="CV=42.5% | rounds=2005">9.8 µs</td><td title="CV=42.5% | rounds=2005">25.0 µs</td><td title="CV=11.2% | rounds=9158">17.2 µs</td><td title="CV=11.2% | rounds=9158">64.3 µs</td><td title="CV=11.2% | rounds=9158">2.0 µs</td><td title="CV=11.2% | rounds=9158">19.5 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
+<tr><td>Rsa Pss Verify</td><td>zerodep</td><td>pyjwt</td><td>97.1 µs</td><td>50.9 µs</td><td>10.3K</td><td>19.6K</td><td title="CV=6.0% | rounds=4750">93.0 µs</td><td title="CV=6.0% | rounds=4750">154.1 µs</td><td title="CV=6.0% | rounds=4750">5.9 µs</td><td title="CV=6.0% | rounds=4750">105.4 µs</td><td title="CV=6.7% | rounds=5197">48.4 µs</td><td title="CV=6.7% | rounds=5197">92.0 µs</td><td title="CV=6.7% | rounds=5197">3.4 µs</td><td title="CV=6.7% | rounds=5197">58.3 µs</td><td class="ratio-cell slower">1.9x slower</td></tr>
+<tr><td>Rsa Verify</td><td>zerodep</td><td>pyjwt</td><td>73.9 µs</td><td>44.1 µs</td><td>13.5K</td><td>22.7K</td><td title="CV=6.3% | rounds=1583">71.0 µs</td><td title="CV=6.3% | rounds=1583">145.1 µs</td><td title="CV=6.3% | rounds=1583">4.7 µs</td><td title="CV=6.3% | rounds=1583">81.4 µs</td><td title="CV=8.7% | rounds=2652">41.5 µs</td><td title="CV=8.7% | rounds=2652">93.8 µs</td><td title="CV=8.7% | rounds=2652">3.8 µs</td><td title="CV=8.7% | rounds=2652">52.3 µs</td><td class="ratio-cell slower">1.7x slower</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -208,13 +208,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [7841.066110097851, 78351.58092976308, 49544.876741530155, 11229.888661637866, 15016.913321653159],
+        data: [7811.066221707012, 67733.5383357039, 43171.55233124964, 10301.477197901846, 13538.554905140936],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "pyjwt" + ' (ops/s)',
-        data: [10115.010571301844, 89054.00175615847, 64038.22095450867, 21798.756314563536, 24891.401054875947],
+        data: [10100.15910975685, 78976.10035648794, 55042.87222591694, 19637.692620072943, 22663.479446543126],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

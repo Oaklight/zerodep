@@ -290,7 +290,7 @@ class V02Server:
                     "capabilities": self.advertised_capabilities
                     or {
                         "tools": {"listChanged": True},
-                        "resources": {"listChanged": True},
+                        "resources": {"listChanged": True, "subscribe": True},
                         "prompts": {"listChanged": True},
                     },
                     "instructions": "v0.2 server",
@@ -571,6 +571,26 @@ def test_mrtr_round_trip_bound(server) -> None:
     assert "2 retries" in str(excinfo.value)
     assert len(seen) == 2
     assert len(server.posts_for("tools/call")) == 3
+
+
+def test_mrtr_zero_retries_raises_typed_error(server) -> None:
+    """Rule MCP-MRTR-BOUND: zero retries accepts the first interim result."""
+    seen: list[zd.InputRequiredResult] = []
+
+    async def body():
+        async with _client(server) as client:
+            await client.call_tool(
+                "needs_input",
+                {},
+                max_input_rounds=0,
+                input_handler=lambda required: seen.append(required),
+            )
+
+    with pytest.raises(zd.MCPInputRequiredError) as excinfo:
+        run(body())
+    assert excinfo.value.result.request_state == "opaque-state"
+    assert seen == []
+    assert len(server.posts_for("tools/call")) == 1
 
 
 def test_state_only_input_retries_without_handler_and_backs_off(
@@ -965,6 +985,20 @@ def test_subscribe_rejects_unadvertised_capability(server) -> None:
             await client.subscribe({"promptsListChanged": True})
 
     with pytest.raises(zd.MCPCapabilityError, match="prompts"):
+        run(body())
+
+
+def test_subscribe_requires_resource_subscribe_subcapability(server) -> None:
+    """Rule MCP-SUBSCRIBE-CAP: URI subscriptions need resources.subscribe."""
+    server.advertised_capabilities = {"resources": {"listChanged": True}}
+
+    async def body():
+        async with _client(server) as client:
+            await client.subscribe(
+                {"resourceSubscriptions": ["file:///project/config.json"]}
+            )
+
+    with pytest.raises(zd.MCPCapabilityError, match=r"resources\.subscribe"):
         run(body())
 
 

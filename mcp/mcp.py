@@ -3142,7 +3142,8 @@ class MCPClient:
                 be synchronous or return an awaitable.  It is not called for
                 an ``input_required`` result that carries only ``requestState``.
             max_input_rounds: Maximum number of retries after the first
-                request.  ``N`` retries allow ``N + 1`` requests.
+                request.  ``N`` retries allow ``N + 1`` requests; ``0`` raises
+                on the first interim result instead of retrying.
             timeout: Per-request timeout.
             extra_headers: Additional request headers.
             log_level: Optional per-request ``logLevel`` metadata value.
@@ -3154,8 +3155,8 @@ class MCPClient:
             MCPInputRequiredError: No handler was supplied for input requests,
                 the handler declined, or the retry limit was reached.
         """
-        if max_input_rounds <= 0:
-            raise ValueError("max_input_rounds must be positive")
+        if max_input_rounds < 0:
+            raise ValueError("max_input_rounds must be non-negative")
         current = dict(params or {})
         retries = 0
         state_only_delay = _STATE_ONLY_BACKOFF_INITIAL_SECONDS
@@ -3401,7 +3402,8 @@ class MCPClient:
                 :class:`InputRequiredResult` and returns an ``inputResponses``
                 mapping or ``None``.
             max_input_rounds: Maximum number of MRTR retries after the first
-                request.  ``N`` retries allow ``N + 1`` requests.
+                request.  ``N`` retries allow ``N + 1`` requests; ``0`` raises
+                on the first interim result instead of retrying.
             log_level: Optional per-request ``logLevel`` metadata value.
 
         Returns:
@@ -3511,13 +3513,12 @@ class MCPClient:
                     f"server did not advertise the {attribute} capability "
                     f"required by {key}"
                 )
-        if (
-            notifications.get("resourceSubscriptions")
-            and capabilities.resources is None
-        ):
+        if notifications.get("resourceSubscriptions") and not (
+            capabilities.resources or {}
+        ).get("subscribe"):
             raise MCPCapabilityError(
-                "server did not advertise the resources capability required by "
-                "resourceSubscriptions"
+                "server did not advertise the resources.subscribe capability "
+                "required by resourceSubscriptions"
             )
         total_timeout = timeout if timeout is not None else self._timeout
         requested = dict(notifications)

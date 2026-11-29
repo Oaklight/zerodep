@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -130,7 +131,9 @@ for _signal in (signal.SIGTERM, signal.SIGINT):
         pass
 
 if SCENARIO == "grandchild" and GRANDCHILD_PID:
-    _grandchild = subprocess.Popen(["sleep", "300"])
+    _grandchild = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(300)"]
+    )
     with open(GRANDCHILD_PID, "w", encoding="utf-8") as _handle:
         _handle.write(str(_grandchild.pid))
 
@@ -882,7 +885,38 @@ def test_stdio_unknown_request(stdio_server) -> None:
     assert "result" not in replies[-1]
 
 
-@pytest.mark.skipif(os.name != "posix", reason="POSIX process groups")
+def _pid_is_alive(pid: int) -> bool:
+    """Return whether *pid* is still running, without signalling it."""
+    if os.name == "nt":
+        listed = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return str(pid) in listed.stdout
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _force_kill(pid: int) -> None:
+    """Kill *pid* and ignore a process that is already gone."""
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/F", "/PID", str(pid)],
+            capture_output=True,
+            check=False,
+        )
+        return
+    try:
+        os.kill(pid, 9)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def test_stdio_clean_exit_reaps_grandchild(stdio_server, tmp_path) -> None:
     """Rule MCP-STDIO-CLEAN-EXIT-REAPS-GRANDCHILD: close reaps the group."""
     pid_path = tmp_path / "grandchild.pid"
@@ -906,18 +940,13 @@ def test_stdio_clean_exit_reaps_grandchild(stdio_server, tmp_path) -> None:
             await asyncio.wait_for(transport.close(), 5)
             deadline = time.monotonic() + 2
             while time.monotonic() < deadline:
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
+                if not _pid_is_alive(pid):
                     return
                 await asyncio.sleep(0.02)
             pytest.fail(f"grandchild {pid} survived close()")
         finally:
             if pid is not None:
-                try:
-                    os.kill(pid, 9)
-                except (ProcessLookupError, PermissionError):
-                    pass
+                _force_kill(pid)
             if transport.is_running:
                 await asyncio.wait_for(transport.close(), 5)
 

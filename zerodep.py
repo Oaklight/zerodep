@@ -48,6 +48,7 @@ CACHE_DIR = Path.home() / ".zerodep" / "cache"
 MANIFEST_PATH = "manifest.json"
 LOCK_FILENAME = "zerodep.lock.json"
 LOCK_VERSION = 1
+BUNDLE_FORMAT_VERSION = 1
 LATEST_RELEASE_TTL = 3600  # seconds
 
 
@@ -955,6 +956,31 @@ def _state_rows(lock: dict | None, manifest: dict, target: Path) -> list[dict]:
     return sorted(rows, key=lambda row: row["name"])
 
 
+def _bundle_upstream_changes(entry: dict, modules: dict) -> tuple[bool, list[str]]:
+    """Return whether a bundle's embedded modules changed upstream.
+
+    The second value lists embedded modules that no longer exist in the
+    manifest.  A bundle is a single installed unit, so a removed dependency
+    makes the bundle stale rather than only that dependency.
+    """
+    bundle = entry.get("bundle")
+    if not isinstance(bundle, dict):
+        return False, []
+    recorded = bundle.get("modules", {})
+    changed = bundle.get("format") != BUNDLE_FORMAT_VERSION
+    removed: list[str] = []
+    for component, rec in recorded.items():
+        latest = modules.get(component)
+        if latest is None:
+            removed.append(component)
+            continue
+        if latest.get("content_hash") != rec.get("upstream_hash"):
+            changed = True
+        if latest.get("version") != rec.get("version"):
+            changed = True
+    return changed, removed
+
+
 def _tracked_state_rows(tracked: dict, manifest: dict, target: Path) -> list[dict]:
     """Return state rows for the modules recorded in the lock."""
     modules = manifest["modules"]
@@ -979,7 +1005,14 @@ def _tracked_state_rows(tracked: dict, manifest: dict, target: Path) -> list[dic
         latest_hash = latest.get("content_hash")
         upstream = bool(latest_hash) and latest_hash != entry.get("upstream_hash")
         comparison = _compare_versions(entry.get("version"), latest.get("version"))
-        if name not in modules:
+        bundle = entry.get("bundle")
+        removed_components: list[str] = []
+        if isinstance(bundle, dict):
+            bundle_changed, removed_components = _bundle_upstream_changes(
+                entry, modules
+            )
+            upstream = upstream or bundle_changed
+        if name not in modules or removed_components:
             state = STATE_REMOVED
         elif upstream and modified:
             state = STATE_CONFLICT
@@ -995,18 +1028,27 @@ def _tracked_state_rows(tracked: dict, manifest: dict, target: Path) -> list[dic
             state = STATE_MODIFIED
         else:
             state = STATE_UP_TO_DATE
-        missing_deps = [dep for dep in latest.get("deps", []) if dep not in tracked]
-        rows.append(
-            {
-                "name": name,
-                "installed_version": entry.get("version"),
-                "latest_version": latest.get("version"),
-                "state": state,
-                "requested": entry.get("requested", True),
-                "tracked": True,
-                "missing_deps": missing_deps,
+        if isinstance(bundle, dict):
+            missing_deps: list[str] = []
+        else:
+            missing_deps = [dep for dep in latest.get("deps", []) if dep not in tracked]
+        row = {
+            "name": name,
+            "installed_version": entry.get("version"),
+            "latest_version": latest.get("version"),
+            "state": state,
+            "requested": entry.get("requested", True),
+            "tracked": True,
+            "missing_deps": missing_deps,
+        }
+        if isinstance(bundle, dict):
+            row["bundle"] = {
+                "root": bundle.get("root", name),
+                "file": bundle.get("file"),
+                "modules": sorted(bundle.get("modules", {})),
+                "removed_modules": removed_components,
             }
-        )
+        rows.append(row)
     return rows
 
 
@@ -1134,6 +1176,7 @@ def _record_modules(
     requested: set[str],
     ref: str,
     target: Path,
+    bundles: dict[str, dict] | None = None,
 ) -> None:
     """Write or update the lock after installing *writes*."""
     if lock is None:
@@ -1152,12 +1195,17 @@ def _record_modules(
     lock["generated_by"] = f"zerodep {__version__}"
     lock["source"] = {"repo": f"{REPO_OWNER}/{REPO_NAME}", "ref": ref}
     modules_data = manifest["modules"]
+    bundle_meta = bundles or {}
     for name, files in writes.items():
         entry = lock["modules"].get(name, {})
         entry["version"] = modules_data[name].get("version")
         entry["upstream_hash"] = modules_data[name].get("content_hash")
         entry["files"] = files
         entry["requested"] = bool(entry.get("requested")) or name in requested
+        if name in bundle_meta:
+            entry["bundle"] = bundle_meta[name]
+        else:
+            entry.pop("bundle", None)
         lock["modules"][name] = entry
     lock["source"] = {"repo": f"{REPO_OWNER}/{REPO_NAME}", "ref": ref}
     _save_lock(target, lock)
@@ -1391,8 +1439,33 @@ def cmd_add(args: argparse.Namespace) -> None:
     lock = _load_lock(target)
     tracked = (lock or {}).get("modules", {})
 
-    # Build file list, preserving the layout of already tracked modules
-    file_plan = _plan_files(to_copy, manifest, target, nested=args.nested, lock=lock)
+    bundle_plan: list[tuple[str, list[str], Path]] = []
+    if getattr(args, "bundle", False):
+        if args.no_deps:
+            _die("--bundle cannot be combined with --no-deps")
+        for root in dict.fromkeys(args.modules):
+            order = _resolve_deps([root], manifest)
+            bundle_plan.append(
+                (root, order, _bundle_dest(root, target, nested=args.nested))
+            )
+        shared: dict[str, int] = {}
+        for _root, order, _dest in bundle_plan:
+            for dep in order[:-1]:
+                shared[dep] = shared.get(dep, 0) + 1
+        duplicated = sorted(name for name, count in shared.items() if count > 1)
+        if duplicated:
+            _warn(
+                "multiple bundles embed the same dependencies: "
+                f"{', '.join(duplicated)}; each bundle keeps its own copy"
+            )
+        file_plan = [
+            (root, f"{root}/{root}.py", dest) for root, _order, dest in bundle_plan
+        ]
+    else:
+        # Build file list, preserving the layout of already tracked modules
+        file_plan = _plan_files(
+            to_copy, manifest, target, nested=args.nested, lock=lock
+        )
     if not file_plan:
         _ok("Nothing to copy.")
         return
@@ -1408,7 +1481,13 @@ def cmd_add(args: argparse.Namespace) -> None:
             "move your changes aside first."
         )
 
-    _warn_flat_shadows(file_plan, target, lock, requested)
+    _warn_flat_shadows(
+        file_plan,
+        target,
+        lock,
+        requested,
+        bundled={root for root, _order, _dest in bundle_plan},
+    )
 
     if args.dry_run:
         _print_add_plan(file_plan, requested, target)
@@ -1420,17 +1499,34 @@ def cmd_add(args: argparse.Namespace) -> None:
     ):
         return
 
-    writes = _write_files(
-        file_plan,
-        modules_data,
-        target,
-        offline=args.offline,
-        ref=args.ref,
-        local=args.local,
-    )
+    bundles: dict[str, dict] = {}
+    if bundle_plan:
+        writes, bundles = _write_bundles(
+            bundle_plan,
+            manifest,
+            target,
+            offline=args.offline,
+            ref=args.ref,
+            local=args.local,
+        )
+    else:
+        writes = _write_files(
+            file_plan,
+            modules_data,
+            target,
+            offline=args.offline,
+            ref=args.ref,
+            local=args.local,
+        )
     if not args.no_lock:
         _record_modules(
-            lock, manifest, writes, requested=requested, ref=args.ref, target=target
+            lock,
+            manifest,
+            writes,
+            requested=requested,
+            ref=args.ref,
+            target=target,
+            bundles=bundles,
         )
 
     _ok(f"Copied {sum(len(f) for f in writes.values())} file(s) to {target}")
@@ -1441,6 +1537,7 @@ def _warn_flat_shadows(
     target: Path,
     lock: dict | None = None,
     requested: set[str] | None = None,
+    bundled: set[str] | None = None,
 ) -> None:
     """Warn when a flat copy may shadow an importable top-level module.
 
@@ -1460,6 +1557,7 @@ def _warn_flat_shadows(
     # manifest, which the parsed manifest cannot answer.
     checkout_root = cli_root if _is_catalog_root(cli_root) else None
     tracked = (lock or {}).get("modules", {})
+    bundle_roots = bundled or set()
     quoted = f'"{target}"'
     warned: list[tuple[str, Path, str, str]] = []
     for mod_name, _remote, dest in file_plan:
@@ -1523,20 +1621,25 @@ def _warn_flat_shadows(
             )
         ]
         add = " ".join(sorted(requested))
+        bundle_flag = (
+            " --bundle" if any(name in bundle_roots for name in requested) else ""
+        )
         if remove:
             remedy = (
                 f"  Reinstall the set nested: 'zerodep remove "
                 f"{' '.join(remove)} -d {quoted}', then 'zerodep add "
-                f"{add} --nested -d {quoted}' (move local edits aside first, "
-                f"or add --force to the remove command to discard them)."
+                f"{add}{bundle_flag} --nested -d {quoted}' (move local edits "
+                f"aside first, or add --force to the remove command to discard "
+                f"them)."
             )
         else:
             remedy = (
-                f"  Use 'zerodep add {add} --nested -d {quoted}' to copy "
-                f"into subdirectories."
+                f"  Use 'zerodep add {add}{bundle_flag} --nested -d {quoted}' "
+                f"to copy into subdirectories."
             )
     else:
         mod_name = warned[0][0]
+        bundle_flag = " --bundle" if mod_name in bundle_roots else ""
         locked_flat = any(
             len(Path(rel).parts) == 1
             for rel in tracked.get(mod_name, {}).get("files", {})
@@ -1544,13 +1647,13 @@ def _warn_flat_shadows(
         if locked_flat:
             remedy = (
                 f"  Reinstall it nested: 'zerodep remove {mod_name} "
-                f"-d {quoted}', then 'zerodep add {mod_name} --nested "
-                f"-d {quoted}'."
+                f"-d {quoted}', then 'zerodep add {mod_name}{bundle_flag} "
+                f"--nested -d {quoted}'."
             )
         else:
             remedy = (
-                f"  Use 'zerodep add {mod_name} --nested -d {quoted}' to "
-                f"copy into a subdirectory."
+                f"  Use 'zerodep add {mod_name}{bundle_flag} --nested "
+                f"-d {quoted}' to copy into a subdirectory."
             )
     # A remedy block, not a warning of its own: print it without the
     # "warning:" prefix so it reads as advice attached to the lines above.
@@ -1630,6 +1733,23 @@ def _select_update_candidates(
     if not args.no_deps:
         selected = _resolve_deps(selected, manifest)
 
+    # A bundled root already contains its dependency closure.  Do not treat
+    # those embedded modules as separately installed modules, unless the user
+    # named one explicitly or it is tracked as its own install.
+    tracked = (lock or {}).get("modules", {})
+    explicit = set(args.modules)
+    embedded: set[str] = set()
+    for name in selected:
+        entry = tracked.get(name, {})
+        if isinstance(entry.get("bundle"), dict):
+            embedded.update(_resolve_deps([name], manifest))
+            embedded.discard(name)
+    selected = [
+        name
+        for name in selected
+        if name not in embedded or name in explicit or name in tracked
+    ]
+
     candidates: list[str] = []
     skipped: list[str] = []
     for name in selected:
@@ -1682,6 +1802,79 @@ def _print_update_diff(
         )
 
 
+def _write_update_outputs(
+    candidates: list[str],
+    rows: dict[str, dict],
+    manifest: dict,
+    target: Path,
+    lock: dict | None,
+    *,
+    nested: bool,
+    offline: bool,
+    ref: str,
+    local: bool,
+) -> tuple[dict[str, dict[str, str]], dict[str, dict]]:
+    """Write update candidates, rebuilding bundle roots as bundles."""
+    tracked = (lock or {}).get("modules", {})
+    bundle_roots = [
+        name
+        for name in candidates
+        if isinstance(tracked.get(name, {}).get("bundle"), dict)
+    ]
+    regular = [name for name in candidates if name not in bundle_roots]
+    file_plan = _plan_files(regular, manifest, target, nested=nested, lock=lock)
+    bundle_plan = [
+        (
+            root,
+            _resolve_deps([root], manifest),
+            _bundle_dest(root, target, nested=nested),
+        )
+        for root in bundle_roots
+    ]
+
+    shadow_plan = file_plan + [
+        (root, f"{root}/{root}.py", dest) for root, _order, dest in bundle_plan
+    ]
+    _warn_flat_shadows(
+        shadow_plan,
+        target,
+        lock,
+        set(candidates),
+        bundled=set(bundle_roots),
+    )
+
+    writes: dict[str, dict[str, str]] = {}
+    bundles: dict[str, dict] = {}
+    if regular:
+        writes.update(
+            _write_files(
+                file_plan,
+                manifest["modules"],
+                target,
+                offline=offline,
+                ref=ref,
+                local=local,
+            )
+        )
+    if bundle_plan:
+        bundle_writes, bundles = _write_bundles(
+            bundle_plan,
+            manifest,
+            target,
+            offline=offline,
+            ref=ref,
+            local=local,
+        )
+        writes.update(bundle_writes)
+    for name in candidates:
+        row = rows[name]
+        print(
+            f"{name}: {row['installed_version'] or '—'} -> "
+            f"{row['latest_version'] or '—'}  updated"
+        )
+    return writes, bundles
+
+
 def cmd_update(args: argparse.Namespace) -> None:
     """Update modules, skipping anything modified locally."""
     target = Path(_resolve_dir(args)).resolve()
@@ -1713,22 +1906,37 @@ def cmd_update(args: argparse.Namespace) -> None:
         if row["state"] == STATE_OUTDATED and _is_same_version(
             row["installed_version"], row["latest_version"]
         ):
+            detail = (
+                "a bundled module changed upstream; rebuilding the bundle"
+                if row.get("bundle")
+                else "content differs; updating"
+            )
             _warn(
                 f"{name}: version {row['latest_version'] or '—'} matches upstream "
-                f"at {args.ref}, but content differs; updating"
+                f"at {args.ref}, but {detail}"
             )
 
     # Diffs are read-only, so preview everything that differs, including the
     # modules an update would currently refuse to touch.
     if args.diff:
         preview = [n for n in dict.fromkeys(candidates + skipped)]
-        _print_update_diff(
-            _plan_files(preview, manifest, target, nested=args.nested, lock=lock),
-            modules_data,
-            offline=args.offline,
-            ref=args.ref,
-            local=args.local,
-        )
+        tracked = (lock or {}).get("modules", {})
+        bundled = [
+            name
+            for name in preview
+            if isinstance(tracked.get(name, {}).get("bundle"), dict)
+        ]
+        preview = [name for name in preview if name not in bundled]
+        if preview:
+            _print_update_diff(
+                _plan_files(preview, manifest, target, nested=args.nested, lock=lock),
+                modules_data,
+                offline=args.offline,
+                ref=args.ref,
+                local=args.local,
+            )
+        for name in bundled:
+            print(f"{name}: bundle would be rebuilt")
         return
 
     if args.check:
@@ -1752,11 +1960,18 @@ def cmd_update(args: argparse.Namespace) -> None:
         return
 
     if args.dry_run:
+        tracked = (lock or {}).get("modules", {})
+        bundled = {
+            name
+            for name in candidates
+            if isinstance(tracked.get(name, {}).get("bundle"), dict)
+        }
         _warn_flat_shadows(
             _plan_files(candidates, manifest, target, nested=args.nested, lock=lock),
             target,
             lock,
             set(candidates),
+            bundled=bundled,
         )
         for name in candidates:
             row = rows[name]
@@ -1767,24 +1982,17 @@ def cmd_update(args: argparse.Namespace) -> None:
         _ok(f"Would update {len(candidates)} module(s) (dry run)")
         return
 
-    file_plan = _plan_files(candidates, manifest, target, nested=args.nested, lock=lock)
-
-    _warn_flat_shadows(file_plan, target, lock, set(candidates))
-
-    writes = _write_files(
-        file_plan,
-        modules_data,
+    writes, bundles = _write_update_outputs(
+        candidates,
+        rows,
+        manifest,
         target,
+        lock,
+        nested=args.nested,
         offline=args.offline,
         ref=args.ref,
         local=args.local,
     )
-    for name in candidates:
-        row = rows[name]
-        print(
-            f"{name}: {row['installed_version'] or '—'} -> "
-            f"{row['latest_version'] or '—'}  updated"
-        )
 
     if not args.no_lock:
         # Updating a module that was already installed keeps its status; a
@@ -1797,6 +2005,7 @@ def cmd_update(args: argparse.Namespace) -> None:
             requested=installed | set(args.modules),
             ref=args.ref,
             target=target,
+            bundles=bundles,
         )
 
     _ok(f"Updated {len(writes)} module(s).")
@@ -1861,10 +2070,14 @@ def cmd_status(args: argparse.Namespace) -> None:
         elif row["state"] == STATE_OUTDATED and _is_same_version(
             row["installed_version"], row["latest_version"]
         ):
+            detail = (
+                "a bundled module changed upstream; update will rebuild the bundle"
+                if row.get("bundle")
+                else "content differs; update will replace the local file"
+            )
             _warn(
                 f"{row['name']}: version {row['latest_version'] or '—'} matches "
-                f"upstream at {args.ref}, but content differs; update will "
-                "replace the local file"
+                f"upstream at {args.ref}, but {detail}"
             )
 
     if args.exit_code and any(
@@ -2198,6 +2411,230 @@ def _write_files(
         rel = dest.relative_to(target).as_posix()
         writes.setdefault(name, {})[rel] = _sha256_text(text)
     return writes
+
+
+def _bundle_dest(root: str, target: Path, *, nested: bool) -> Path:
+    """Return the single output path for a bundled *root* module."""
+    return target / root / f"{root}.py" if nested else target / f"{root}.py"
+
+
+def _bundle_source_path(name: str, manifest: dict) -> str:
+    """Return the one Python source file for *name*; bundles need one file."""
+    files = [
+        path
+        for path in manifest["modules"][name].get("files", [])
+        if path.endswith(".py")
+    ]
+    if len(files) != 1:
+        _die(
+            f"cannot bundle {name!r}: expected one Python source file, "
+            f"found {len(files)}"
+        )
+    return files[0]
+
+
+def _bundle_import_mapping(root: str, order: list[str]) -> dict[str, str]:
+    """Map bundled module names to private synthetic module names."""
+    return {
+        name: f"_zd_{root}__{name}".replace("-", "_") for name in order if name != root
+    }
+
+
+def _rewrite_bundle_imports(
+    source: str,
+    filename: str,
+    mapping: dict[str, str],
+) -> str:
+    """Rewrite imports of bundled siblings to synthetic module names.
+
+    The rewrite changes only the module token in ``import`` and
+    ``from ... import`` statements.  It keeps every other byte and every
+    line number intact, so tracebacks still point at the original source
+    line in the bundle's embedded copy.
+    """
+    tree = ast.parse(source, filename=filename)
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+
+    edits: list[tuple[int, int, str]] = []
+
+    def add(start: int, end: int, text: str) -> None:
+        edits.append((start, end, text))
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module
+            if module in mapping:
+                line = lines[node.lineno - 1]
+                index = line.find(module, node.col_offset)
+                if index < 0:
+                    _die(f"cannot locate import module in {filename}:{node.lineno}")
+                start = offsets[node.lineno - 1] + index
+                add(start, start + len(module), mapping[module])
+            elif module and module.split(".")[0] in mapping:
+                _die(
+                    f"cannot bundle nested import {module!r} in {filename}:"
+                    f"{node.lineno}"
+                )
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                component = alias.name.split(".")[0]
+                if component not in mapping:
+                    continue
+                if alias.name != component:
+                    _die(
+                        f"cannot bundle nested import {alias.name!r} in "
+                        f"{filename}:{alias.lineno}"
+                    )
+                start = offsets[alias.lineno - 1] + alias.col_offset
+                add(start, start + len(component), mapping[component])
+                if alias.asname is None:
+                    add(
+                        start + len(component),
+                        start + len(component),
+                        f" as {component}",
+                    )
+
+    for start, end, text in sorted(edits, reverse=True):
+        source = source[:start] + text + source[end:]
+    return source
+
+
+def _render_bundle(
+    root: str,
+    order: list[str],
+    sources: dict[str, str],
+    manifest: dict,
+    *,
+    file_rel: str,
+) -> tuple[str, dict]:
+    """Render one importable single-file bundle and its lock metadata."""
+    mapping = _bundle_import_mapping(root, order)
+    rewritten = {
+        name: _rewrite_bundle_imports(
+            sources[name],
+            f"<zerodep-bundle:{root}:{name}>",
+            mapping,
+        )
+        for name in order
+    }
+    meta = {
+        "format": BUNDLE_FORMAT_VERSION,
+        "root": root,
+        "file": file_rel,
+        "modules": {
+            name: {
+                "version": manifest["modules"][name].get("version"),
+                "upstream_hash": manifest["modules"][name].get("content_hash"),
+                "source": _bundle_source_path(name, manifest),
+            }
+            for name in order
+        },
+    }
+    source_lines = ",\n".join(f"    {name!r}: {rewritten[name]!r}" for name in order)
+    text = f"""# Generated by zerodep bundle. Do not edit; rebuild with:
+#   zerodep add {root} --bundle --force
+# zerodep-bundle: {json.dumps(meta, sort_keys=True)}
+
+from __future__ import annotations
+
+import linecache as _zd_linecache
+import sys as _zd_sys
+import types as _zd_types
+
+_ZD_META = {meta!r}
+_ZD_ROOT = {root!r}
+_ZD_FILE = __file__
+_ZD_ORDER = {order!r}
+_ZD_SYNTH = {mapping!r}
+_ZD_SOURCES = {{
+{source_lines},
+}}
+
+
+def _zd_load(name, source):
+    filename = f"<zerodep:{{_ZD_ROOT}}:{{name}}>"
+    _zd_linecache.cache[filename] = (
+        len(source),
+        None,
+        source.splitlines(True),
+        filename,
+    )
+    module = _zd_types.ModuleType(_ZD_SYNTH[name])
+    module.__file__ = _ZD_FILE
+    module.__package__ = ""
+    module.__loader__ = None
+    module.__spec__ = None
+    _zd_sys.modules[_ZD_SYNTH[name]] = module
+    exec(compile(source, filename, "exec"), module.__dict__)
+
+
+for _zd_name in _ZD_ORDER:
+    if _zd_name != _ZD_ROOT:
+        _zd_load(_zd_name, _ZD_SOURCES[_zd_name])
+
+_zd_root_filename = f"<zerodep:{{_ZD_ROOT}}>"
+_zd_root_source = _ZD_SOURCES[_ZD_ROOT]
+_zd_linecache.cache[_zd_root_filename] = (
+    len(_zd_root_source),
+    None,
+    _zd_root_source.splitlines(True),
+    _zd_root_filename,
+)
+exec(compile(_zd_root_source, _zd_root_filename, "exec"), globals())
+
+del _zd_name, _zd_root_filename, _zd_root_source
+"""
+    return text, meta
+
+
+def _write_bundles(
+    plan: list[tuple[str, list[str], Path]],
+    manifest: dict,
+    target: Path,
+    *,
+    offline: bool,
+    ref: str,
+    local: bool,
+) -> tuple[dict[str, dict[str, str]], dict[str, dict]]:
+    """Fetch, verify, render, and write bundled modules.
+
+    Every source is fetched and checked before the first bundle is written,
+    so a failed integrity check leaves the target unchanged.
+    """
+    prepared: list[tuple[str, Path, str, dict]] = []
+    for root, order, dest in plan:
+        sources: dict[str, str] = {}
+        for name in order:
+            remote = _bundle_source_path(name, manifest)
+            sources[name] = _prepare_file(
+                remote,
+                manifest["modules"][name],
+                offline=offline,
+                ref=ref,
+                local=local,
+            )
+        file_rel = dest.relative_to(target).as_posix()
+        text, meta = _render_bundle(
+            root,
+            order,
+            sources,
+            manifest,
+            file_rel=file_rel,
+        )
+        prepared.append((root, dest, text, meta))
+
+    writes: dict[str, dict[str, str]] = {}
+    bundles: dict[str, dict] = {}
+    for root, dest, text, meta in prepared:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text, encoding="utf-8")
+        file_rel = dest.relative_to(target).as_posix()
+        writes.setdefault(root, {})[file_rel] = _sha256_text(text)
+        bundles[root] = meta
+    return writes, bundles
 
 
 def cmd_manifest(args: argparse.Namespace) -> None:
@@ -3688,6 +4125,11 @@ def main(argv: list[str] | None = None) -> None:
         "--nested", action="store_true", help="use subdirectories per module"
     )
     p_add.add_argument("--no-deps", action="store_true", help="skip dependencies")
+    p_add.add_argument(
+        "--bundle",
+        action="store_true",
+        help="emit one self-contained file per requested module, including deps",
+    )
     p_add.add_argument("-y", "--yes", action="store_true", help="skip confirmation")
     p_add.add_argument(
         "-f", "--force", action="store_true", help="overwrite without prompt"

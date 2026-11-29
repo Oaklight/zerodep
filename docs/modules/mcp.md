@@ -10,7 +10,7 @@ The MCP module implements the client side of the [Model Context Protocol](https:
 
 When the server supports the modern revision, there is no session, no `initialize`, no `GET` stream and no `DELETE`. Each request is independent, and a broken request-scoped SSE stream is re-issued once with a new request id.
 
-Release 0.2 adds multi round-trip requests (MRTR), `x-mcp-header` tool parameter headers, `subscriptions/listen` change streams, per-result server info, per-request log levels and explicit cache hints.
+Release 0.2 adds multi round-trip requests (MRTR), `x-mcp-header` tool parameter headers, `subscriptions/listen` change streams, per-result server info, per-request log levels and explicit cache hints. Release 0.3 adds resources, resource templates, prompts and completion.
 
 | File | Description | Dependencies |
 |------|-------------|--------------|
@@ -22,7 +22,7 @@ The module is built from five layers:
 2. **Streamable HTTP transport** -- one `POST` per client message, JSON or request-scoped SSE replies
 3. **Modern discovery** -- `server/discover`, per-request `_meta`, no sessions
 4. **Legacy compatibility** -- `initialize` handshake and the 2024-11-05 HTTP+SSE fallback
-5. **`MCPClient`** -- lifecycle, tool discovery and tool calls
+5. **`MCPClient`** -- lifecycle, tools, resources, prompts and completion
 
 ## How to Use in Your Project
 
@@ -115,6 +115,43 @@ async with sub:
 
 `subscribe()` returns after the server acknowledges the filter. Iterate the subscription for notifications, or use it as an async context manager. A callback passed as `on_tools_changed` still fires.
 
+### Resources
+
+```python
+resources = await client.list_resources()
+templates = await client.list_resource_templates()
+result = await client.read_resource("file:///project/README.md")
+print(result.text)
+```
+
+`list_resources()` and `list_resource_templates()` follow `nextCursor`. `read_resource()` returns `ResourceContents` items with either `text` or `blob`; `result.text` raises when any item is binary. `resources/read` may return `input_required`; pass `input_handler=` as with `tools/call`.
+
+### Prompts
+
+```python
+prompts = await client.list_prompts()
+prompt = await client.get_prompt("code_review", {"code": source})
+for message in prompt.messages:
+    print(message.role, message.content.type)
+```
+
+`prompts/get` may also use MRTR. Prompt arguments must map strings to strings.
+
+### Completion
+
+```python
+result = await client.complete_prompt("code_review", "language", "py")
+print(result.completion.values)
+
+result = await client.complete_resource_template(
+    "file:///{path}", "path", "src"
+)
+```
+
+`complete()` accepts an explicit `ref` and `argument`; the two helpers build the standard references. `context` carries already resolved arguments.
+
+Resource, prompt and completion methods raise `MCPCapabilityError` when the server did not advertise the matching capability. `resources/read` and `prompts/get` use the same MRTR retry semantics as `tools/call`, including `max_input_rounds`.
+
 ## API Reference
 
 ### Types
@@ -127,6 +164,21 @@ async with sub:
 | `InitializeResult` | Negotiated version, server capabilities and server info |
 | `DiscoverResult` | Modern `server/discover` result: supported versions, capabilities, server info, TTL and cache scope |
 | `ListToolsResult` | One `tools/list` page with `next_cursor`, `ttlMs`, `cacheScope` and `resultType` |
+| `Resource` | Resource URI, name, title, MIME type, size, icons, annotations and metadata |
+| `ResourceTemplate` | RFC 6570 URI template, name, MIME type, icons and annotations |
+| `ResourceContents` | One text or base64 `blob` content item with `is_text` / `is_blob` |
+| `ListResourcesResult` | One `resources/list` page with cursor and cache hints |
+| `ListResourceTemplatesResult` | One `resources/templates/list` page with cursor and cache hints |
+| `ReadResourceResult` | `resources/read` contents with cursor-free cache hints and a `text` helper |
+| `Prompt` | Prompt name, title, description and `PromptArgument` list |
+| `PromptArgument` | Prompt argument name, description and `required` flag |
+| `PromptMessage` | Prompt message role and `ContentBlock` |
+| `ListPromptsResult` | One `prompts/list` page with cursor and cache hints |
+| `GetPromptResult` | `prompts/get` description and messages |
+| `Completion` | Completion values with `total` and `has_more` |
+| `CompletionArgument` | Name and current value of the argument being completed |
+| `CompletionContext` | Already resolved arguments for a completion request |
+| `CompleteResult` | `completion/complete` result wrapper |
 | `InputRequiredResult` | MRTR interim result with `input_requests`, opaque `request_state` and result metadata |
 | `SubscriptionAcknowledgment` | The notification subset a server accepted for a subscription |
 | `CacheHint` | `ttlMs` and `cacheScope` with a local freshness clock |
@@ -144,10 +196,18 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 | `list_tools()` | Follow `nextCursor` until every tool is fetched |
 | `list_tools_page(cursor=None)` | Fetch one page; tools with invalid header annotations are excluded |
 | `call_tool(name, arguments, input_handler=..., max_input_rounds=...)` | Call a tool, retrying MRTR `input_required` results |
+| `list_resources()` / `list_resources_page(cursor=None)` | List resources with cursor pagination |
+| `list_resource_templates()` / `list_resource_templates_page(cursor=None)` | List resource templates with cursor pagination |
+| `read_resource(uri, input_handler=..., max_input_rounds=...)` | Read text or binary contents, retrying MRTR results |
+| `list_prompts()` / `list_prompts_page(cursor=None)` | List prompts with cursor pagination |
+| `get_prompt(name, arguments, input_handler=..., max_input_rounds=...)` | Resolve a prompt, retrying MRTR results |
+| `complete(ref, argument, context=None)` | Request completion suggestions for a prompt or template |
+| `complete_prompt(name, argument, value, context=None)` | Completion helper for a prompt argument |
+| `complete_resource_template(uri_template, argument, value, context=None)` | Completion helper for a template argument |
 | `subscribe(notifications)` | Open a `subscriptions/listen` stream after acknowledgment |
 | `close()` | Close subscriptions and release HTTP resources; send `DELETE` only for a legacy session |
 
-`async with MCPClient(...)` is the recommended lifecycle. The client also exposes `is_modern`, `discover_result`, `server_info`, `protocol_version`, `tools_changed`, `resources_changed` and `prompts_changed`. A list-change notification sets the matching flag and calls the configured callback. The client does not refetch a list just because a notification arrived; it does refresh `tools/list` after a `-32020` header rejection. A tools-list change clears cached tool schemas so a later call cannot reuse stale header annotations.
+`async with MCPClient(...)` is the recommended lifecycle. The client also exposes `is_modern`, `discover_result`, `server_capabilities`, `server_info`, `protocol_version`, `tools_changed`, `resources_changed` and `prompts_changed`. A list-change notification sets the matching flag and calls the configured callback. The client does not refetch a list just because a notification arrived; it does refresh `tools/list` after a `-32020` header rejection. A tools-list change clears cached tool schemas so a later call cannot reuse stale header annotations.
 
 ### Errors
 
@@ -174,7 +234,7 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 - `timeout` -- total time for one MCP operation
 - `io_timeout` -- time for each HTTP read/write
 - `max_response_size` -- cap on JSON bodies and SSE streams
-- `max_pagination_rounds` -- limit on `tools/list` pages
+- `max_pagination_rounds` -- limit on list pages
 - `follow_redirects`, `max_redirects`, `verify`
 - `resolve_to` -- pin the TCP peer to a validated IP address
 - `proxy`, `auth`
@@ -209,6 +269,6 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 
 ## Current Scope
 
-This release is a client only. It covers the modern stateless protocol (`2026-07-28`), compatibility with handshake-era servers, the deprecated HTTP+SSE transport, tools, MRTR, `x-mcp-header` and `subscriptions/listen`.
+This release is a client only. It covers the modern stateless protocol (`2026-07-28`), compatibility with handshake-era servers, the deprecated HTTP+SSE transport, tools, MRTR, `x-mcp-header`, `subscriptions/listen`, resources, resource templates, prompts and completion.
 
-Resources, prompts, completion, stdio transport, the server side, OAuth flows and server-initiated requests outside MRTR are not included. The intended first consumer is a gateway that expands an MCP server's tools into ordinary function tools.
+stdio transport, the server side, OAuth flows and server-initiated requests outside MRTR are not included. The intended first consumer is a gateway that expands an MCP server's tools into ordinary function tools.

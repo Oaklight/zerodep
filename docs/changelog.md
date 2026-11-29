@@ -14,6 +14,10 @@
 
 - **cli**：`zerodep add <module> --bundle` 为每个请求的模块生成一个自包含的可导入文件，并用私有合成模块名嵌入其依赖闭包。锁文件记录每个被嵌入的组件，因此 `status`、`outdated` 与 `update --check` 能发现依赖变化，`zerodep update <module>` 会重建整个 bundle。bundle 是自包含的：两个共享同一依赖的 bundle 各自保留一份私有副本。
 
+### 问题修复
+
+- **mcp**（v0.4.1）：stdio 传输现在能在 Windows 上启动服务器。`CreateProcess` 不识别 `PATHEXT`，因此直接传 `npx` 或 `uvx` 会抛出 `FileNotFoundError`；现在会依次尝试 `.cmd`、`.bat`、`.exe` 与 `.ps1`，原样匹配仍然优先。子进程带 `CREATE_NO_WINDOW`，不会再闪出控制台窗口。在 `SelectorEventLoop` 上 `create_subprocess_exec` 不可用，此时抛出带 Proactor 提示的 `MCPTransportError`，而不是裸的 `NotImplementedError`。stdio 一致性测试的假服务器不再对 Windows 管道调用 `select()`，测试集因此能在 Windows 上运行。
+
 ### 基础设施
 
 - **mcp**：`test-mcp` 目标与模块测试集包含 0.2 与 0.3 一致性测试，`make test-mcp` 一次覆盖 MRTR、`x-mcp-header`、订阅、服务器信息、日志级别、缓存提示、资源、提示与 completion。

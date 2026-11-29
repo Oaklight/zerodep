@@ -10,6 +10,8 @@ The MCP module implements the client side of the [Model Context Protocol](https:
 
 When the server supports the modern revision, there is no session, no `initialize`, no `GET` stream and no `DELETE`. Each request is independent, and a broken request-scoped SSE stream is re-issued once with a new request id.
 
+Release 0.2 adds multi round-trip requests (MRTR), `x-mcp-header` tool parameter headers, `subscriptions/listen` change streams, per-result server info, per-request log levels and explicit cache hints.
+
 | File | Description | Dependencies |
 |------|-------------|--------------|
 | `mcp.py` | MCP client: protocol types, modern discovery, Streamable HTTP transport, legacy handshake and HTTP+SSE fallback | `jsonrpc`, `httpclient`, `sse` |
@@ -72,6 +74,45 @@ asyncio.run(main())
 
 `MCPClient` initializes on entry. A tool-level failure is returned with `CallToolResult.is_error` set; it is not raised. Protocol errors, HTTP errors and transport failures are raised as separate exception types.
 
+### Multi Round-Trip Requests
+
+A server may answer `tools/call` with `resultType: "input_required"`. Supply an input handler to collect the requested values; the client echoes `requestState` exactly and retries with a new JSON-RPC id:
+
+```python
+async def handle_input(required):
+    print("server needs:", required.input_requests)
+    return {
+        "login": {"action": "accept", "content": {"name": "octocat"}},
+    }
+
+
+result = await client.call_tool(
+    "deploy",
+    {"service": "api"},
+    input_handler=handle_input,
+    max_input_rounds=3,
+)
+```
+
+Without a handler, the client raises `MCPInputRequiredError` with the parsed result attached.
+
+### Tool Parameter Headers
+
+After `list_tools()`, the client reads `x-mcp-header` annotations from each tool's `inputSchema`. During `tools/call` it mirrors the annotated string, integer and boolean arguments into `Mcp-Param-{Name}` headers. Missing arguments are omitted. Non-ASCII, control characters and edge whitespace use the Base64 sentinel.
+
+Tools with invalid annotations are excluded from `tools/list` with a warning. If the server rejects a call with `-32020`, the client refreshes `tools/list` and retries once.
+
+### Change Subscriptions
+
+```python
+sub = await client.subscribe({"toolsListChanged": True})
+async with sub:
+    async for notification in sub:
+        print(notification["method"])
+```
+
+`subscribe()` returns after the server acknowledges the filter. Iterate the subscription for notifications, or use it as an async context manager. A callback passed as `on_tools_changed` still fires.
+
 ## API Reference
 
 ### Types
@@ -84,6 +125,9 @@ asyncio.run(main())
 | `InitializeResult` | Negotiated version, server capabilities and server info |
 | `DiscoverResult` | Modern `server/discover` result: supported versions, capabilities, server info, TTL and cache scope |
 | `ListToolsResult` | One `tools/list` page with `next_cursor`, `ttlMs`, `cacheScope` and `resultType` |
+| `InputRequiredResult` | MRTR interim result with `input_requests`, opaque `request_state` and result metadata |
+| `SubscriptionAcknowledgment` | The notification subset a server accepted for a subscription |
+| `CacheHint` | `ttlMs` and `cacheScope` with a local freshness clock |
 | `Implementation` | Client or server name, version and related metadata |
 | `ClientCapabilities` / `ServerCapabilities` | Capability objects |
 
@@ -96,11 +140,12 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 | `initialize()` | Discover a modern server or run the `initialize` handshake; idempotent |
 | `discover()` | Return the `server/discover` result, or raise when the server uses the handshake |
 | `list_tools()` | Follow `nextCursor` until every tool is fetched |
-| `list_tools_page(cursor=None)` | Fetch one page |
-| `call_tool(name, arguments)` | Call a tool and return its result unchanged |
-| `close()` | Release HTTP resources; send `DELETE` only for a legacy session |
+| `list_tools_page(cursor=None)` | Fetch one page; tools with invalid header annotations are excluded |
+| `call_tool(name, arguments, input_handler=..., max_input_rounds=...)` | Call a tool, retrying MRTR `input_required` results |
+| `subscribe(notifications)` | Open a `subscriptions/listen` stream after acknowledgment |
+| `close()` | Close subscriptions and release HTTP resources; send `DELETE` only for a legacy session |
 
-`async with MCPClient(...)` is the recommended lifecycle. The client also exposes `is_modern`, `discover_result`, `protocol_version` and `tools_changed`. `tools_changed` is set when a `notifications/tools/list_changed` notification arrives. The client never refetches tools on its own; pass `on_tools_changed` to react.
+`async with MCPClient(...)` is the recommended lifecycle. The client also exposes `is_modern`, `discover_result`, `server_info`, `protocol_version`, `tools_changed`, `resources_changed` and `prompts_changed`. A list-change notification sets the matching flag and calls the configured callback. The client does not refetch a list just because a notification arrived; it does refresh `tools/list` after a `-32020` header rejection. A tools-list change clears cached tool schemas so a later call cannot reuse stale header annotations.
 
 ### Errors
 
@@ -115,6 +160,8 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 | `MCPProtocolError` | The peer sent an invalid or unsupported MCP message |
 | `MCPUnsupportedVersionError` | The server reported a version the client cannot speak, with the versions it supports |
 | `MCPCapabilityError` | The request needs a capability the server did not advertise |
+| `MCPInputRequiredError` | The server needs MRTR input and no handler supplied it; `.result` holds the typed interim result |
+| `MCPSubscriptionError` | A subscription stream was malformed, out of order or closed unexpectedly |
 | `MCPResponseTooLargeError` | A body or SSE stream exceeded the size cap |
 
 ### Transport controls
@@ -135,8 +182,13 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 - Every client message is one `POST` to the MCP endpoint with `Accept: application/json, text/event-stream`.
 - A request may be answered by one JSON object or by a request-scoped SSE stream. The final response terminates the stream.
 - A modern request carries the protocol version, client identity and capabilities in `params._meta`, and repeats the version and method in the `MCP-Protocol-Version` and `Mcp-Method` headers. `tools/call`, `prompts/get` and `resources/read` also send `Mcp-Name`; non-ASCII values use the specification's Base64 sentinel.
+- `tools/call` mirrors `x-mcp-header` arguments into `Mcp-Param-{Name}` headers. Values are typed as string, integer or boolean, and encoded with the same Base64 sentinel when they are not plain ASCII. Missing arguments produce no header.
+- A tool definition with an invalid `x-mcp-header` annotation is excluded from `tools/list`; the other tools remain usable. A `-32020` response to `tools/call` triggers one `tools/list` refresh and one retry.
+- A `tools/call` may return `resultType: "input_required"`. The client can retry through `input_handler`, echoing `requestState` exactly and sending `inputResponses`; each retry uses a new JSON-RPC id. Without a handler it raises `MCPInputRequiredError`.
+- `subscriptions/listen` opens a long-lived SSE stream. The client consumes `notifications/subscriptions/acknowledged` before returning, validates the subscription id on every message, and ends cleanly on the final response. Closing the stream is the cancellation signal.
+- `serverInfo` in any result's `_meta` updates `MCPClient.server_info`. A per-request or client-level `logLevel` is placed in modern `_meta`. Cacheable results expose a `cache_hint` with TTL clamped at zero.
 - Modern requests have no session id. The client sends no `GET` stream, no `DELETE` and no `Last-Event-ID`; a broken request-scoped stream is re-issued once with a new request id instead of being resumed.
-- If `server/discover` answers with `UnsupportedProtocolVersionError` (`-32022`), the client retries once with the newest mutually supported version, or surfaces the error when none exists. `MissingRequiredClientCapabilityError` (`-32021`) and `HeaderMismatchError` (`-32020`) surface instead of triggering legacy fallback.
+- If `server/discover` answers with `UnsupportedProtocolVersionError` (`-32022`), the client retries once with the newest mutually supported version, or surfaces the error when none exists. `MissingRequiredClientCapabilityError` (`-32021`) and `HeaderMismatchError` (`-32020`) surface instead of triggering legacy fallback; `tools/call` handles `-32020` with a schema refresh and one retry.
 - An empty or unrecognized `400` means the server predates the modern revision. The client falls back to the `initialize` handshake, offering `2025-11-25` first.
 - On the handshake path, `MCP-Session-Id` from `initialize` is sent on every later request. A `404` for a request that carried the session id starts a new session and retries the request once.
 - If `initialize` receives `400`, `404` or `405` with a body that is not a recognized modern JSON-RPC error, the transport issues a `GET`, expects an `endpoint` event, and switches to the deprecated HTTP+SSE transport.
@@ -149,9 +201,12 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 - Credentials in `Authorization`, `Cookie`, API-key and similar headers never appear in `repr`, logs or exception messages. URL userinfo is removed from display and converted to basic auth.
 - Response bodies echoed in HTTP errors are scrubbed of known credential values.
 - A legacy `endpoint` event that points to a different origin is refused, so the client does not send credentials there.
+- `x-mcp-header` names must be valid HTTP field-name tokens. Arguments are type-checked and Base64-encoded when they contain non-ASCII, control characters, edge whitespace or the sentinel pattern, so a tool argument cannot inject a header or fold a new line.
 - Use `follow_redirects=False` when an address policy must inspect the next hop, and `resolve_to` to pin the validated address.
-- Response bodies and SSE streams are bounded, and pagination is bounded.
+- Response bodies and SSE streams are bounded, pagination is bounded, and MRTR round trips are bounded.
 
 ## Current Scope
 
-This release is a client only. It covers the modern stateless protocol (`2026-07-28`) and compatibility with handshake-era servers, including the deprecated HTTP+SSE transport. stdio transport, the server side, resources, prompts, OAuth flows, server-initiated request handling and multi-round-trip `input_required` results are not included. The intended first consumer is a gateway that expands an MCP server's tools into ordinary function tools.
+This release is a client only. It covers the modern stateless protocol (`2026-07-28`), compatibility with handshake-era servers, the deprecated HTTP+SSE transport, tools, MRTR, `x-mcp-header` and `subscriptions/listen`.
+
+Resources, prompts, completion, stdio transport, the server side, OAuth flows and server-initiated requests outside MRTR are not included. The intended first consumer is a gateway that expands an MCP server's tools into ordinary function tools.

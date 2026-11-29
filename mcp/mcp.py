@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.2.0"
+# version = "0.3.0"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -14,11 +14,12 @@ Copyright (c) 2026 Peng Ding. MIT License.
 A pure-stdlib MCP client for the Streamable HTTP transport, built on the
 sibling ``jsonrpc``, ``httpclient`` and ``sse`` modules.  It covers the client
 side: protocol types, the Streamable HTTP transport with the legacy HTTP+SSE
-fallback, lifecycle negotiation, ``tools/list`` and ``tools/call``.
+fallback, lifecycle negotiation, tools, resources, prompts and completion.
 
 Release 0.2 adds multi round-trip requests (MRTR), ``x-mcp-header`` tool
 parameter headers, ``subscriptions/listen`` streams, per-result server info,
-per-request log levels and explicit cache hints.
+per-request log levels and explicit cache hints.  Release 0.3 adds resources,
+resource templates, prompts and completion.
 
 The client speaks the modern stateless protocol (``2026-07-28``) by default:
 each request carries protocol version, client info and capabilities in
@@ -40,7 +41,7 @@ Sections:
     4. Errors             - transport, HTTP, protocol and JSON-RPC errors
     5. SSE Reader         - bounded event reader over an HTTP stream
     6. Streamable HTTP    - POST/SSE transport and legacy fallback
-    7. MCP Client         - lifecycle, tools/list and tools/call
+    7. MCP Client         - lifecycle, tools, resources, prompts and completion
 """
 
 from __future__ import annotations
@@ -59,7 +60,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 logger = logging.getLogger("mcp")
 
@@ -129,6 +130,21 @@ __all__ = [
     "InitializeResult",
     "DiscoverResult",
     "ListToolsResult",
+    "Resource",
+    "ResourceTemplate",
+    "ResourceContents",
+    "ListResourcesResult",
+    "ListResourceTemplatesResult",
+    "ReadResourceResult",
+    "Prompt",
+    "PromptArgument",
+    "PromptMessage",
+    "ListPromptsResult",
+    "GetPromptResult",
+    "Completion",
+    "CompletionArgument",
+    "CompletionContext",
+    "CompleteResult",
     "SubscriptionAcknowledgment",
     "CacheHint",
     # errors
@@ -654,6 +670,21 @@ class ServerCapabilities:
         """Whether the server declared the ``tools`` capability."""
         return self.tools is not None
 
+    @property
+    def supports_resources(self) -> bool:
+        """Whether the server declared the ``resources`` capability."""
+        return self.resources is not None
+
+    @property
+    def supports_prompts(self) -> bool:
+        """Whether the server declared the ``prompts`` capability."""
+        return self.prompts is not None
+
+    @property
+    def supports_completions(self) -> bool:
+        """Whether the server declared the ``completions`` capability."""
+        return self.completions is not None
+
     def to_dict(self) -> dict[str, Any]:
         """Serialize to the MCP wire shape."""
         data = dict(self.extra)
@@ -1094,6 +1125,891 @@ class ListToolsResult:
                     "resultType",
                 },
             ),
+        )
+
+
+@dataclass
+class Resource:
+    """A resource the server can read.
+
+    Attributes:
+        uri: Unique resource URI.
+        name: Programmatic resource name.
+        title: Optional human-readable display name.
+        description: Optional description.
+        mime_type: MIME type, when known.
+        size: Raw content size in bytes, when known.
+        icons: Optional icon descriptors.
+        annotations: Optional resource annotations.
+        meta: Resource ``_meta`` object.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    uri: str = ""
+    name: str = ""
+    title: str | None = None
+    description: str | None = None
+    mime_type: str | None = None
+    size: int | None = None
+    icons: list[dict[str, Any]] | None = None
+    annotations: dict[str, Any] | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["uri"] = self.uri
+        data["name"] = self.name
+        if self.title is not None:
+            data["title"] = self.title
+        if self.description is not None:
+            data["description"] = self.description
+        if self.mime_type is not None:
+            data["mimeType"] = self.mime_type
+        if self.size is not None:
+            data["size"] = self.size
+        if self.icons is not None:
+            data["icons"] = self.icons
+        if self.annotations is not None:
+            data["annotations"] = self.annotations
+        if self.meta:
+            data["_meta"] = self.meta
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> Resource:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("resource entry must be a JSON object")
+        size = raw.get("size")
+        if size is not None and (
+            isinstance(size, bool) or not isinstance(size, int) or size < 0
+        ):
+            raise MCPProtocolError("resource 'size' must be a non-negative integer")
+        icons = raw.get("icons")
+        if icons is not None and not isinstance(icons, list):
+            raise MCPProtocolError("resource 'icons' must be a list")
+        known = {
+            "uri",
+            "name",
+            "title",
+            "description",
+            "mimeType",
+            "size",
+            "icons",
+            "annotations",
+            "_meta",
+        }
+        return cls(
+            uri=_required_str(raw, "uri", "resource"),
+            name=_required_str(raw, "name", "resource"),
+            title=_optional_str(raw, "title"),
+            description=_optional_str(raw, "description"),
+            mime_type=_optional_str(raw, "mimeType"),
+            size=size,
+            icons=icons,
+            annotations=_optional_dict(raw, "annotations"),
+            meta=_optional_dict(raw, "_meta") or {},
+            extra=_extra_fields(raw, known),
+        )
+
+
+@dataclass
+class ResourceTemplate:
+    """A template for constructing resource URIs.
+
+    Attributes:
+        uri_template: RFC 6570 URI template.
+        name: Programmatic template name.
+        title: Optional human-readable display name.
+        description: Optional description.
+        mime_type: MIME type shared by matching resources, when known.
+        icons: Optional icon descriptors.
+        annotations: Optional resource annotations.
+        meta: Template ``_meta`` object.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    uri_template: str = ""
+    name: str = ""
+    title: str | None = None
+    description: str | None = None
+    mime_type: str | None = None
+    icons: list[dict[str, Any]] | None = None
+    annotations: dict[str, Any] | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["uriTemplate"] = self.uri_template
+        data["name"] = self.name
+        if self.title is not None:
+            data["title"] = self.title
+        if self.description is not None:
+            data["description"] = self.description
+        if self.mime_type is not None:
+            data["mimeType"] = self.mime_type
+        if self.icons is not None:
+            data["icons"] = self.icons
+        if self.annotations is not None:
+            data["annotations"] = self.annotations
+        if self.meta:
+            data["_meta"] = self.meta
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ResourceTemplate:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("resource template entry must be a JSON object")
+        icons = raw.get("icons")
+        if icons is not None and not isinstance(icons, list):
+            raise MCPProtocolError("resource template 'icons' must be a list")
+        known = {
+            "uriTemplate",
+            "name",
+            "title",
+            "description",
+            "mimeType",
+            "icons",
+            "annotations",
+            "_meta",
+        }
+        return cls(
+            uri_template=_required_str(raw, "uriTemplate", "resource template"),
+            name=_required_str(raw, "name", "resource template"),
+            title=_optional_str(raw, "title"),
+            description=_optional_str(raw, "description"),
+            mime_type=_optional_str(raw, "mimeType"),
+            icons=icons,
+            annotations=_optional_dict(raw, "annotations"),
+            meta=_optional_dict(raw, "_meta") or {},
+            extra=_extra_fields(raw, known),
+        )
+
+
+@dataclass
+class ResourceContents:
+    """One text or binary resource content item.
+
+    Attributes:
+        uri: Resource URI.
+        mime_type: MIME type, when known.
+        text: Text content for a text resource.
+        blob: Base64-encoded content for a binary resource.
+        meta: Content ``_meta`` object.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    uri: str = ""
+    mime_type: str | None = None
+    text: str | None = None
+    blob: str | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def is_text(self) -> bool:
+        """Whether this item carries text content."""
+        return self.text is not None
+
+    @property
+    def is_blob(self) -> bool:
+        """Whether this item carries base64-encoded binary content."""
+        return self.blob is not None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["uri"] = self.uri
+        if self.mime_type is not None:
+            data["mimeType"] = self.mime_type
+        if self.text is not None:
+            data["text"] = self.text
+        if self.blob is not None:
+            data["blob"] = self.blob
+        if self.meta:
+            data["_meta"] = self.meta
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ResourceContents:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("resource content must be a JSON object")
+        has_text = "text" in raw
+        has_blob = "blob" in raw
+        if has_text and has_blob:
+            raise MCPProtocolError(
+                "resource content cannot carry both 'text' and 'blob'"
+            )
+        if not has_text and not has_blob:
+            raise MCPProtocolError("resource content needs either 'text' or 'blob'")
+        text = raw.get("text")
+        blob = raw.get("blob")
+        if has_text and not isinstance(text, str):
+            raise MCPProtocolError("resource content 'text' must be a string")
+        if has_blob and not isinstance(blob, str):
+            raise MCPProtocolError("resource content 'blob' must be a string")
+        known = {"uri", "mimeType", "text", "blob", "_meta"}
+        return cls(
+            uri=_required_str(raw, "uri", "resource content"),
+            mime_type=_optional_str(raw, "mimeType"),
+            text=text if has_text else None,
+            blob=blob if has_blob else None,
+            meta=_optional_dict(raw, "_meta") or {},
+            extra=_extra_fields(raw, known),
+        )
+
+
+def _cache_fields(raw: Mapping[str, Any]) -> tuple[int | None, str | None]:
+    """Extract ``ttlMs`` and ``cacheScope`` from a result object."""
+    ttl_raw = raw.get("ttlMs")
+    ttl_ms = (
+        max(ttl_raw, 0)
+        if isinstance(ttl_raw, int) and not isinstance(ttl_raw, bool)
+        else None
+    )
+    return ttl_ms, _optional_str(raw, "cacheScope")
+
+
+@dataclass
+class ListResourcesResult:
+    """A single page returned by ``resources/list``.
+
+    Attributes:
+        resources: Resources in this page.
+        next_cursor: Cursor for the next page, or ``None`` at the end.
+        ttl_ms: Cache freshness hint in milliseconds.
+        cache_scope: ``"public"`` or ``"private"`` cache scope.
+        result_type: Protocol result type; defaults to ``"complete"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    resources: list[Resource] = field(default_factory=list)
+    next_cursor: str | None = None
+    ttl_ms: int | None = None
+    cache_scope: str | None = None
+    result_type: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+    _received_at: float = field(
+        default_factory=time.monotonic, repr=False, compare=False
+    )
+
+    @property
+    def cache_hint(self) -> CacheHint:
+        """Return this page's cache freshness and scope hints."""
+        return CacheHint(self.ttl_ms, self.cache_scope, self._received_at)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["resources"] = [resource.to_dict() for resource in self.resources]
+        if self.next_cursor is not None:
+            data["nextCursor"] = self.next_cursor
+        if self.ttl_ms is not None:
+            data["ttlMs"] = self.ttl_ms
+        if self.cache_scope is not None:
+            data["cacheScope"] = self.cache_scope
+        if self.result_type is not None:
+            data["resultType"] = self.result_type
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ListResourcesResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("resources/list result must be a JSON object")
+        resources_raw = raw.get("resources", [])
+        if not isinstance(resources_raw, list):
+            raise MCPProtocolError("resources/list 'resources' must be a list")
+        ttl_ms, cache_scope = _cache_fields(raw)
+        return cls(
+            resources=[Resource.from_dict(item) for item in resources_raw],
+            next_cursor=_optional_str(raw, "nextCursor"),
+            ttl_ms=ttl_ms,
+            cache_scope=cache_scope,
+            result_type=_optional_str(raw, "resultType"),
+            extra=_extra_fields(
+                raw,
+                {"resources", "nextCursor", "ttlMs", "cacheScope", "resultType"},
+            ),
+        )
+
+
+@dataclass
+class ListResourceTemplatesResult:
+    """A single page returned by ``resources/templates/list``.
+
+    Attributes:
+        resource_templates: Templates in this page.
+        next_cursor: Cursor for the next page, or ``None`` at the end.
+        ttl_ms: Cache freshness hint in milliseconds.
+        cache_scope: ``"public"`` or ``"private"`` cache scope.
+        result_type: Protocol result type; defaults to ``"complete"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    resource_templates: list[ResourceTemplate] = field(default_factory=list)
+    next_cursor: str | None = None
+    ttl_ms: int | None = None
+    cache_scope: str | None = None
+    result_type: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+    _received_at: float = field(
+        default_factory=time.monotonic, repr=False, compare=False
+    )
+
+    @property
+    def cache_hint(self) -> CacheHint:
+        """Return this page's cache freshness and scope hints."""
+        return CacheHint(self.ttl_ms, self.cache_scope, self._received_at)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["resourceTemplates"] = [
+            template.to_dict() for template in self.resource_templates
+        ]
+        if self.next_cursor is not None:
+            data["nextCursor"] = self.next_cursor
+        if self.ttl_ms is not None:
+            data["ttlMs"] = self.ttl_ms
+        if self.cache_scope is not None:
+            data["cacheScope"] = self.cache_scope
+        if self.result_type is not None:
+            data["resultType"] = self.result_type
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ListResourceTemplatesResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError(
+                "resources/templates/list result must be a JSON object"
+            )
+        templates_raw = raw.get("resourceTemplates", [])
+        if not isinstance(templates_raw, list):
+            raise MCPProtocolError(
+                "resources/templates/list 'resourceTemplates' must be a list"
+            )
+        ttl_ms, cache_scope = _cache_fields(raw)
+        return cls(
+            resource_templates=[
+                ResourceTemplate.from_dict(item) for item in templates_raw
+            ],
+            next_cursor=_optional_str(raw, "nextCursor"),
+            ttl_ms=ttl_ms,
+            cache_scope=cache_scope,
+            result_type=_optional_str(raw, "resultType"),
+            extra=_extra_fields(
+                raw,
+                {
+                    "resourceTemplates",
+                    "nextCursor",
+                    "ttlMs",
+                    "cacheScope",
+                    "resultType",
+                },
+            ),
+        )
+
+
+@dataclass
+class ReadResourceResult:
+    """The result of ``resources/read``.
+
+    Attributes:
+        contents: Text or binary content items.
+        ttl_ms: Cache freshness hint in milliseconds.
+        cache_scope: ``"public"`` or ``"private"`` cache scope.
+        result_type: Protocol result type; defaults to ``"complete"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    contents: list[ResourceContents] = field(default_factory=list)
+    ttl_ms: int | None = None
+    cache_scope: str | None = None
+    result_type: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+    _received_at: float = field(
+        default_factory=time.monotonic, repr=False, compare=False
+    )
+
+    @property
+    def cache_hint(self) -> CacheHint:
+        """Return the result's cache freshness and scope hints."""
+        return CacheHint(self.ttl_ms, self.cache_scope, self._received_at)
+
+    @property
+    def text(self) -> str:
+        """Concatenate text contents; raise when any item is binary."""
+        parts: list[str] = []
+        for item in self.contents:
+            if not item.is_text:
+                raise ValueError("resource contents include binary data")
+            parts.append(item.text or "")
+        return "".join(parts)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["contents"] = [item.to_dict() for item in self.contents]
+        if self.ttl_ms is not None:
+            data["ttlMs"] = self.ttl_ms
+        if self.cache_scope is not None:
+            data["cacheScope"] = self.cache_scope
+        if self.result_type is not None:
+            data["resultType"] = self.result_type
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ReadResourceResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("resources/read result must be a JSON object")
+        contents_raw = raw.get("contents")
+        if not isinstance(contents_raw, list):
+            raise MCPProtocolError("resources/read 'contents' must be a list")
+        ttl_ms, cache_scope = _cache_fields(raw)
+        return cls(
+            contents=[ResourceContents.from_dict(item) for item in contents_raw],
+            ttl_ms=ttl_ms,
+            cache_scope=cache_scope,
+            result_type=_optional_str(raw, "resultType"),
+            extra=_extra_fields(raw, {"contents", "ttlMs", "cacheScope", "resultType"}),
+        )
+
+
+@dataclass
+class PromptArgument:
+    """An argument accepted by a prompt.
+
+    Attributes:
+        name: Argument name.
+        title: Optional human-readable display name.
+        description: Optional description.
+        required: Whether the argument must be supplied.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    name: str = ""
+    title: str | None = None
+    description: str | None = None
+    required: bool | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["name"] = self.name
+        if self.title is not None:
+            data["title"] = self.title
+        if self.description is not None:
+            data["description"] = self.description
+        if self.required is not None:
+            data["required"] = self.required
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> PromptArgument:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("prompt argument must be a JSON object")
+        required = raw.get("required")
+        if required is not None and not isinstance(required, bool):
+            raise MCPProtocolError("prompt argument 'required' must be a boolean")
+        known = {"name", "title", "description", "required"}
+        return cls(
+            name=_required_str(raw, "name", "prompt argument"),
+            title=_optional_str(raw, "title"),
+            description=_optional_str(raw, "description"),
+            required=required,
+            extra=_extra_fields(raw, known),
+        )
+
+
+@dataclass
+class Prompt:
+    """A prompt exposed by the server.
+
+    Attributes:
+        name: Programmatic prompt name.
+        title: Optional human-readable display name.
+        description: Optional description.
+        arguments: Optional prompt arguments.
+        icons: Optional icon descriptors.
+        meta: Prompt ``_meta`` object.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    name: str = ""
+    title: str | None = None
+    description: str | None = None
+    arguments: list[PromptArgument] | None = None
+    icons: list[dict[str, Any]] | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["name"] = self.name
+        if self.title is not None:
+            data["title"] = self.title
+        if self.description is not None:
+            data["description"] = self.description
+        if self.arguments is not None:
+            data["arguments"] = [argument.to_dict() for argument in self.arguments]
+        if self.icons is not None:
+            data["icons"] = self.icons
+        if self.meta:
+            data["_meta"] = self.meta
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> Prompt:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("prompt entry must be a JSON object")
+        arguments_raw = raw.get("arguments")
+        if arguments_raw is not None and not isinstance(arguments_raw, list):
+            raise MCPProtocolError("prompt 'arguments' must be a list")
+        icons = raw.get("icons")
+        if icons is not None and not isinstance(icons, list):
+            raise MCPProtocolError("prompt 'icons' must be a list")
+        known = {
+            "name",
+            "title",
+            "description",
+            "arguments",
+            "icons",
+            "_meta",
+        }
+        return cls(
+            name=_required_str(raw, "name", "prompt"),
+            title=_optional_str(raw, "title"),
+            description=_optional_str(raw, "description"),
+            arguments=(
+                [PromptArgument.from_dict(item) for item in arguments_raw]
+                if arguments_raw is not None
+                else None
+            ),
+            icons=icons,
+            meta=_optional_dict(raw, "_meta") or {},
+            extra=_extra_fields(raw, known),
+        )
+
+
+@dataclass
+class PromptMessage:
+    """One message in a ``prompts/get`` result.
+
+    Attributes:
+        role: ``"user"`` or ``"assistant"``.
+        content: The message content block.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    role: str = ""
+    content: ContentBlock = field(default_factory=ContentBlock)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["role"] = self.role
+        data["content"] = self.content.to_dict()
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> PromptMessage:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("prompt message must be a JSON object")
+        content = raw.get("content")
+        if not isinstance(content, Mapping):
+            raise MCPProtocolError("prompt message 'content' must be an object")
+        known = {"role", "content"}
+        return cls(
+            role=_required_str(raw, "role", "prompt message"),
+            content=ContentBlock.from_dict(content),
+            extra=_extra_fields(raw, known),
+        )
+
+
+@dataclass
+class ListPromptsResult:
+    """A single page returned by ``prompts/list``.
+
+    Attributes:
+        prompts: Prompts in this page.
+        next_cursor: Cursor for the next page, or ``None`` at the end.
+        ttl_ms: Cache freshness hint in milliseconds.
+        cache_scope: ``"public"`` or ``"private"`` cache scope.
+        result_type: Protocol result type; defaults to ``"complete"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    prompts: list[Prompt] = field(default_factory=list)
+    next_cursor: str | None = None
+    ttl_ms: int | None = None
+    cache_scope: str | None = None
+    result_type: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+    _received_at: float = field(
+        default_factory=time.monotonic, repr=False, compare=False
+    )
+
+    @property
+    def cache_hint(self) -> CacheHint:
+        """Return this page's cache freshness and scope hints."""
+        return CacheHint(self.ttl_ms, self.cache_scope, self._received_at)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["prompts"] = [prompt.to_dict() for prompt in self.prompts]
+        if self.next_cursor is not None:
+            data["nextCursor"] = self.next_cursor
+        if self.ttl_ms is not None:
+            data["ttlMs"] = self.ttl_ms
+        if self.cache_scope is not None:
+            data["cacheScope"] = self.cache_scope
+        if self.result_type is not None:
+            data["resultType"] = self.result_type
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ListPromptsResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("prompts/list result must be a JSON object")
+        prompts_raw = raw.get("prompts", [])
+        if not isinstance(prompts_raw, list):
+            raise MCPProtocolError("prompts/list 'prompts' must be a list")
+        ttl_ms, cache_scope = _cache_fields(raw)
+        return cls(
+            prompts=[Prompt.from_dict(item) for item in prompts_raw],
+            next_cursor=_optional_str(raw, "nextCursor"),
+            ttl_ms=ttl_ms,
+            cache_scope=cache_scope,
+            result_type=_optional_str(raw, "resultType"),
+            extra=_extra_fields(
+                raw, {"prompts", "nextCursor", "ttlMs", "cacheScope", "resultType"}
+            ),
+        )
+
+
+@dataclass
+class GetPromptResult:
+    """The result of ``prompts/get``.
+
+    Attributes:
+        description: Optional prompt description.
+        messages: Prompt messages in presentation order.
+        result_type: Protocol result type; defaults to ``"complete"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    description: str | None = None
+    messages: list[PromptMessage] = field(default_factory=list)
+    result_type: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        if self.description is not None:
+            data["description"] = self.description
+        data["messages"] = [message.to_dict() for message in self.messages]
+        if self.result_type is not None:
+            data["resultType"] = self.result_type
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> GetPromptResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("prompts/get result must be a JSON object")
+        messages_raw = raw.get("messages")
+        if not isinstance(messages_raw, list):
+            raise MCPProtocolError("prompts/get 'messages' must be a list")
+        return cls(
+            description=_optional_str(raw, "description"),
+            messages=[PromptMessage.from_dict(item) for item in messages_raw],
+            result_type=_optional_str(raw, "resultType"),
+            extra=_extra_fields(raw, {"description", "messages", "resultType"}),
+        )
+
+
+@dataclass
+class CompletionArgument:
+    """The argument being completed.
+
+    Attributes:
+        name: Argument name.
+        value: Current value typed by the user.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    name: str = ""
+    value: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["name"] = self.name
+        data["value"] = self.value
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> CompletionArgument:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("completion argument must be a JSON object")
+        return cls(
+            name=_required_str(raw, "name", "completion argument"),
+            value=_required_str(raw, "value", "completion argument"),
+            extra=_extra_fields(raw, {"name", "value"}),
+        )
+
+
+@dataclass
+class CompletionContext:
+    """Previously resolved arguments for a completion request.
+
+    Attributes:
+        arguments: Argument names mapped to resolved values.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    arguments: dict[str, str] | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        if self.arguments is not None:
+            data["arguments"] = self.arguments
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> CompletionContext:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("completion context must be a JSON object")
+        arguments = raw.get("arguments")
+        if arguments is not None and not isinstance(arguments, dict):
+            raise MCPProtocolError("completion context 'arguments' must be an object")
+        if arguments is not None and not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in arguments.items()
+        ):
+            raise MCPProtocolError(
+                "completion context arguments must map strings to strings"
+            )
+        return cls(
+            arguments=dict(arguments) if arguments is not None else None,
+            extra=_extra_fields(raw, {"arguments"}),
+        )
+
+
+@dataclass
+class Completion:
+    """Completion suggestions.
+
+    Attributes:
+        values: Suggested values, at most 100.
+        total: Optional total number of matches.
+        has_more: Whether more matches exist beyond this response.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    values: list[str] = field(default_factory=list)
+    total: int | None = None
+    has_more: bool | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["values"] = list(self.values)
+        if self.total is not None:
+            data["total"] = self.total
+        if self.has_more is not None:
+            data["hasMore"] = self.has_more
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> Completion:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("completion must be a JSON object")
+        values_raw = raw.get("values")
+        if not isinstance(values_raw, list):
+            raise MCPProtocolError("completion 'values' must be a list of strings")
+        values: list[str] = []
+        for item in values_raw:
+            if not isinstance(item, str):
+                raise MCPProtocolError("completion 'values' must be a list of strings")
+            values.append(item)
+        if len(values) > 100:
+            raise MCPProtocolError("completion 'values' exceeds 100 items")
+        total = raw.get("total")
+        if total is not None and (
+            isinstance(total, bool) or not isinstance(total, int) or total < 0
+        ):
+            raise MCPProtocolError("completion 'total' must be a non-negative integer")
+        has_more = raw.get("hasMore")
+        if has_more is not None and not isinstance(has_more, bool):
+            raise MCPProtocolError("completion 'hasMore' must be a boolean")
+        return cls(
+            values=list(values),
+            total=total,
+            has_more=has_more,
+            extra=_extra_fields(raw, {"values", "total", "hasMore"}),
+        )
+
+
+@dataclass
+class CompleteResult:
+    """The result of ``completion/complete``.
+
+    Attributes:
+        completion: Completion suggestions.
+        result_type: Protocol result type; defaults to ``"complete"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    completion: Completion = field(default_factory=Completion)
+    result_type: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["completion"] = self.completion.to_dict()
+        if self.result_type is not None:
+            data["resultType"] = self.result_type
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> CompleteResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("completion/complete result must be a JSON object")
+        completion = raw.get("completion")
+        if not isinstance(completion, Mapping):
+            raise MCPProtocolError("completion/complete 'completion' must be an object")
+        return cls(
+            completion=Completion.from_dict(completion),
+            result_type=_optional_str(raw, "resultType"),
+            extra=_extra_fields(raw, {"completion", "resultType"}),
         )
 
 
@@ -2796,6 +3712,13 @@ class MCPClient:
         return self._server_info
 
     @property
+    def server_capabilities(self) -> ServerCapabilities | None:
+        """Capabilities advertised during initialization, if initialized."""
+        if self._initialize_result is None:
+            return None
+        return self._initialize_result.capabilities
+
+    @property
     def is_modern(self) -> bool:
         """Whether the client is using the stateless modern protocol."""
         return self._modern
@@ -3272,6 +4195,70 @@ class MCPClient:
         if not self._initialize_result.capabilities.supports_tools:
             raise MCPCapabilityError("server did not advertise the tools capability")
 
+    def _require_resources(self) -> None:
+        """Raise when the server did not advertise the resources capability."""
+        if self._initialize_result is None:
+            raise MCPCapabilityError("MCP client is not initialized")
+        if not self._initialize_result.capabilities.supports_resources:
+            raise MCPCapabilityError(
+                "server did not advertise the resources capability"
+            )
+
+    def _require_prompts(self) -> None:
+        """Raise when the server did not advertise the prompts capability."""
+        if self._initialize_result is None:
+            raise MCPCapabilityError("MCP client is not initialized")
+        if not self._initialize_result.capabilities.supports_prompts:
+            raise MCPCapabilityError("server did not advertise the prompts capability")
+
+    def _require_completions(self) -> None:
+        """Raise when the server did not advertise the completions capability."""
+        if self._initialize_result is None:
+            raise MCPCapabilityError("MCP client is not initialized")
+        if not self._initialize_result.capabilities.supports_completions:
+            raise MCPCapabilityError(
+                "server did not advertise the completions capability"
+            )
+
+    async def _paginate(
+        self,
+        method: str,
+        item_field: str,
+        parser: Callable[[Mapping[str, Any]], Any],
+        *,
+        cursor: str | None = None,
+        max_pages: int | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> list[Any]:
+        """Fetch every page of a paginated list method."""
+        limit = max_pages if max_pages is not None else self._max_pagination_rounds
+        if limit <= 0:
+            raise ValueError("max_pages must be positive")
+        items: list[Any] = []
+        seen_cursors: set[str] = set()
+        next_cursor = cursor
+        for _ in range(limit):
+            params: dict[str, Any] = {}
+            if next_cursor is not None:
+                params["cursor"] = next_cursor
+            result = await self._request(
+                method, params, timeout=timeout, log_level=log_level
+            )
+            if result.get("resultType") == "input_required":
+                raise MCPProtocolError(f"{method} does not support input_required")
+            page = parser(result)
+            items.extend(getattr(page, item_field))
+            if page.next_cursor is None or page.next_cursor == "":
+                return items
+            if page.next_cursor in seen_cursors:
+                raise MCPProtocolError(f"{method} returned a repeated cursor")
+            seen_cursors.add(page.next_cursor)
+            next_cursor = page.next_cursor
+        raise MCPProtocolError(
+            f"{method} exceeded the pagination limit of {limit} pages"
+        )
+
     async def list_tools_page(
         self,
         cursor: str | None = None,
@@ -3368,6 +4355,389 @@ class MCPClient:
             next_cursor = page.next_cursor
         raise MCPProtocolError(
             f"tools/list exceeded the pagination limit of {limit} pages"
+        )
+
+    async def list_resources_page(
+        self,
+        cursor: str | None = None,
+        *,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> ListResourcesResult:
+        """Request one page of ``resources/list``.
+
+        Args:
+            cursor: Cursor from a previous page, or ``None``.
+            timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            The decoded page.
+
+        Raises:
+            MCPCapabilityError: The server did not advertise resources.
+        """
+        await self._ensure_initialized()
+        self._require_resources()
+        params: dict[str, Any] = {}
+        if cursor is not None:
+            params["cursor"] = cursor
+        result = await self._request(
+            "resources/list", params, timeout=timeout, log_level=log_level
+        )
+        if result.get("resultType") == "input_required":
+            raise MCPProtocolError("resources/list does not support input_required")
+        return ListResourcesResult.from_dict(result)
+
+    async def list_resources(
+        self,
+        *,
+        cursor: str | None = None,
+        max_pages: int | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> list[Resource]:
+        """List every resource, following ``nextCursor`` until the list ends."""
+        await self._ensure_initialized()
+        self._require_resources()
+        return await self._paginate(
+            "resources/list",
+            "resources",
+            ListResourcesResult.from_dict,
+            cursor=cursor,
+            max_pages=max_pages,
+            timeout=timeout,
+            log_level=log_level,
+        )
+
+    async def list_resource_templates_page(
+        self,
+        cursor: str | None = None,
+        *,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> ListResourceTemplatesResult:
+        """Request one page of ``resources/templates/list``.
+
+        Args:
+            cursor: Cursor from a previous page, or ``None``.
+            timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            The decoded page.
+
+        Raises:
+            MCPCapabilityError: The server did not advertise resources.
+        """
+        await self._ensure_initialized()
+        self._require_resources()
+        params: dict[str, Any] = {}
+        if cursor is not None:
+            params["cursor"] = cursor
+        result = await self._request(
+            "resources/templates/list",
+            params,
+            timeout=timeout,
+            log_level=log_level,
+        )
+        if result.get("resultType") == "input_required":
+            raise MCPProtocolError(
+                "resources/templates/list does not support input_required"
+            )
+        return ListResourceTemplatesResult.from_dict(result)
+
+    async def list_resource_templates(
+        self,
+        *,
+        cursor: str | None = None,
+        max_pages: int | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> list[ResourceTemplate]:
+        """List every resource template, following ``nextCursor``."""
+        await self._ensure_initialized()
+        self._require_resources()
+        return await self._paginate(
+            "resources/templates/list",
+            "resource_templates",
+            ListResourceTemplatesResult.from_dict,
+            cursor=cursor,
+            max_pages=max_pages,
+            timeout=timeout,
+            log_level=log_level,
+        )
+
+    async def read_resource(
+        self,
+        uri: str,
+        *,
+        input_handler: Callable[[InputRequiredResult], Any] | None = None,
+        max_input_rounds: int = DEFAULT_MAX_INPUT_ROUNDS,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> ReadResourceResult:
+        """Read a resource by URI.
+
+        A server may answer with ``resultType: "input_required"``.  Supply
+        *input_handler* to complete the MRTR round trips.
+
+        Args:
+            uri: Resource URI.
+            input_handler: Optional MRTR handler.
+            max_input_rounds: Maximum number of retries after the first
+                request.  ``N`` retries allow ``N + 1`` requests; ``0`` raises
+                on the first interim result.
+            timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            The decoded text or binary contents.
+
+        Raises:
+            MCPCapabilityError: The server did not advertise resources.
+            MCPInputRequiredError: The server requested input and the handler
+                declined or no handler was supplied.
+        """
+        if not isinstance(uri, str) or not uri:
+            raise ValueError("resource URI must be a non-empty string")
+        await self._ensure_initialized()
+        self._require_resources()
+        result = await self._request_with_input(
+            "resources/read",
+            {"uri": uri},
+            input_handler=input_handler,
+            max_input_rounds=max_input_rounds,
+            timeout=timeout,
+            log_level=log_level,
+        )
+        return ReadResourceResult.from_dict(result)
+
+    async def list_prompts_page(
+        self,
+        cursor: str | None = None,
+        *,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> ListPromptsResult:
+        """Request one page of ``prompts/list``.
+
+        Args:
+            cursor: Cursor from a previous page, or ``None``.
+            timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            The decoded page.
+
+        Raises:
+            MCPCapabilityError: The server did not advertise prompts.
+        """
+        await self._ensure_initialized()
+        self._require_prompts()
+        params: dict[str, Any] = {}
+        if cursor is not None:
+            params["cursor"] = cursor
+        result = await self._request(
+            "prompts/list", params, timeout=timeout, log_level=log_level
+        )
+        if result.get("resultType") == "input_required":
+            raise MCPProtocolError("prompts/list does not support input_required")
+        return ListPromptsResult.from_dict(result)
+
+    async def list_prompts(
+        self,
+        *,
+        cursor: str | None = None,
+        max_pages: int | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> list[Prompt]:
+        """List every prompt, following ``nextCursor`` until the list ends."""
+        await self._ensure_initialized()
+        self._require_prompts()
+        return await self._paginate(
+            "prompts/list",
+            "prompts",
+            ListPromptsResult.from_dict,
+            cursor=cursor,
+            max_pages=max_pages,
+            timeout=timeout,
+            log_level=log_level,
+        )
+
+    async def get_prompt(
+        self,
+        name: str,
+        arguments: Mapping[str, str] | None = None,
+        *,
+        input_handler: Callable[[InputRequiredResult], Any] | None = None,
+        max_input_rounds: int = DEFAULT_MAX_INPUT_ROUNDS,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> GetPromptResult:
+        """Resolve a prompt by name.
+
+        A server may answer with ``resultType: "input_required"``.  Supply
+        *input_handler* to complete the MRTR round trips.
+
+        Args:
+            name: Prompt name.
+            arguments: Prompt argument values.
+            input_handler: Optional MRTR handler.
+            max_input_rounds: Maximum number of retries after the first
+                request.  ``N`` retries allow ``N + 1`` requests; ``0`` raises
+                on the first interim result.
+            timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            The prompt messages.
+
+        Raises:
+            MCPCapabilityError: The server did not advertise prompts.
+            MCPInputRequiredError: The server requested input and the handler
+                declined or no handler was supplied.
+        """
+        if not isinstance(name, str) or not name:
+            raise ValueError("prompt name must be a non-empty string")
+        args = dict(arguments or {})
+        if not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in args.items()
+        ):
+            raise ValueError("prompt arguments must map strings to strings")
+        await self._ensure_initialized()
+        self._require_prompts()
+        params: dict[str, Any] = {"name": name}
+        if args:
+            params["arguments"] = args
+        result = await self._request_with_input(
+            "prompts/get",
+            params,
+            input_handler=input_handler,
+            max_input_rounds=max_input_rounds,
+            timeout=timeout,
+            log_level=log_level,
+        )
+        return GetPromptResult.from_dict(result)
+
+    async def complete(
+        self,
+        ref: Mapping[str, Any],
+        argument: CompletionArgument | Mapping[str, Any],
+        *,
+        context: CompletionContext | Mapping[str, Any] | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> CompleteResult:
+        """Request completion suggestions for a prompt or resource template.
+
+        Args:
+            ref: ``{"type": "ref/prompt", "name": ...}`` or
+                ``{"type": "ref/resource", "uri": ...}``.
+            argument: Argument being completed.
+            context: Optional resolved arguments.
+            timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            Completion suggestions.
+
+        Raises:
+            MCPCapabilityError: The server did not advertise completions.
+            ValueError: The reference or argument is malformed.
+        """
+        ref_data = dict(ref) if isinstance(ref, Mapping) else {}
+        ref_type = ref_data.get("type")
+        if ref_type == "ref/prompt":
+            if not isinstance(ref_data.get("name"), str) or not ref_data["name"]:
+                raise ValueError("ref/prompt needs a non-empty 'name'")
+        elif ref_type == "ref/resource":
+            if not isinstance(ref_data.get("uri"), str) or not ref_data["uri"]:
+                raise ValueError("ref/resource needs a non-empty 'uri'")
+        else:
+            raise ValueError("ref type must be 'ref/prompt' or 'ref/resource'")
+        if isinstance(argument, CompletionArgument):
+            argument_data = argument.to_dict()
+        elif isinstance(argument, Mapping):
+            argument_data = {
+                "name": argument.get("name"),
+                "value": argument.get("value"),
+            }
+        else:
+            raise ValueError("argument must be a completion argument mapping")
+        if not isinstance(argument_data.get("name"), str) or not argument_data["name"]:
+            raise ValueError("completion argument needs a non-empty 'name'")
+        if not isinstance(argument_data.get("value"), str):
+            raise ValueError("completion argument needs a string 'value'")
+        context_data: dict[str, Any] | None = None
+        if isinstance(context, CompletionContext):
+            context_data = context.to_dict()
+        elif isinstance(context, Mapping):
+            if "arguments" in context:
+                context_data = {"arguments": dict(context["arguments"] or {})}
+            else:
+                context_data = dict(context)
+        elif context is not None:
+            raise ValueError("context must be a mapping")
+        await self._ensure_initialized()
+        self._require_completions()
+        params: dict[str, Any] = {
+            "ref": ref_data,
+            "argument": argument_data,
+        }
+        if context_data is not None:
+            params["context"] = context_data
+        result = await self._request(
+            "completion/complete", params, timeout=timeout, log_level=log_level
+        )
+        if result.get("resultType") == "input_required":
+            raise MCPProtocolError(
+                "completion/complete does not support input_required"
+            )
+        return CompleteResult.from_dict(result)
+
+    async def complete_prompt(
+        self,
+        name: str,
+        argument: str,
+        value: str,
+        *,
+        context: Mapping[str, str] | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> CompleteResult:
+        """Request completion suggestions for a prompt argument."""
+        if not isinstance(name, str) or not name:
+            raise ValueError("prompt name must be a non-empty string")
+        return await self.complete(
+            {"type": "ref/prompt", "name": name},
+            {"name": argument, "value": value},
+            context={"arguments": dict(context)} if context is not None else None,
+            timeout=timeout,
+            log_level=log_level,
+        )
+
+    async def complete_resource_template(
+        self,
+        uri_template: str,
+        argument: str,
+        value: str,
+        *,
+        context: Mapping[str, str] | None = None,
+        timeout: float | None = None,
+        log_level: str | None = None,
+    ) -> CompleteResult:
+        """Request completion suggestions for a resource-template argument."""
+        if not isinstance(uri_template, str) or not uri_template:
+            raise ValueError("resource template URI must be a non-empty string")
+        return await self.complete(
+            {"type": "ref/resource", "uri": uri_template},
+            {"name": argument, "value": value},
+            context={"arguments": dict(context)} if context is not None else None,
+            timeout=timeout,
+            log_level=log_level,
         )
 
     async def call_tool(

@@ -3244,8 +3244,15 @@ def _run_docs_index_check(repo_root: Path) -> tuple[str, str]:
     out_zh = repo_root / "docs_zh" / "docs" / "modules" / "index.md"
     if not script.exists() or not out_en.exists() or not out_zh.exists():
         return "skip", "docs worktrees are not mounted"
+    args = [sys.executable, str(script), "--check"]
+    for mkdocs in (
+        repo_root / "docs_en" / "mkdocs.yml",
+        repo_root / "docs_zh" / "mkdocs.yml",
+    ):
+        if mkdocs.exists():
+            args += ["--mkdocs", str(mkdocs)]
     proc = subprocess.run(
-        [sys.executable, str(script), "--check"],
+        args,
         cwd=repo_root,
         capture_output=True,
         text=True,

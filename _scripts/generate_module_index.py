@@ -360,6 +360,47 @@ def render_index(
 # ── Output ──
 
 
+def sync_mkdocstrings_paths(
+    path: Path, module_names: list[str], *, check: bool
+) -> bool:
+    """Rewrite the mkdocstrings ``paths`` list from the manifest modules.
+
+    mkdocstrings imports each module from its own directory, so every module
+    needs an entry.  Two layouts are listed: ``../name`` for a checkout where
+    the docs live beside the modules, and ``name`` for the Read the Docs
+    checkout, which copies the module directories into the docs root.
+
+    Args:
+        path: ``mkdocs.yml`` to update.
+        module_names: module directory names, in manifest order.
+        check: compare instead of writing.
+
+    Returns:
+        True when the block already matches, or after it was written.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    try:
+        start = lines.index("          paths:\n")
+    except ValueError:
+        print(f"skip: no mkdocstrings paths block in {path}", file=sys.stderr)
+        return True
+    end = start + 1
+    while end < len(lines) and lines[end].startswith("            - "):
+        end += 1
+    indent = "            - "
+    wanted = [f"{indent}../{name}\n" for name in module_names]
+    wanted += [f"{indent}{name}\n" for name in module_names]
+    if lines[start + 1 : end] == wanted:
+        return True
+    if check:
+        print(f"FAIL: {path} mkdocstrings paths are stale", file=sys.stderr)
+        return False
+    updated = "".join(lines[: start + 1] + wanted + lines[end:])
+    path.write_text(updated, encoding="utf-8")
+    print(f"updated {path} mkdocstrings paths")
+    return True
+
+
 def write_or_check(path: Path, content: str, *, check: bool) -> bool:
     """Write content to path, or compare in check mode.
 
@@ -442,6 +483,15 @@ def main(argv: list[str] | None = None) -> None:
         default="all",
         help="which language(s) to generate (default: all)",
     )
+    parser.add_argument(
+        "--mkdocs",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="sync the mkdocstrings paths block in this mkdocs.yml "
+        "(repeatable; Read the Docs passes one per build)",
+    )
     args = parser.parse_args(argv)
 
     # Load
@@ -457,6 +507,9 @@ def main(argv: list[str] | None = None) -> None:
 
     # Render + output
     ok = True
+    module_names = sorted(manifest_modules)
+    for mkdocs_path in args.mkdocs:
+        ok = sync_mkdocstrings_paths(mkdocs_path, module_names, check=args.check) and ok
     if args.lang in ("en", "all"):
         en_content = render_index("en", categories, modules)
         ok = write_or_check(args.out_en, en_content, check=args.check) and ok

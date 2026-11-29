@@ -10,6 +10,8 @@ MCP 模块实现了 [Model Context Protocol](https://modelcontextprotocol.io/spe
 
 服务器支持现代修订版时，没有会话、没有 `initialize`、没有 `GET` 流，也没有 `DELETE`。每个请求相互独立；请求级 SSE 流提前中断时，客户端会换用新的请求 id 重发一次。
 
+0.2 版本新增多轮往返请求（MRTR）、`x-mcp-header` 工具参数请求头、`subscriptions/listen` 变更流、逐结果服务器信息、逐请求日志级别与显式缓存提示。
+
 | 文件 | 说明 | 依赖 |
 |------|------|------|
 | `mcp.py` | MCP 客户端：协议类型、现代发现、Streamable HTTP 传输、旧版握手与 HTTP+SSE 回退 | `jsonrpc`、`httpclient`、`sse` |
@@ -72,6 +74,45 @@ asyncio.run(main())
 
 `MCPClient` 在进入上下文时完成初始化。工具级失败通过 `CallToolResult.is_error` 返回，不会抛出异常。协议错误、HTTP 错误和传输失败分别使用不同的异常类型。
 
+### 多轮往返请求
+
+服务器可以用 `resultType: "input_required"` 响应 `tools/call`。提供输入处理函数收集所需值；客户端会原样回传 `requestState`，并使用新的 JSON-RPC id 重试：
+
+```python
+async def handle_input(required):
+    print("服务器需要:", required.input_requests)
+    return {
+        "login": {"action": "accept", "content": {"name": "octocat"}},
+    }
+
+
+result = await client.call_tool(
+    "deploy",
+    {"service": "api"},
+    input_handler=handle_input,
+    max_input_rounds=3,
+)
+```
+
+未提供处理函数时，客户端抛出 `MCPInputRequiredError`，解析后的结果保存在 `.result`。
+
+### 工具参数请求头
+
+调用 `list_tools()` 后，客户端会读取每个工具 `inputSchema` 中的 `x-mcp-header` 注解。执行 `tools/call` 时，把注解过的字符串、整数与布尔参数镜像到 `Mcp-Param-{Name}` 请求头。缺少参数时不发送对应请求头。非 ASCII、控制字符与首尾空白使用 Base64 哨兵编码。
+
+注解无效的工具会从 `tools/list` 结果中排除并记录警告。服务器以 `-32020` 拒绝调用时，客户端刷新 `tools/list` 并重试一次。
+
+### 变更订阅
+
+```python
+sub = await client.subscribe({"toolsListChanged": True})
+async with sub:
+    async for notification in sub:
+        print(notification["method"])
+```
+
+`subscribe()` 在服务器确认过滤器后返回。可以迭代订阅获取通知，也可以把它当作异步上下文管理器。通过 `on_tools_changed` 注册的回调仍会触发。
+
 ## API 参考
 
 ### 类型
@@ -84,6 +125,9 @@ asyncio.run(main())
 | `InitializeResult` | 协商版本、服务器能力与服务器信息 |
 | `DiscoverResult` | 现代 `server/discover` 结果：支持版本、能力、服务器信息、TTL 与缓存范围 |
 | `ListToolsResult` | 一页 `tools/list` 结果与 `next_cursor`、`ttlMs`、`cacheScope`、`resultType` |
+| `InputRequiredResult` | MRTR 中间结果，含 `input_requests`、不透明 `request_state` 与结果元数据 |
+| `SubscriptionAcknowledgment` | 服务器接受的订阅通知子集 |
+| `CacheHint` | `ttlMs` 与 `cacheScope`，附带本地新鲜度时钟 |
 | `Implementation` | 客户端或服务器名称、版本及元数据 |
 | `ClientCapabilities` / `ServerCapabilities` | 能力对象 |
 
@@ -96,11 +140,12 @@ asyncio.run(main())
 | `initialize()` | 发现现代服务器或执行 `initialize` 握手；可重复调用 |
 | `discover()` | 返回 `server/discover` 结果；服务器使用握手时抛出异常 |
 | `list_tools()` | 跟随 `nextCursor` 获取全部工具 |
-| `list_tools_page(cursor=None)` | 获取一页工具 |
-| `call_tool(name, arguments)` | 调用工具并原样返回结果 |
-| `close()` | 释放 HTTP 资源；仅对旧版会话发送 `DELETE` |
+| `list_tools_page(cursor=None)` | 获取一页工具；`x-mcp-header` 注解无效的工具会被排除 |
+| `call_tool(name, arguments, input_handler=..., max_input_rounds=...)` | 调用工具，并按需重试 MRTR `input_required` 结果 |
+| `subscribe(notifications)` | 服务器确认过滤器后打开 `subscriptions/listen` 流 |
+| `close()` | 关闭订阅并释放 HTTP 资源；仅对旧版会话发送 `DELETE` |
 
-推荐使用 `async with MCPClient(...)` 管理生命周期。客户端还暴露 `is_modern`、`discover_result`、`protocol_version` 与 `tools_changed`。收到 `notifications/tools/list_changed` 时，`tools_changed` 会被设置。它不会自行重新获取工具列表；可通过 `on_tools_changed` 注册回调。
+推荐使用 `async with MCPClient(...)` 管理生命周期。客户端还暴露 `is_modern`、`discover_result`、`protocol_version`、`server_info`、`tools_changed`、`resources_changed` 与 `prompts_changed`。收到对应的 `list_changed` 通知时会置位这些标志；客户端不会自行重新获取列表，可通过 `on_tools_changed`、`on_resources_changed`、`on_prompts_changed` 注册回调。
 
 ### 错误
 
@@ -115,6 +160,8 @@ asyncio.run(main())
 | `MCPProtocolError` | 对端发送了无效或不支持的 MCP 消息 |
 | `MCPUnsupportedVersionError` | 服务器报告了客户端不支持的版本，并给出其支持的版本 |
 | `MCPCapabilityError` | 请求需要服务器未声明支持的能力 |
+| `MCPInputRequiredError` | 服务器需要 MRTR 输入且未提供处理函数；`.result` 保存解析后的中间结果 |
+| `MCPSubscriptionError` | 订阅流格式错误、顺序错误或意外关闭 |
 | `MCPResponseTooLargeError` | 响应体或 SSE 流超过大小上限 |
 
 ### 传输控制
@@ -135,8 +182,13 @@ asyncio.run(main())
 - 每条客户端消息都是发往 MCP 端点的一个 `POST`，带 `Accept: application/json, text/event-stream`。
 - 请求可以用一个 JSON 对象或一条请求级 SSE 流响应。最终响应结束该流。
 - 现代请求在 `params._meta` 中携带协议版本、客户端身份与能力，并通过 `MCP-Protocol-Version` 与 `Mcp-Method` 请求头重复版本与方法。`tools/call`、`prompts/get` 与 `resources/read` 还会发送 `Mcp-Name`；非 ASCII 值使用规范定义的 Base64 哨兵编码。
+- `tools/call` 把带 `x-mcp-header` 注解的参数镜像到 `Mcp-Param-{Name}` 请求头。值只能是字符串、整数或布尔；非纯 ASCII 值使用同一个 Base64 哨兵编码。缺少参数时不发送对应请求头。
+- 工具的 `x-mcp-header` 注解无效时，该工具会从 `tools/list` 结果中排除，其他工具仍可使用。`tools/call` 收到 `-32020` 时会刷新一次 `tools/list` 并重试一次。
+- `tools/call` 可能返回 `resultType: "input_required"`。客户端可通过 `input_handler` 重试，原样回传 `requestState` 并发送 `inputResponses`；每次重试使用新的 JSON-RPC id。没有处理函数时抛出 `MCPInputRequiredError`。
+- `subscriptions/listen` 打开长连接 SSE 流。客户端在返回前先消费 `notifications/subscriptions/acknowledged`，校验每条消息的订阅 id，并在最终响应到达时正常结束。关闭流即取消订阅。
+- 任意结果 `_meta` 中的 `serverInfo` 会更新 `MCPClient.server_info`。逐请求或客户端级的 `logLevel` 会写入现代 `_meta`。可缓存结果通过 `cache_hint` 暴露 TTL，负值钳制为零。
 - 现代请求没有会话 id。客户端不发送 `GET` 流、不发送 `DELETE`、不使用 `Last-Event-ID`；请求级流中断时会换用新的请求 id 重发一次，而不是恢复。
-- `server/discover` 返回 `UnsupportedProtocolVersionError`（`-32022`）时，客户端会用最新的共同支持版本重试一次；没有共同版本则抛出异常。`MissingRequiredClientCapabilityError`（`-32021`）与 `HeaderMismatchError`（`-32020`）直接抛出，不触发旧版回退。
+- `server/discover` 返回 `UnsupportedProtocolVersionError`（`-32022`）时，客户端会用最新的共同支持版本重试一次；没有共同版本则抛出异常。`MissingRequiredClientCapabilityError`（`-32021`）与 `HeaderMismatchError`（`-32020`）直接抛出，不触发旧版回退；`tools/call` 对 `-32020` 先刷新 schema 再重试一次。
 - 空响应或无法识别的 `400` 表示服务器早于现代修订版。客户端回退到 `initialize` 握手，首先提议 `2025-11-25`。
 - 握手路径中，`initialize` 返回的 `MCP-Session-Id` 会出现在后续每个请求中。携带会话 id 的请求收到 `404` 时，客户端会新建会话并重试一次。
 - 如果 `initialize` 收到 `400`、`404` 或 `405`，且响应体不是可识别的现代 JSON-RPC 错误，传输层会发送 `GET`，等待 `endpoint` 事件，并切换到已弃用的 HTTP+SSE 传输。
@@ -149,9 +201,12 @@ asyncio.run(main())
 - `Authorization`、`Cookie`、API key 等请求头中的凭据不会出现在 `repr`、日志或异常消息中。URL userinfo 会从显示中移除并转换为 basic auth。
 - HTTP 错误中回显的响应体会清除已知凭据值。
 - 旧版 `endpoint` 事件指向不同 origin 时会被拒绝，避免把凭据发送到其他主机。
+- `x-mcp-header` 名称必须是合法 HTTP 字段名 token。参数会做类型检查，并在包含非 ASCII、控制字符、首尾空白或哨兵模式时进行 Base64 编码，因此工具参数无法注入请求头或换行。
 - 地址策略需要检查下一跳时使用 `follow_redirects=False`；使用 `resolve_to` 固定已验证地址。
-- 响应体、SSE 流与分页次数都有上限。
+- 响应体、SSE 流、分页次数与 MRTR 往返次数都有上限。
 
 ## 当前范围
 
-本版本仅包含客户端。它覆盖现代无状态协议（`2026-07-28`），并兼容握手时代的服务器，包括已弃用的 HTTP+SSE 传输。stdio 传输、服务器实现、资源、提示、OAuth 流程、服务器发起的请求处理以及多轮往返的 `input_required` 结果尚未包含。首个使用方是网关：它把 MCP 服务器的工具展开为普通函数工具。
+本版本仅包含客户端。它覆盖现代无状态协议（`2026-07-28`）、握手时代服务器兼容、已弃用的 HTTP+SSE 传输、工具、MRTR、`x-mcp-header` 与 `subscriptions/listen`。
+
+资源、提示、completion、stdio 传输、服务器实现、OAuth 流程以及 MRTR 之外由服务器发起的请求尚未包含。首个使用方是网关：它把 MCP 服务器的工具展开为普通函数工具。

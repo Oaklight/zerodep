@@ -8,10 +8,11 @@
 
 ### 新模块
 
-- **mcp**（v0.1.0）：基于 `jsonrpc`、`httpclient` 与 `sse` 的客户端侧 Model Context Protocol 实现。默认使用现代无状态 `2026-07-28` 修订版：`server/discover`；逐请求 `_meta` 携带协议版本、客户端身份与能力；`MCP-Protocol-Version`、`Mcp-Method` 与 `Mcp-Name` 请求头；`resultType`/`ttlMs`/`cacheScope` 结果字段；`-32022` 版本协商；请求级 SSE 流中断时换用新的请求 id 重发一次，而不是恢复。现代请求没有会话、没有 `initialize`、没有 `GET` 流、没有 `DELETE`，也不使用 `Last-Event-ID`。`2025-11-25` 及更早的服务器回退到 `initialize` 握手；`400`、`404` 或 `405` 且响应体不是可识别的现代 JSON-RPC 错误时，回退到已弃用的 HTTP+SSE 传输。容错的协议类型（`MCPTool`、`CallToolResult`、`InitializeResult`、`DiscoverResult`、能力对象、内容块）保留未知字段。`tools/list` 跟随游标分页，`tools/call` 原样返回结果。JSON-RPC 错误、HTTP 错误、传输错误与工具级失败分别建模。凭据不会出现在 `repr`、日志或异常文本中，旧版 endpoint 不能把凭据带到其他 origin；响应体与 SSE 流有大小上限，超时仅在握手时代的传输上发送 `notifications/cancelled`。测试包含进程内假服务器、旧版传输用例、凭据脱敏测试、现代一致性测试，以及与官方 `mcp` SDK 的对比（`bench-mcp`）。
+- **mcp**（v0.2.0）：基于 `jsonrpc`、`httpclient` 与 `sse` 的客户端侧 Model Context Protocol 实现。默认使用现代无状态 `2026-07-28` 修订版：`server/discover`；逐请求 `_meta` 携带协议版本、客户端身份与能力；`MCP-Protocol-Version`、`Mcp-Method` 与 `Mcp-Name` 请求头；`resultType`/`ttlMs`/`cacheScope` 结果字段；`-32022` 版本协商；请求级 SSE 流中断时换用新的请求 id 重发一次，而不是恢复。现代请求没有会话、没有 `initialize`、没有 `GET` 流、没有 `DELETE`，也不使用 `Last-Event-ID`。`2025-11-25` 及更早的服务器回退到 `initialize` 握手；`400`、`404` 或 `405` 且响应体不是可识别的现代 JSON-RPC 错误时，回退到已弃用的 HTTP+SSE 传输。容错的协议类型（`MCPTool`、`CallToolResult`、`InitializeResult`、`DiscoverResult`、能力对象、内容块）保留未知字段。`tools/list` 跟随游标分页，`tools/call` 原样返回结果。JSON-RPC 错误、HTTP 错误、传输错误与工具级失败分别建模。凭据不会出现在 `repr`、日志或异常文本中，旧版 endpoint 不能把凭据带到其他 origin；响应体与 SSE 流有大小上限，超时仅在握手时代的传输上发送 `notifications/cancelled`。测试包含进程内假服务器、旧版传输用例、凭据脱敏测试、现代一致性测试，以及与官方 `mcp` SDK 的对比（`bench-mcp`）。0.2 新增多轮往返请求：`tools/call` 通过 `input_handler` 重试 `resultType: "input_required"`，原样回传 `requestState` 并发送 `inputResponses`，每次重试使用新的 JSON-RPC id，往返次数由 `max_input_rounds` 限制；没有处理函数时抛出携带解析后中间结果的 `MCPInputRequiredError`。工具的输入属性可标注 `x-mcp-header`，客户端把对应参数镜像到 `Mcp-Param-{Name}` 请求头，做类型检查并对非 ASCII 值使用 Base64；注解无效的工具会从 `tools/list` 排除，`-32020` 响应触发一次 schema 刷新与重试。`subscriptions/listen` 在服务器确认后以异步 `Subscription` 暴露，逐条消息校验订阅 id，分发 `list_changed` 标志与回调，并在最终响应到达时正常结束。任意结果的 `_meta.serverInfo` 更新 `MCPClient.server_info`，请求可指定 `logLevel`，可缓存结果暴露 `CacheHint`。新增 23 个一致性测试。
 
 ### 基础设施
 
+- **mcp**：`test-mcp` 目标与模块测试集包含 0.2 一致性测试，`make test-mcp` 一次覆盖 MRTR、`x-mcp-header`、订阅、服务器信息、日志级别与缓存提示。
 - **ci**：Release 工作流增加每日定时触发（09:17 UTC，冬季约 03:17 美中部时间）。定时运行只发布上一个 tag 之后落地的提交：没有新提交就在 release 检查之前退出，当天 tag 已存在时正常结束而不是报错。手动触发行为不变，显式重发布路径保留。
 
 ## [2026.11.28] - 2026-11-28

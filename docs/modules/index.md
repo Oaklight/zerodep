@@ -33,7 +33,7 @@ title: 模块概览
 | [jwt](jwt.md) | 0.2.0 | 2026-11-11 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.1 | 2026-04-27 |
-| [mcp](mcp.md) | 0.1.0 | — |
+| [mcp](mcp.md) | 0.2.0 | 2026-11-28 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
@@ -85,7 +85,7 @@ title: 模块概览
 | [jsonrpc](jsonrpc.md) | JSON-RPC 2.0 协议：数据类型、分发器、异步传输 | jsonrpclib、jsonrpcserver、python-jsonrpc | `jsonrpcserver` |
 | [a2a](a2a.md) | Google A2A 协议：JSON-RPC 2.0、SSE 流式传输、任务管理 | a2a-sdk、a2a-python | `a2a-python` |
 | [acp](acp.md) | Anthropic ACP 协议：JSON-RPC 2.0 over stdio、异步客户端/代理 | acp-python | `acp-python` |
-| [mcp](mcp.md) | Model Context Protocol 客户端：现代无状态发现、握手与 SSE 回退、工具 | mcp（官方 SDK，客户端部分） | `mcp` |
+| [mcp](mcp.md) | Model Context Protocol 客户端：现代无状态发现、握手与 SSE 回退、工具、MRTR、订阅 | mcp（官方 SDK，客户端部分） | `mcp` |
 | [skills](skills.md) | Agent Skills 运行时：解析、发现、管理、选择技能 | -- | -- |
 | [llmstxt](llmstxt.md) | llms.txt 解析器与 Markdown URL 候选发现 | -- | -- |
 | [cdp](cdp.md) | Chrome DevTools Protocol 客户端（无头浏览器自动化） | pychrome、pycdp | `websockets` |

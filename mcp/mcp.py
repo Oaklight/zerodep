@@ -528,6 +528,23 @@ def _required_str(raw: Mapping[str, Any], key: str, context: str) -> str:
     return value
 
 
+def _validate_base64_blob(blob: str, uri: str) -> str:
+    """Validate base64 text and return it unchanged.
+
+    Unpadded base64 is accepted; characters outside the base64 alphabet are
+    rejected so a malformed payload fails at parse time instead of at the
+    caller's decode step.
+    """
+    compact = "".join(blob.split())
+    try:
+        base64.b64decode(compact + "=" * (-len(compact) % 4), validate=True)
+    except ValueError:
+        raise MCPProtocolError(
+            f"resource content 'blob' for {uri!r} is not valid base64"
+        ) from None
+    return blob
+
+
 @dataclass
 class Implementation:
     """Description of a client or server implementation.
@@ -1352,11 +1369,14 @@ class ResourceContents:
         blob = raw.get("blob")
         if has_text and not isinstance(text, str):
             raise MCPProtocolError("resource content 'text' must be a string")
-        if has_blob and not isinstance(blob, str):
-            raise MCPProtocolError("resource content 'blob' must be a string")
+        uri = _required_str(raw, "uri", "resource content")
+        if has_blob:
+            if not isinstance(blob, str):
+                raise MCPProtocolError("resource content 'blob' must be a string")
+            blob = _validate_base64_blob(blob, uri)
         known = {"uri", "mimeType", "text", "blob", "_meta"}
         return cls(
-            uri=_required_str(raw, "uri", "resource content"),
+            uri=uri,
             mime_type=_optional_str(raw, "mimeType"),
             text=text if has_text else None,
             blob=blob if has_blob else None,
@@ -4646,16 +4666,20 @@ class MCPClient:
 
         Raises:
             MCPCapabilityError: The server did not advertise completions.
-            ValueError: The reference or argument is malformed.
+            ValueError: The reference, argument or context is malformed.
         """
         ref_data = dict(ref) if isinstance(ref, Mapping) else {}
         ref_type = ref_data.get("type")
         if ref_type == "ref/prompt":
-            if not isinstance(ref_data.get("name"), str) or not ref_data["name"]:
+            name = ref_data.get("name")
+            if not isinstance(name, str) or not name:
                 raise ValueError("ref/prompt needs a non-empty 'name'")
+            ref_params: dict[str, Any] = {"type": ref_type, "name": name}
         elif ref_type == "ref/resource":
-            if not isinstance(ref_data.get("uri"), str) or not ref_data["uri"]:
+            uri = ref_data.get("uri")
+            if not isinstance(uri, str) or not uri:
                 raise ValueError("ref/resource needs a non-empty 'uri'")
+            ref_params = {"type": ref_type, "uri": uri}
         else:
             raise ValueError("ref type must be 'ref/prompt' or 'ref/resource'")
         if isinstance(argument, CompletionArgument):
@@ -4676,7 +4700,15 @@ class MCPClient:
             context_data = context.to_dict()
         elif isinstance(context, Mapping):
             if "arguments" in context:
-                context_data = {"arguments": dict(context["arguments"] or {})}
+                context_args = context["arguments"] or {}
+                if not isinstance(context_args, Mapping) or not all(
+                    isinstance(key, str) and isinstance(value, str)
+                    for key, value in context_args.items()
+                ):
+                    raise ValueError(
+                        "completion context arguments must map strings to strings"
+                    )
+                context_data = {"arguments": dict(context_args)}
             else:
                 context_data = dict(context)
         elif context is not None:
@@ -4684,7 +4716,7 @@ class MCPClient:
         await self._ensure_initialized()
         self._require_completions()
         params: dict[str, Any] = {
-            "ref": ref_data,
+            "ref": ref_params,
             "argument": argument_data,
         }
         if context_data is not None:

@@ -661,7 +661,7 @@ def test_resources_cursor_loop_detected(server) -> None:
 
     async def main() -> None:
         async with _client(server) as client:
-            with pytest.raises(zd.MCPProtocolError):
+            with pytest.raises(zd.MCPProtocolError, match="repeated cursor"):
                 await client.list_resources(max_pages=3)
 
     run(main())
@@ -835,6 +835,37 @@ def test_completion_capability_required(server) -> None:
     run(main())
 
 
+def test_completion_rejects_unknown_ref_members(server) -> None:
+    """Rule MCP-COMPLETE-REF-WIRE: only validated ref members reach the wire."""
+
+    async def main() -> None:
+        async with _client(server) as client:
+            await client.complete(
+                {"type": "ref/prompt", "name": "code_review", "name2": "x"},
+                {"name": "language", "value": "py"},
+            )
+
+    run(main())
+    ref = server.posts_for("completion/complete")[-1]["body"]["params"]["ref"]
+    assert ref == {"type": "ref/prompt", "name": "code_review"}
+
+
+def test_completion_rejects_non_string_context_arguments(server) -> None:
+    """Rule MCP-COMPLETE-CONTEXT: context arguments must be strings."""
+
+    async def main() -> None:
+        async with _client(server) as client:
+            with pytest.raises(ValueError, match="context arguments"):
+                await client.complete(
+                    {"type": "ref/prompt", "name": "code_review"},
+                    {"name": "language", "value": "py"},
+                    context={"arguments": {"count": 5}},
+                )
+
+    run(main())
+    assert not server.posts_for("completion/complete")
+
+
 def test_completion_rejects_oversized_values() -> None:
     """Rule MCP-COMPLETE-LIMIT: more than 100 values is a protocol error."""
     with pytest.raises(zd.MCPProtocolError):
@@ -866,6 +897,17 @@ def test_resource_contents_requires_text_or_blob() -> None:
         zd.ResourceContents.from_dict({"uri": "u"})
     with pytest.raises(zd.MCPProtocolError):
         zd.ResourceContents.from_dict({"uri": "u", "text": "x", "blob": "eA=="})
+
+
+def test_resource_contents_validates_blob_base64() -> None:
+    """Rule MCP-RES-BLOB: a blob must be base64 text."""
+    with pytest.raises(zd.MCPProtocolError, match="not valid base64"):
+        zd.ResourceContents.from_dict({"uri": "u", "blob": "not base64!!"})
+    padded = zd.ResourceContents.from_dict({"uri": "u", "blob": "aGVsbG8="})
+    unpadded = zd.ResourceContents.from_dict({"uri": "u", "blob": "aGVsbG8"})
+    assert padded.blob == "aGVsbG8="
+    assert unpadded.blob == "aGVsbG8"
+    assert zd.ResourceContents.from_dict({"uri": "u", "blob": ""}).blob == ""
 
 
 def test_read_resource_rejects_empty_uri(server) -> None:

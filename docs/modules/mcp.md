@@ -90,7 +90,7 @@ async with MCPClient.from_sse("https://example.com/sse") as client:
     tools = await client.list_tools()
 ```
 
-stdio negotiates like HTTP: `server/discover` first, `initialize` when the server rejects it. Closing the client closes the child's stdin, waits, then terminates and kills a server that ignores EOF. `MCPClient(url, transport="sse")` is equivalent to `from_sse`, and that mode offers `2024-11-05` by default. A broken legacy stream is reopened with `Last-Event-ID` up to `sse_reconnect_attempts` times (default 3), honoring a server `retry:` interval. `subscriptions/listen` is HTTP-only; on stdio it raises `MCPProtocolError`. `StdioTransport` is exported for callers that want the raw message layer.
+stdio uses the `initialize` handshake directly, like the official SDK; it never sends `server/discover`. Closing the client closes the child's stdin, waits, then terminates and kills a server that ignores EOF. `MCPClient(url, transport="sse")` is equivalent to `from_sse`, and that mode offers `2024-11-05` by default. A broken legacy stream is reopened with `Last-Event-ID` up to `sse_reconnect_attempts` times (default 3), honoring a server `retry:` interval. `subscriptions/listen` is HTTP-only; on stdio it raises `MCPProtocolError`. `StdioTransport` is exported for callers that want the raw message layer.
 
 ### Multi Round-Trip Requests
 
@@ -279,7 +279,7 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 - The modern revision defines no client-to-server HTTP notifications. A timeout closes the request stream; `notifications/cancelled` is sent only on handshake-era transports.
 - The stdio transport writes one JSON-RPC object per line to the child's stdin and reads the same framing from its stdout. stderr carries logs only and is never parsed. Messages are UTF-8 and a line longer than `max_message_size` is an error.
 - `from_stdio()` inherits `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TERM` and `USER` (the same set as the official SDK) and merges `env`; `cwd` sets the child's working directory. Concurrent requests are matched by id, notifications reach the message handler, and a response with an unknown id is ignored.
-- stdio `close()` closes stdin, waits `termination_timeout` (2 s), then calls `terminate()` and finally `kill()`. Pending requests fail with `MCPTransportError`, and a request after close raises the same error. `subscriptions/listen` is HTTP-only and raises `MCPProtocolError` on stdio.
+- stdio `close()` closes stdin, waits `termination_timeout` (2 s), then calls `terminate()` and finally `kill()`. Each request timeout also bounds a blocked write, so a server that stops reading stdin cannot wedge the client. POSIX starts the child in its own session and signals the whole process group; Windows calls `taskkill /T` so descendants die with the server. Pending requests fail with `MCPTransportError`, and a request after close raises the same error. `subscriptions/listen` is HTTP-only and raises `MCPProtocolError` on stdio.
 - `from_sse()` and `transport="sse"` skip Streamable HTTP and open the legacy SSE `GET` stream first. A broken legacy stream is reopened with `Last-Event-ID` up to `sse_reconnect_attempts` times (default 3), using the server's `retry:` interval when present and `sse_reconnect_delay` otherwise. Legacy SSE has no session id, so `close()` sends no `DELETE`.
 
 ## Security

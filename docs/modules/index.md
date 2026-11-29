@@ -33,7 +33,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [jwt](jwt.md) | 0.2.0 | 2026-11-11 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.1 | 2026-04-27 |
-| [mcp](mcp.md) | 0.4.0 | 2026-11-28 |
+| [mcp](mcp.md) | 0.4.0 | 2026-11-29 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
@@ -85,7 +85,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [jsonrpc](jsonrpc.md) | JSON-RPC 2.0 protocol: data types, dispatcher, async transport | jsonrpclib, jsonrpcserver, python-jsonrpc | `jsonrpcserver` |
 | [a2a](a2a.md) | Google A2A protocol: JSON-RPC 2.0, SSE streaming, task management | a2a-sdk, a2a-python | `a2a-python` |
 | [acp](acp.md) | Anthropic ACP protocol: JSON-RPC 2.0 over stdio, async client/agent | acp-python | `acp-python` |
-| [mcp](mcp.md) | Model Context Protocol client: modern stateless discover, handshake and SSE fallback, tools, MRTR, subscriptions, resources, prompts | mcp (official SDK, client side) | `mcp` |
+| [mcp](mcp.md) | Model Context Protocol client: modern stateless discover, handshake and stdio transports, SSE fallback, tools, MRTR, subscriptions, resources, prompts, completion | mcp (official SDK, client side) | `mcp` |
 | [skills](skills.md) | Agent Skills runtime: parse, discover, manage, select skills | -- | -- |
 | [llmstxt](llmstxt.md) | llms.txt parser and markdown URL candidate finder | -- | -- |
 | [cdp](cdp.md) | Chrome DevTools Protocol client for headless browser automation | pychrome, pycdp | `websockets` |

@@ -181,7 +181,7 @@ Resource, prompt and completion methods raise `MCPCapabilityError` when the serv
 | `CompleteResult` | `completion/complete` result wrapper |
 | `InputRequiredResult` | MRTR interim result with `input_requests`, opaque `request_state` and result metadata |
 | `SubscriptionAcknowledgment` | The notification subset a server accepted for a subscription |
-| `CacheHint` | `ttlMs` and `cacheScope` with a local freshness clock |
+| `CacheHint` | `ttlMs` and `cacheScope` with a local freshness clock; `has_known_scope` flags unknown scopes |
 | `Implementation` | Client or server name, version and related metadata |
 | `ClientCapabilities` / `ServerCapabilities` | Capability objects |
 

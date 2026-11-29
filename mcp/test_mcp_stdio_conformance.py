@@ -107,6 +107,7 @@ import select
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 SCENARIO = os.environ.get("FAKE_STDIO_SCENARIO", "legacy")
@@ -150,6 +151,22 @@ def send(payload):
 def send_raw(text):
     STDOUT.write(text.encode("utf-8"))
     STDOUT.flush()
+
+
+def read_line(timeout):
+    # select() works on pipes only on POSIX, so Windows uses a reader thread.
+    if os.name == "nt":
+        result = []
+
+        def _read():
+            result.append(STDIN.readline())
+
+        thread = threading.Thread(target=_read, daemon=True)
+        thread.start()
+        thread.join(timeout)
+        return result[0] if result else b""
+    ready, _, _ = select.select([STDIN], [], [], timeout)
+    return STDIN.readline() if ready else b""
 
 
 def result(message, payload):
@@ -288,13 +305,11 @@ def handle(message):
         send(result(message, {"ok": True, "id": message.get("id")}))
         return
     if method == "debug/out_of_order":
-        ready, _, _ = select.select([STDIN], [], [], 2)
-        if ready:
-            second_raw = STDIN.readline()
-            if second_raw:
-                capture(second_raw)
-                second = json.loads(second_raw)
-                send(result(second, {"ok": True, "id": second.get("id")}))
+        second_raw = read_line(2)
+        if second_raw:
+            capture(second_raw)
+            second = json.loads(second_raw)
+            send(result(second, {"ok": True, "id": second.get("id")}))
         send(result(message, {"ok": True, "id": message.get("id")}))
         return
     if method == "debug/malformed":
@@ -920,6 +935,66 @@ def test_stdio_subscription_rejected(stdio_server) -> None:
                 await client.subscribe({"toolsListChanged": True})
 
     run(body())
+
+
+def test_stdio_windows_command_resolution(monkeypatch) -> None:
+    """Rule MCP-STDIO-WIN-RESOLVE: Windows finds npx.cmd behind a bare npx."""
+    mapping = {
+        "npx.cmd": r"C:\Program Files\nodejs\npx.cmd",
+        "uvx.exe": r"C:\tools\uvx.exe",
+    }
+    monkeypatch.setattr(zd.shutil, "which", mapping.get)
+    resolve = _require_attr(zd, "_windows_executable")
+    assert resolve("npx") == r"C:\Program Files\nodejs\npx.cmd"
+    assert resolve("uvx") == r"C:\tools\uvx.exe"
+    assert resolve("python") == "python"
+
+
+def test_stdio_windows_command_prefers_an_exact_match(monkeypatch) -> None:
+    """Rule MCP-STDIO-WIN-RESOLVE: a resolved bare name beats an extension."""
+
+    def probe(name: str) -> str | None:
+        return rf"C:\bin\{name}" if name in ("tool", "tool.exe") else None
+
+    monkeypatch.setattr(zd.shutil, "which", probe)
+    resolve = _require_attr(zd, "_windows_executable")
+    assert resolve("tool") == r"C:\bin\tool"
+
+
+def test_stdio_windows_command_survives_a_probe_failure(monkeypatch) -> None:
+    """Rule MCP-STDIO-WIN-RESOLVE: a failing probe leaves the command intact."""
+
+    def refuse(_name: str) -> None:
+        raise OSError("executable probing is blocked")
+
+    monkeypatch.setattr(zd.shutil, "which", refuse)
+    resolve = _require_attr(zd, "_windows_executable")
+    assert resolve("npx") == "npx"
+
+
+def test_stdio_spawn_options_posix(monkeypatch) -> None:
+    """Rule MCP-STDIO-SPAWN: POSIX children start in their own session."""
+    transport = _stdio_class()("npx", ["-y", "@scope/server"])
+    monkeypatch.setattr(zd.sys, "platform", "linux")
+    command, options = transport._spawn_options()
+    assert command == "npx"
+    assert options == {"start_new_session": True}
+
+
+def test_stdio_spawn_options_windows(monkeypatch) -> None:
+    """Rule MCP-STDIO-SPAWN: Windows resolves the command and hides the console."""
+    flag = 0x08000000
+    monkeypatch.setattr(zd.subprocess, "CREATE_NO_WINDOW", flag, raising=False)
+    monkeypatch.setattr(
+        zd.shutil,
+        "which",
+        lambda name: r"C:\nodejs\npx.cmd" if name == "npx.cmd" else None,
+    )
+    monkeypatch.setattr(zd.sys, "platform", "win32")
+    transport = _stdio_class()("npx", ["-y", "@scope/server"])
+    command, options = transport._spawn_options()
+    assert command == r"C:\nodejs\npx.cmd"
+    assert options == {"creationflags": flag}
 
 
 # ── legacy HTTP+SSE fake server ──

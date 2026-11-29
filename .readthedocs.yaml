@@ -20,7 +20,7 @@ build:
       - pip install -r requirements.txt
     build:
       html:
-        - python _scripts/generate_module_index.py --lang en --out-en docs/modules/index.md
+        - python _scripts/generate_module_index.py --lang en --out-en docs/modules/index.md --mkdocs mkdocs.yml
         - zensical build
         - python scripts/generate_llmstxt.py -c mkdocs.yml -s site -d docs -v
     post_build:

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Infrastructure
+
+- **docs**: the Read the Docs builds failed to collect `aiosqlite`, `profiler` and `s3` because the mkdocstrings `paths` list in `mkdocs.yml` was maintained by hand. `generate_module_index.py --mkdocs` now rewrites that block from `manifest.json`, and the make targets plus `zerodep release-check` use it, so adding a module no longer breaks the docs build.
+
 ## [2026.11.29] - 2026-11-29
 
 ### New Modules

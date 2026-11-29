@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 基础设施
+
+- **docs**：Read the Docs 构建无法收集 `aiosqlite`、`profiler` 与 `s3`，因为 `mkdocs.yml` 里的 mkdocstrings `paths` 列表是手工维护的。`generate_module_index.py --mkdocs` 现在按 `manifest.json` 重写该块，Make 目标与 `zerodep release-check` 都会使用它，新增模块不再破坏文档构建。
+
 ## [2026.11.29] - 2026-11-29
 
 ### 新模块

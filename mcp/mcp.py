@@ -3395,7 +3395,13 @@ class StdioTransport:
                 future.set_exception(error)
 
     async def _write(self, message: Mapping[str, Any]) -> None:
-        """Write one JSON-RPC message as a single line."""
+        """Write one JSON-RPC message as a single line.
+
+        A timeout while draining means the line is queued but not yet
+        flushed: the child can still receive it after the caller sees
+        ``MCPTimeoutError``, so do not blindly retry a non-idempotent
+        notification.
+        """
         process = self._process
         if process is None or process.stdin is None:
             raise MCPTransportError("stdio transport is not started")

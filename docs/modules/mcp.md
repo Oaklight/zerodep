@@ -10,7 +10,7 @@ MCP 模块实现了 [Model Context Protocol](https://modelcontextprotocol.io/spe
 
 服务器支持现代修订版时，没有会话、没有 `initialize`、没有 `GET` 流，也没有 `DELETE`。每个请求相互独立；请求级 SSE 流提前中断时，客户端会换用新的请求 id 重发一次。
 
-0.2 版本新增多轮往返请求（MRTR）、`x-mcp-header` 工具参数请求头、`subscriptions/listen` 变更流、逐结果服务器信息、逐请求日志级别与显式缓存提示。
+0.2 版本新增多轮往返请求（MRTR）、`x-mcp-header` 工具参数请求头、`subscriptions/listen` 变更流、逐结果服务器信息、逐请求日志级别与显式缓存提示。0.3 版本新增资源、资源模板、提示与 completion。
 
 | 文件 | 说明 | 依赖 |
 |------|------|------|
@@ -22,7 +22,7 @@ MCP 模块实现了 [Model Context Protocol](https://modelcontextprotocol.io/spe
 2. **Streamable HTTP 传输** -- 每条客户端消息一个 `POST`，支持 JSON 或请求级 SSE 响应
 3. **现代发现** -- `server/discover`、逐请求 `_meta`、无会话
 4. **旧版兼容** -- `initialize` 握手与 2024-11-05 HTTP+SSE 回退
-5. **`MCPClient`** -- 生命周期、工具发现与工具调用
+5. **`MCPClient`** -- 生命周期、工具、资源、提示与 completion
 
 ## 如何在你的项目中使用
 
@@ -115,6 +115,43 @@ async with sub:
 
 `subscribe()` 在服务器确认过滤器后返回。可以迭代订阅获取通知，也可以把它当作异步上下文管理器。通过 `on_tools_changed` 注册的回调仍会触发。
 
+### 资源
+
+```python
+resources = await client.list_resources()
+templates = await client.list_resource_templates()
+result = await client.read_resource("file:///project/README.md")
+print(result.text)
+```
+
+`list_resources()` 与 `list_resource_templates()` 会跟随 `nextCursor`。`read_resource()` 返回 `ResourceContents`，每项包含 `text` 或 `blob`；任一项为二进制时 `result.text` 抛出异常。`resources/read` 可能返回 `input_required`，与 `tools/call` 一样传入 `input_handler=`。
+
+### 提示
+
+```python
+prompts = await client.list_prompts()
+prompt = await client.get_prompt("code_review", {"code": source})
+for message in prompt.messages:
+    print(message.role, message.content.type)
+```
+
+`prompts/get` 同样支持 MRTR。提示参数必须是字符串到字符串的映射。
+
+### Completion
+
+```python
+result = await client.complete_prompt("code_review", "language", "py")
+print(result.completion.values)
+
+result = await client.complete_resource_template(
+    "file:///{path}", "path", "src"
+)
+```
+
+`complete()` 接受显式的 `ref` 与 `argument`；两个便捷方法负责构造标准引用。`context` 携带已解析的参数。
+
+服务器未声明对应能力时，资源、提示与 completion 方法抛出 `MCPCapabilityError`。`resources/read` 与 `prompts/get` 使用与 `tools/call` 相同的 MRTR 重试语义，包括 `max_input_rounds`。
+
 ## API 参考
 
 ### 类型
@@ -127,6 +164,21 @@ async with sub:
 | `InitializeResult` | 协商版本、服务器能力与服务器信息 |
 | `DiscoverResult` | 现代 `server/discover` 结果：支持版本、能力、服务器信息、TTL 与缓存范围 |
 | `ListToolsResult` | 一页 `tools/list` 结果与 `next_cursor`、`ttlMs`、`cacheScope`、`resultType` |
+| `Resource` | 资源 URI、名称、标题、MIME 类型、大小、图标、注解与元数据 |
+| `ResourceTemplate` | RFC 6570 URI 模板、名称、MIME 类型、图标与注解 |
+| `ResourceContents` | 一项文本或 Base64 `blob` 内容，提供 `is_text` / `is_blob` |
+| `ListResourcesResult` | 一页 `resources/list` 结果与游标、缓存提示 |
+| `ListResourceTemplatesResult` | 一页 `resources/templates/list` 结果与游标、缓存提示 |
+| `ReadResourceResult` | `resources/read` 内容、缓存提示与 `text` 辅助属性 |
+| `Prompt` | 提示名称、标题、描述与 `PromptArgument` 列表 |
+| `PromptArgument` | 提示参数名称、描述与 `required` 标志 |
+| `PromptMessage` | 提示消息角色与 `ContentBlock` |
+| `ListPromptsResult` | 一页 `prompts/list` 结果与游标、缓存提示 |
+| `GetPromptResult` | `prompts/get` 的描述与消息 |
+| `Completion` | completion 值、`total` 与 `has_more` |
+| `CompletionArgument` | 待补全参数的名称与当前值 |
+| `CompletionContext` | completion 请求中已解析的参数 |
+| `CompleteResult` | `completion/complete` 结果包装 |
 | `InputRequiredResult` | MRTR 中间结果，含 `input_requests`、不透明 `request_state` 与结果元数据 |
 | `SubscriptionAcknowledgment` | 服务器接受的订阅通知子集 |
 | `CacheHint` | `ttlMs` 与 `cacheScope`，附带本地新鲜度时钟 |
@@ -144,10 +196,18 @@ async with sub:
 | `list_tools()` | 跟随 `nextCursor` 获取全部工具 |
 | `list_tools_page(cursor=None)` | 获取一页工具；`x-mcp-header` 注解无效的工具会被排除 |
 | `call_tool(name, arguments, input_handler=..., max_input_rounds=...)` | 调用工具，并按需重试 MRTR `input_required` 结果 |
+| `list_resources()` / `list_resources_page(cursor=None)` | 游标分页列出资源 |
+| `list_resource_templates()` / `list_resource_templates_page(cursor=None)` | 游标分页列出资源模板 |
+| `read_resource(uri, input_handler=..., max_input_rounds=...)` | 读取文本或二进制内容，并按需重试 MRTR 结果 |
+| `list_prompts()` / `list_prompts_page(cursor=None)` | 游标分页列出提示 |
+| `get_prompt(name, arguments, input_handler=..., max_input_rounds=...)` | 解析提示，并按需重试 MRTR 结果 |
+| `complete(ref, argument, context=None)` | 请求提示或模板参数的补全建议 |
+| `complete_prompt(name, argument, value, context=None)` | 提示参数补全便捷方法 |
+| `complete_resource_template(uri_template, argument, value, context=None)` | 模板参数补全便捷方法 |
 | `subscribe(notifications)` | 服务器确认过滤器后打开 `subscriptions/listen` 流 |
 | `close()` | 关闭订阅并释放 HTTP 资源；仅对旧版会话发送 `DELETE` |
 
-推荐使用 `async with MCPClient(...)` 管理生命周期。客户端还暴露 `is_modern`、`discover_result`、`protocol_version`、`server_info`、`tools_changed`、`resources_changed` 与 `prompts_changed`。收到对应的 `list_changed` 通知时会置位这些标志；客户端不会自行重新获取列表，可通过 `on_tools_changed`、`on_resources_changed`、`on_prompts_changed` 注册回调。
+推荐使用 `async with MCPClient(...)` 管理生命周期。客户端还暴露 `is_modern`、`discover_result`、`server_capabilities`、`server_info`、`protocol_version`、`tools_changed`、`resources_changed` 与 `prompts_changed`。收到对应的 `list_changed` 通知时会置位这些标志；客户端不会自行重新获取列表，可通过 `on_tools_changed`、`on_resources_changed`、`on_prompts_changed` 注册回调。
 
 ### 错误
 
@@ -174,7 +234,7 @@ async with sub:
 - `timeout` -- 单次 MCP 操作的总时间
 - `io_timeout` -- 每次 HTTP 读写的时间
 - `max_response_size` -- JSON 响应体与 SSE 流的大小上限
-- `max_pagination_rounds` -- `tools/list` 最大页数
+- `max_pagination_rounds` -- 列表请求的最大页数
 - `follow_redirects`、`max_redirects`、`verify`
 - `resolve_to` -- 将 TCP 对端固定到已验证的 IP 地址
 - `proxy`、`auth`
@@ -209,6 +269,6 @@ async with sub:
 
 ## 当前范围
 
-本版本仅包含客户端。它覆盖现代无状态协议（`2026-07-28`）、握手时代服务器兼容、已弃用的 HTTP+SSE 传输、工具、MRTR、`x-mcp-header` 与 `subscriptions/listen`。
+本版本仅包含客户端。它覆盖现代无状态协议（`2026-07-28`）、握手时代服务器兼容、已弃用的 HTTP+SSE 传输、工具、MRTR、`x-mcp-header`、`subscriptions/listen`、资源、资源模板、提示与 completion。
 
-资源、提示、completion、stdio 传输、服务器实现、OAuth 流程以及 MRTR 之外由服务器发起的请求尚未包含。首个使用方是网关：它把 MCP 服务器的工具展开为普通函数工具。
+stdio 传输、服务器实现、OAuth 流程以及 MRTR 之外由服务器发起的请求尚未包含。首个使用方是网关：它把 MCP 服务器的工具展开为普通函数工具。

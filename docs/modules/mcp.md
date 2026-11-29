@@ -1,0 +1,157 @@
+# MCP
+
+Model Context Protocol 客户端 -- 零依赖，仅标准库，Python 3.10+。
+
+> **可替代:** `mcp`（官方 SDK，客户端部分）
+
+## 概述
+
+MCP 模块实现了 [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) 的客户端，用于连接远程 MCP 服务器。它默认使用现代无状态修订版（`2026-07-28`）：客户端调用 `server/discover`，在每个请求的 `_meta` 中发送协议版本、客户端身份与能力，并通过 `MCP-Protocol-Version`、`Mcp-Method` 与 `Mcp-Name` 请求头镜像请求信息。早于现代修订版的服务器通过 `initialize` 握手（`2025-11-25` 及更早）处理，必要时再回退到已弃用的 HTTP+SSE 传输（`2024-11-05`）。
+
+服务器支持现代修订版时，没有会话、没有 `initialize`、没有 `GET` 流，也没有 `DELETE`。每个请求相互独立；请求级 SSE 流提前中断时，客户端会换用新的请求 id 重发一次。
+
+| 文件 | 说明 | 依赖 |
+|------|------|------|
+| `mcp.py` | MCP 客户端：协议类型、现代发现、Streamable HTTP 传输、旧版握手与 HTTP+SSE 回退 | `jsonrpc`、`httpclient`、`sse` |
+
+模块由五层组成：
+
+1. **协议类型** -- 容错 dataclass 模型，保留未知字段
+2. **Streamable HTTP 传输** -- 每条客户端消息一个 `POST`，支持 JSON 或请求级 SSE 响应
+3. **现代发现** -- `server/discover`、逐请求 `_meta`、无会话
+4. **旧版兼容** -- `initialize` 握手与 2024-11-05 HTTP+SSE 回退
+5. **`MCPClient`** -- 生命周期、工具发现与工具调用
+
+## 如何在你的项目中使用
+
+使用 CLI 复制模块及其依赖：
+
+```bash
+zerodep add mcp
+```
+
+或直接复制文件：
+
+```bash
+cp mcp/mcp.py jsonrpc/jsonrpc.py httpclient/httpclient.py sse/sse.py your_project/
+```
+
+然后导入客户端：
+
+```python
+from mcp import MCPClient
+```
+
+## 快速开始
+
+```python
+import asyncio
+
+from mcp import MCPClient
+
+
+async def main() -> None:
+    async with MCPClient(
+        "https://example.com/mcp",
+        headers={"Authorization": "Bearer ..."},
+        timeout=30.0,
+    ) as client:
+        tools = await client.list_tools()
+        for tool in tools:
+            print(tool.name, tool.input_schema)
+
+        result = await client.call_tool("get_weather", {"location": "Paris"})
+        if result.is_error:
+            print("工具失败:", result.text)
+        else:
+            print(result.text, result.structured_content)
+
+
+asyncio.run(main())
+```
+
+`MCPClient` 在进入上下文时完成初始化。工具级失败通过 `CallToolResult.is_error` 返回，不会抛出异常。协议错误、HTTP 错误和传输失败分别使用不同的异常类型。
+
+## API 参考
+
+### 类型
+
+| 类型 | 说明 |
+|------|------|
+| `MCPTool` | 工具名称、标题、描述、输入/输出 schema 与注解 |
+| `ContentBlock` | 工具结果内容块（文本、图片、音频、资源、链接） |
+| `CallToolResult` | 内容块、结构化内容、`resultType` 与 `isError` 标志 |
+| `InitializeResult` | 协商版本、服务器能力与服务器信息 |
+| `DiscoverResult` | 现代 `server/discover` 结果：支持版本、能力、服务器信息、TTL 与缓存范围 |
+| `ListToolsResult` | 一页 `tools/list` 结果与 `next_cursor`、`ttlMs`、`cacheScope`、`resultType` |
+| `Implementation` | 客户端或服务器名称、版本及元数据 |
+| `ClientCapabilities` / `ServerCapabilities` | 能力对象 |
+
+所有类型都提供 `from_dict()` 与 `to_dict()`。未知字段保存在 `extra` 字典中，因此较新的服务器数据经过客户端时不会丢失。
+
+### 客户端
+
+| 方法 | 说明 |
+|------|------|
+| `initialize()` | 发现现代服务器或执行 `initialize` 握手；可重复调用 |
+| `discover()` | 返回 `server/discover` 结果；服务器使用握手时抛出异常 |
+| `list_tools()` | 跟随 `nextCursor` 获取全部工具 |
+| `list_tools_page(cursor=None)` | 获取一页工具 |
+| `call_tool(name, arguments)` | 调用工具并原样返回结果 |
+| `close()` | 释放 HTTP 资源；仅对旧版会话发送 `DELETE` |
+
+推荐使用 `async with MCPClient(...)` 管理生命周期。客户端还暴露 `is_modern`、`discover_result`、`protocol_version` 与 `tools_changed`。收到 `notifications/tools/list_changed` 时，`tools_changed` 会被设置。它不会自行重新获取工具列表；可通过 `on_tools_changed` 注册回调。
+
+### 错误
+
+| 错误 | 含义 |
+|------|------|
+| `MCPJSONRPCError` | 服务器返回 JSON-RPC 错误对象 |
+| `MCPHTTPError` | 服务器返回 HTTP 错误状态 |
+| `MCPSessionExpired` | 携带会话 id 的旧版请求收到 HTTP 404 |
+| `MCPTransportError` | 连接或流传输失败 |
+| `MCPStreamError` | 现代请求级 SSE 流在响应到达前关闭 |
+| `MCPTimeoutError` | 总请求超时 |
+| `MCPProtocolError` | 对端发送了无效或不支持的 MCP 消息 |
+| `MCPUnsupportedVersionError` | 服务器报告了客户端不支持的版本，并给出其支持的版本 |
+| `MCPCapabilityError` | 请求需要服务器未声明支持的能力 |
+| `MCPResponseTooLargeError` | 响应体或 SSE 流超过大小上限 |
+
+### 传输控制
+
+`MCPClient` 将这些控制项传给 `httpclient`：
+
+- `headers` -- 调用方请求头，例如 `Authorization`
+- `timeout` -- 单次 MCP 操作的总时间
+- `io_timeout` -- 每次 HTTP 读写的时间
+- `max_response_size` -- JSON 响应体与 SSE 流的大小上限
+- `max_pagination_rounds` -- `tools/list` 最大页数
+- `follow_redirects`、`max_redirects`、`verify`
+- `resolve_to` -- 将 TCP 对端固定到已验证的 IP 地址
+- `proxy`、`auth`
+
+## 传输行为
+
+- 每条客户端消息都是发往 MCP 端点的一个 `POST`，带 `Accept: application/json, text/event-stream`。
+- 请求可以用一个 JSON 对象或一条请求级 SSE 流响应。最终响应结束该流。
+- 现代请求在 `params._meta` 中携带协议版本、客户端身份与能力，并通过 `MCP-Protocol-Version` 与 `Mcp-Method` 请求头重复版本与方法。`tools/call`、`prompts/get` 与 `resources/read` 还会发送 `Mcp-Name`；非 ASCII 值使用规范定义的 Base64 哨兵编码。
+- 现代请求没有会话 id。客户端不发送 `GET` 流、不发送 `DELETE`、不使用 `Last-Event-ID`；请求级流中断时会换用新的请求 id 重发一次，而不是恢复。
+- `server/discover` 返回 `UnsupportedProtocolVersionError`（`-32022`）时，客户端会用最新的共同支持版本重试一次；没有共同版本则抛出异常。`MissingRequiredClientCapabilityError`（`-32021`）与 `HeaderMismatchError`（`-32020`）直接抛出，不触发旧版回退。
+- 空响应或无法识别的 `400` 表示服务器早于现代修订版。客户端回退到 `initialize` 握手，首先提议 `2025-11-25`。
+- 握手路径中，`initialize` 返回的 `MCP-Session-Id` 会出现在后续每个请求中。携带会话 id 的请求收到 `404` 时，客户端会新建会话并重试一次。
+- 如果 `initialize` 收到 `400`、`404` 或 `405`，且响应体不是可识别的现代 JSON-RPC 错误，传输层会发送 `GET`，等待 `endpoint` 事件，并切换到已弃用的 HTTP+SSE 传输。
+- 握手路径的 SSE 读取器忽略预热事件，遵守 `retry`，在收到对应请求 id 的响应后停止。流提前关闭时，客户端通过 `GET` 带 `Last-Event-ID` 恢复一次。
+- `close()` 仅对握手时代的会话发送 `DELETE`，并将 `405 Method Not Allowed` 视为成功。
+- 现代修订版没有客户端到服务器的 HTTP 通知。超时会关闭请求流；`notifications/cancelled` 只在握手时代的传输上发送。
+
+## 安全
+
+- `Authorization`、`Cookie`、API key 等请求头中的凭据不会出现在 `repr`、日志或异常消息中。URL userinfo 会从显示中移除并转换为 basic auth。
+- HTTP 错误中回显的响应体会清除已知凭据值。
+- 旧版 `endpoint` 事件指向不同 origin 时会被拒绝，避免把凭据发送到其他主机。
+- 地址策略需要检查下一跳时使用 `follow_redirects=False`；使用 `resolve_to` 固定已验证地址。
+- 响应体、SSE 流与分页次数都有上限。
+
+## 当前范围
+
+本版本仅包含客户端。它覆盖现代无状态协议（`2026-07-28`），并兼容握手时代的服务器，包括已弃用的 HTTP+SSE 传输。stdio 传输、服务器实现、资源、提示、OAuth 流程、服务器发起的请求处理以及多轮往返的 `input_required` 结果尚未包含。首个使用方是网关：它把 MCP 服务器的工具展开为普通函数工具。

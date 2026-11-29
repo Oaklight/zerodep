@@ -74,6 +74,24 @@ asyncio.run(main())
 
 `MCPClient` initializes on entry. A tool-level failure is returned with `CallToolResult.is_error` set; it is not raised. Protocol errors, HTTP errors and transport failures are raised as separate exception types.
 
+### Transports
+
+Streamable HTTP is the default. Two constructors cover the other transports:
+
+```python
+# Local server over stdin/stdout: one JSON-RPC object per line, logs on stderr.
+async with MCPClient.from_stdio(
+    "python", ["server.py"], env={"TOKEN": token}
+) as client:
+    tools = await client.list_tools()
+
+# Legacy HTTP+SSE only: no Streamable HTTP request is attempted.
+async with MCPClient.from_sse("https://example.com/sse") as client:
+    tools = await client.list_tools()
+```
+
+stdio negotiates like HTTP: `server/discover` first, `initialize` when the server rejects it. Closing the client closes the child's stdin, waits, then terminates and kills a server that ignores EOF. `MCPClient(url, transport="sse")` is equivalent to `from_sse`, and that mode offers `2024-11-05` by default. A broken legacy stream is reopened with `Last-Event-ID` up to `sse_reconnect_attempts` times (default 3), honoring a server `retry:` interval. `subscriptions/listen` is HTTP-only; on stdio it raises `MCPProtocolError`. `StdioTransport` is exported for callers that want the raw message layer.
+
 ### Multi Round-Trip Requests
 
 A server may answer `tools/call` with `resultType: "input_required"`. Supply an input handler to collect the requested values; the client echoes `requestState` exactly and retries with a new JSON-RPC id:
@@ -191,6 +209,8 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 
 | Method | Description |
 |--------|-------------|
+| `MCPClient.from_stdio(command, args, ...)` | Class method: spawn a server and use the stdio transport |
+| `MCPClient.from_sse(url, ...)` | Class method: use the legacy HTTP+SSE transport only |
 | `initialize()` | Discover a modern server or run the `initialize` handshake; idempotent |
 | `discover()` | Return the `server/discover` result, or raise when the server uses the handshake |
 | `list_tools()` | Follow `nextCursor` until every tool is fetched |
@@ -257,6 +277,10 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 - On the handshake path, the SSE reader ignores the priming event, honors `retry`, and stops when the response for the request id arrives. A stream that closes early is resumed once with `Last-Event-ID` via `GET`.
 - `close()` sends `DELETE` only for a handshake-era session and treats `405 Method Not Allowed` as success.
 - The modern revision defines no client-to-server HTTP notifications. A timeout closes the request stream; `notifications/cancelled` is sent only on handshake-era transports.
+- The stdio transport writes one JSON-RPC object per line to the child's stdin and reads the same framing from its stdout. stderr carries logs only and is never parsed. Messages are UTF-8 and a line longer than `max_message_size` is an error.
+- `from_stdio()` inherits `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TERM` and `USER` (the same set as the official SDK) and merges `env`; `cwd` sets the child's working directory. Concurrent requests are matched by id, notifications reach the message handler, and a response with an unknown id is ignored.
+- stdio `close()` closes stdin, waits `termination_timeout` (2 s), then calls `terminate()` and finally `kill()`. Pending requests fail with `MCPTransportError`, and a request after close raises the same error. `subscriptions/listen` is HTTP-only and raises `MCPProtocolError` on stdio.
+- `from_sse()` and `transport="sse"` skip Streamable HTTP and open the legacy SSE `GET` stream first. A broken legacy stream is reopened with `Last-Event-ID` up to `sse_reconnect_attempts` times (default 3), using the server's `retry:` interval when present and `sse_reconnect_delay` otherwise. Legacy SSE has no session id, so `close()` sends no `DELETE`.
 
 ## Security
 
@@ -269,6 +293,6 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 
 ## Current Scope
 
-This release is a client only. It covers the modern stateless protocol (`2026-07-28`), compatibility with handshake-era servers, the deprecated HTTP+SSE transport, tools, MRTR, `x-mcp-header`, `subscriptions/listen`, resources, resource templates, prompts and completion.
+This release is a client only. It covers the modern stateless protocol (`2026-07-28`), compatibility with handshake-era servers, the Streamable HTTP, stdio and legacy HTTP+SSE transports, tools, MRTR, `x-mcp-header`, `subscriptions/listen`, resources, resource templates, prompts and completion.
 
-stdio transport, the server side, OAuth flows and server-initiated requests outside MRTR are not included. The intended first consumer is a gateway that expands an MCP server's tools into ordinary function tools.
+The server side, OAuth flows and server-initiated requests outside MRTR are not included. The intended first consumer is a gateway that expands an MCP server's tools into ordinary function tools.

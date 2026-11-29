@@ -96,9 +96,11 @@ result = await client.call_tool(
 
 Without a handler, the client raises `MCPInputRequiredError` with the parsed result attached.
 
+`max_input_rounds` counts retries after the first request: `N` retries allow `N + 1` requests, and the default is 10. `max_input_rounds=0` raises on the first interim result instead of retrying. An interim result that carries only `requestState` is a poll: the client sends no `inputResponses`, does not call the handler, and backs off 50, 100, 200, then 250 ms between retries.
+
 ### Tool Parameter Headers
 
-After `list_tools()`, the client reads `x-mcp-header` annotations from each tool's `inputSchema`. During `tools/call` it mirrors the annotated string, integer and boolean arguments into `Mcp-Param-{Name}` headers. Missing arguments are omitted. Non-ASCII, control characters and edge whitespace use the Base64 sentinel.
+After `list_tools()`, the client reads `x-mcp-header` annotations from each tool's `inputSchema`. During `tools/call` it mirrors the annotated string, integer and boolean arguments into `Mcp-Param-{Name}` headers. Missing arguments and explicit `null` values are omitted; so are arrays and objects, which have no header rendering. Scalars render as the official SDK renders them, and non-ASCII, control characters and edge whitespace use the Base64 sentinel. Handshake-era calls never carry these headers.
 
 Tools with invalid annotations are excluded from `tools/list` with a warning. If the server rejects a call with `-32020`, the client refreshes `tools/list` and retries once.
 
@@ -182,10 +184,10 @@ All types provide `from_dict()` and `to_dict()`. Unknown fields are kept in an `
 - Every client message is one `POST` to the MCP endpoint with `Accept: application/json, text/event-stream`.
 - A request may be answered by one JSON object or by a request-scoped SSE stream. The final response terminates the stream.
 - A modern request carries the protocol version, client identity and capabilities in `params._meta`, and repeats the version and method in the `MCP-Protocol-Version` and `Mcp-Method` headers. `tools/call`, `prompts/get` and `resources/read` also send `Mcp-Name`; non-ASCII values use the specification's Base64 sentinel.
-- `tools/call` mirrors `x-mcp-header` arguments into `Mcp-Param-{Name}` headers. Values are typed as string, integer or boolean, and encoded with the same Base64 sentinel when they are not plain ASCII. Missing arguments produce no header.
+- `tools/call` mirrors `x-mcp-header` arguments into `Mcp-Param-{Name}` headers on the modern transport only. Scalars render the way the SDK renders them; `null`, arrays and objects produce no header. Values are encoded with the Base64 sentinel when they are not plain ASCII.
 - A tool definition with an invalid `x-mcp-header` annotation is excluded from `tools/list`; the other tools remain usable. A `-32020` response to `tools/call` triggers one `tools/list` refresh and one retry.
-- A `tools/call` may return `resultType: "input_required"`. The client can retry through `input_handler`, echoing `requestState` exactly and sending `inputResponses`; each retry uses a new JSON-RPC id. Without a handler it raises `MCPInputRequiredError`.
-- `subscriptions/listen` opens a long-lived SSE stream. The client consumes `notifications/subscriptions/acknowledged` before returning, validates the subscription id on every message, and ends cleanly on the final response. Closing the stream is the cancellation signal.
+- A `tools/call` may return `resultType: "input_required"`. The client can retry through `input_handler`, echoing `requestState` exactly and sending `inputResponses`; each retry uses a new JSON-RPC id. `max_input_rounds` bounds retries after the first request (default 10); `0` raises on the first interim result. A `requestState`-only result is polled with 50 to 250 ms backoff and no handler call. Without a handler for input requests it raises `MCPInputRequiredError`.
+- `subscriptions/listen` opens a long-lived SSE stream. The filter must match the server's advertised `tools`, `prompts` and `resources` capabilities, and URI subscriptions also need `resources.subscribe`. The client consumes `notifications/subscriptions/acknowledged` before returning, validates the subscription id on every message, and ends cleanly on the final response. Every terminal path closes the HTTP response. Closing the stream is the cancellation signal.
 - `serverInfo` in any result's `_meta` updates `MCPClient.server_info`. A per-request or client-level `logLevel` is placed in modern `_meta`. Cacheable results expose a `cache_hint` with TTL clamped at zero.
 - Modern requests have no session id. The client sends no `GET` stream, no `DELETE` and no `Last-Event-ID`; a broken request-scoped stream is re-issued once with a new request id instead of being resumed.
 - If `server/discover` answers with `UnsupportedProtocolVersionError` (`-32022`), the client retries once with the newest mutually supported version, or surfaces the error when none exists. `MissingRequiredClientCapabilityError` (`-32021`) and `HeaderMismatchError` (`-32020`) surface instead of triggering legacy fallback; `tools/call` handles `-32020` with a schema refresh and one retry.

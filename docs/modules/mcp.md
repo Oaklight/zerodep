@@ -96,9 +96,11 @@ result = await client.call_tool(
 
 未提供处理函数时，客户端抛出 `MCPInputRequiredError`，解析后的结果保存在 `.result`。
 
+`max_input_rounds` 统计首次请求之后的重试次数：`N` 次重试允许 `N + 1` 次请求，默认值为 10。`max_input_rounds=0` 表示首次收到中间结果就抛出，不重试。只携带 `requestState` 的中间结果按轮询处理：客户端不发送 `inputResponses`，不调用处理函数，并在重试之间依次等待 50、100、200、250 毫秒。
+
 ### 工具参数请求头
 
-调用 `list_tools()` 后，客户端会读取每个工具 `inputSchema` 中的 `x-mcp-header` 注解。执行 `tools/call` 时，把注解过的字符串、整数与布尔参数镜像到 `Mcp-Param-{Name}` 请求头。缺少参数时不发送对应请求头。非 ASCII、控制字符与首尾空白使用 Base64 哨兵编码。
+调用 `list_tools()` 后，客户端会读取每个工具 `inputSchema` 中的 `x-mcp-header` 注解。执行 `tools/call` 时，把注解过的字符串、整数与布尔参数镜像到 `Mcp-Param-{Name}` 请求头。缺少参数与显式 `null` 不发送对应请求头；数组与对象没有请求头表示，也不发送。标量按官方 SDK 的规则渲染；非 ASCII、控制字符与首尾空白使用 Base64 哨兵编码。握手时代的调用不携带这些请求头。
 
 注解无效的工具会从 `tools/list` 结果中排除并记录警告。服务器以 `-32020` 拒绝调用时，客户端刷新 `tools/list` 并重试一次。
 
@@ -182,10 +184,10 @@ async with sub:
 - 每条客户端消息都是发往 MCP 端点的一个 `POST`，带 `Accept: application/json, text/event-stream`。
 - 请求可以用一个 JSON 对象或一条请求级 SSE 流响应。最终响应结束该流。
 - 现代请求在 `params._meta` 中携带协议版本、客户端身份与能力，并通过 `MCP-Protocol-Version` 与 `Mcp-Method` 请求头重复版本与方法。`tools/call`、`prompts/get` 与 `resources/read` 还会发送 `Mcp-Name`；非 ASCII 值使用规范定义的 Base64 哨兵编码。
-- `tools/call` 把带 `x-mcp-header` 注解的参数镜像到 `Mcp-Param-{Name}` 请求头。值只能是字符串、整数或布尔；非纯 ASCII 值使用同一个 Base64 哨兵编码。缺少参数时不发送对应请求头。
+- `tools/call` 仅在现代化传输上把带 `x-mcp-header` 注解的参数镜像到 `Mcp-Param-{Name}` 请求头。标量按 SDK 的规则渲染；`null`、数组与对象不产生请求头。非纯 ASCII 值使用同一个 Base64 哨兵编码。
 - 工具的 `x-mcp-header` 注解无效时，该工具会从 `tools/list` 结果中排除，其他工具仍可使用。`tools/call` 收到 `-32020` 时会刷新一次 `tools/list` 并重试一次。
-- `tools/call` 可能返回 `resultType: "input_required"`。客户端可通过 `input_handler` 重试，原样回传 `requestState` 并发送 `inputResponses`；每次重试使用新的 JSON-RPC id。没有处理函数时抛出 `MCPInputRequiredError`。
-- `subscriptions/listen` 打开长连接 SSE 流。客户端在返回前先消费 `notifications/subscriptions/acknowledged`，校验每条消息的订阅 id，并在最终响应到达时正常结束。关闭流即取消订阅。
+- `tools/call` 可能返回 `resultType: "input_required"`。客户端可通过 `input_handler` 重试，原样回传 `requestState` 并发送 `inputResponses`；每次重试使用新的 JSON-RPC id。`max_input_rounds` 限制首次请求之后的重试次数（默认 10）；`0` 表示首次收到中间结果就抛出。只带 `requestState` 的结果按 50 至 250 毫秒退避轮询，不调用处理函数。需要输入但没有处理函数时抛出 `MCPInputRequiredError`。
+- `subscriptions/listen` 打开长连接 SSE 流。过滤器必须匹配服务器声明的 `tools`、`prompts` 与 `resources` 能力；URI 订阅还需要 `resources.subscribe`。客户端在返回前先消费 `notifications/subscriptions/acknowledged`，校验每条消息的订阅 id，并在最终响应到达时正常结束。所有终止路径都会关闭 HTTP 响应。关闭流即取消订阅。
 - 任意结果 `_meta` 中的 `serverInfo` 会更新 `MCPClient.server_info`。逐请求或客户端级的 `logLevel` 会写入现代 `_meta`。可缓存结果通过 `cache_hint` 暴露 TTL，负值钳制为零。
 - 现代请求没有会话 id。客户端不发送 `GET` 流、不发送 `DELETE`、不使用 `Last-Event-ID`；请求级流中断时会换用新的请求 id 重发一次，而不是恢复。
 - `server/discover` 返回 `UnsupportedProtocolVersionError`（`-32022`）时，客户端会用最新的共同支持版本重试一次；没有共同版本则抛出异常。`MissingRequiredClientCapabilityError`（`-32021`）与 `HeaderMismatchError`（`-32020`）直接抛出，不触发旧版回退；`tools/call` 对 `-32020` 先刷新 schema 再重试一次。

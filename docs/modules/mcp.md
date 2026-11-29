@@ -90,7 +90,7 @@ async with MCPClient.from_sse("https://example.com/sse") as client:
     tools = await client.list_tools()
 ```
 
-stdio 的协商方式与 HTTP 相同：先发 `server/discover`，服务器拒绝时改用 `initialize`。关闭客户端会关闭子进程 stdin，等待其退出；不退出时先 `terminate()` 再 `kill()`。`MCPClient(url, transport="sse")` 等价于 `from_sse`，该模式默认提供 `2024-11-05`。旧版流中断时，客户端携带 `Last-Event-ID` 重连，最多 `sse_reconnect_attempts` 次（默认 3），并遵循服务器给出的 `retry:` 间隔。`subscriptions/listen` 仅支持 HTTP；在 stdio 上会抛出 `MCPProtocolError`。需要直接操作消息层时可使用导出的 `StdioTransport`。
+stdio 直接使用 `initialize` 握手，与官方 SDK 一致，从不发送 `server/discover`。关闭客户端会关闭子进程 stdin，等待其退出；不退出时先 `terminate()` 再 `kill()`。`MCPClient(url, transport="sse")` 等价于 `from_sse`，该模式默认提供 `2024-11-05`。旧版流中断时，客户端携带 `Last-Event-ID` 重连，最多 `sse_reconnect_attempts` 次（默认 3），并遵循服务器给出的 `retry:` 间隔。`subscriptions/listen` 仅支持 HTTP；在 stdio 上会抛出 `MCPProtocolError`。需要直接操作消息层时可使用导出的 `StdioTransport`。
 
 ### 多轮往返请求
 
@@ -279,7 +279,7 @@ result = await client.complete_resource_template(
 - 现代修订版没有客户端到服务器的 HTTP 通知。超时会关闭请求流；`notifications/cancelled` 只在握手时代的传输上发送。
 - stdio 传输向子进程 stdin 每行写入一个 JSON-RPC 对象，并从其 stdout 读取同样的分帧。stderr 仅承载日志，不作为协议解析。消息使用 UTF-8；单行超过 `max_message_size` 视为错误。
 - `from_stdio()` 继承 `HOME`、`LOGNAME`、`PATH`、`SHELL`、`TERM` 与 `USER`（与官方 SDK 相同的集合），并合并 `env`；`cwd` 设置子进程工作目录。并发请求按 id 匹配，通知交给消息处理函数，未知 id 的响应被忽略。
-- stdio 的 `close()` 关闭 stdin，等待 `termination_timeout`（2 秒），然后 `terminate()`，最后 `kill()`。未完成的请求以 `MCPTransportError` 失败；关闭后再请求同样抛出该错误。`subscriptions/listen` 仅支持 HTTP，在 stdio 上抛出 `MCPProtocolError`。
+- stdio 的 `close()` 关闭 stdin，等待 `termination_timeout`（2 秒），然后 `terminate()`，最后 `kill()`。每个请求的超时也覆盖阻塞的写入，因此停止读取 stdin 的服务器无法卡死客户端。POSIX 上子进程运行在独立会话中，客户端向整个进程组发信号；Windows 上调用 `taskkill /T`，让后代进程随服务器一起退出。未完成的请求以 `MCPTransportError` 失败；关闭后再请求同样抛出该错误。`subscriptions/listen` 仅支持 HTTP，在 stdio 上抛出 `MCPProtocolError`。
 - `from_sse()` 与 `transport="sse"` 跳过 Streamable HTTP，直接打开旧版 SSE `GET` 流。旧版流中断时携带 `Last-Event-ID` 重连，最多 `sse_reconnect_attempts` 次（默认 3）；服务器给出 `retry:` 时按其间隔，否则使用 `sse_reconnect_delay`。旧版 SSE 没有会话 id，因此 `close()` 不发送 `DELETE`。
 
 ## 安全

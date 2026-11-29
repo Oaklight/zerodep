@@ -128,6 +128,16 @@ DUPLICATE_HEADER_TOOL = {
     },
 }
 
+NULLABLE_HEADER_TOOL = {
+    "name": "bad_nullable",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "query": {"type": ["string", "null"], "x-mcp-header": "Query"},
+        },
+    },
+}
+
 
 def server_info_payload(name: str = "v02-server") -> dict[str, Any]:
     return {"name": name, "version": "2.0.0", "extraInfo": {"kept": True}}
@@ -156,6 +166,9 @@ class V02Server:
         self.header_reject_once = False
         self.subscription_before_ack = False
         self.subscription_wrong_id = False
+        self.subscription_final_before_ack = False
+        self.state_only_rounds = 0
+        self.advertised_capabilities: dict[str, Any] | None = None
         self.tools_calls = 0
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.httpd.daemon_threads = True
@@ -274,7 +287,8 @@ class V02Server:
                 "result": {
                     "resultType": "complete",
                     "supportedVersions": [zd.LATEST_PROTOCOL_VERSION],
-                    "capabilities": {
+                    "capabilities": self.advertised_capabilities
+                    or {
                         "tools": {"listChanged": True},
                         "resources": {"listChanged": True},
                         "prompts": {"listChanged": True},
@@ -340,6 +354,20 @@ class V02Server:
                     },
                 )
                 return
+        if self.state_only_rounds:
+            self.state_only_rounds -= 1
+            self.respond_json(
+                handler,
+                {
+                    "jsonrpc": "2.0",
+                    "id": message.get("id"),
+                    "result": {
+                        "resultType": "input_required",
+                        "requestState": "poll-state",
+                    },
+                },
+            )
+            return
         if params.get("name") == "needs_input" or self.always_input:
             self.mrtr_calls += 1
             if self.always_input or self.mrtr_calls == 1:
@@ -383,6 +411,16 @@ class V02Server:
         request_id = message.get("id")
         self.start_sse(handler)
         meta = {SUBSCRIPTION_ID_KEY: request_id}
+        if self.subscription_final_before_ack:
+            self.sse_event(
+                handler,
+                {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "result": {"resultType": "complete", "_meta": meta},
+                },
+            )
+            return
         if not self.subscription_before_ack:
             self.sse_event(
                 handler,
@@ -513,8 +551,9 @@ def test_mrtr_without_handler_raises_typed_error(server) -> None:
 
 
 def test_mrtr_round_trip_bound(server) -> None:
-    """Rule MCP-MRTR-BOUND: a looping server stops after max_input_rounds."""
+    """Rule MCP-MRTR-BOUND: max_input_rounds bounds retries after the first call."""
     server.always_input = True
+    seen: list[zd.InputRequiredResult] = []
 
     async def body():
         async with _client(server) as client:
@@ -522,13 +561,42 @@ def test_mrtr_round_trip_bound(server) -> None:
                 "needs_input",
                 {},
                 max_input_rounds=2,
-                input_handler=lambda required: {"login": {"action": "accept"}},
+                input_handler=lambda required: (
+                    seen.append(required) or {"login": {"action": "accept"}}
+                ),
             )
 
     with pytest.raises(zd.MCPInputRequiredError) as excinfo:
         run(body())
-    assert "2 round trips" in str(excinfo.value)
-    assert len(server.posts_for("tools/call")) == 2
+    assert "2 retries" in str(excinfo.value)
+    assert len(seen) == 2
+    assert len(server.posts_for("tools/call")) == 3
+
+
+def test_state_only_input_retries_without_handler_and_backs_off(
+    server, monkeypatch
+) -> None:
+    """Rule MCP-MRTR-STATE: requestState-only results retry with bounded backoff."""
+    server.state_only_rounds = 4
+    delays: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        delays.append(delay)
+
+    monkeypatch.setattr(zd.asyncio, "sleep", fake_sleep)
+
+    async def body():
+        async with _client(server) as client:
+            return await client.call_tool("execute_sql", {"query": "SELECT 1"})
+
+    result = run(body())
+    assert result.text == "done"
+    calls = server.posts_for("tools/call")
+    assert len(calls) == 5
+    for retry in calls[1:]:
+        assert "inputResponses" not in retry["body"]["params"]
+        assert retry["body"]["params"]["requestState"] == "poll-state"
+    assert delays == [0.05, 0.1, 0.2, 0.25]
 
 
 def test_input_required_result_requires_payload() -> None:
@@ -698,14 +766,48 @@ def test_invalid_header_tools_are_excluded(server) -> None:
 
 
 @pytest.mark.parametrize(
-    "value",
-    [1.5, True, 2**53, -(2**53)],
+    ("arguments", "header", "expected"),
+    [
+        ({"limit": 2.0}, "Limit", "2.0"),
+        ({"limit": 2**53}, "Limit", "9007199254740992"),
+        ({"limit": 10**40}, "Limit", "1" + "0" * 40),
+        ({"limit": "7"}, "Limit", "7"),
+        ({"limit": 1.5}, "Limit", "1.5"),
+        ({"verbose": 1}, "Verbose", "1"),
+        ({"verbose": "true"}, "Verbose", "true"),
+        ({"region": "café"}, "Region", "=?base64?Y2Fmw6k=?="),
+    ],
 )
-def test_invalid_integer_header_value_rejected(value: Any) -> None:
-    """Rule MCP-HEADER-INTEGER: only safe integers are allowed."""
+def test_header_scalars_render_like_the_sdk(
+    arguments: dict[str, Any], header: str, expected: str
+) -> None:
+    """Rule MCP-HEADER-SCALAR: scalar values render exactly like the SDK."""
     tool = zd.Tool.from_dict(HEADER_TOOL)
-    with pytest.raises(zd.MCPProtocolError):
-        tool.param_headers({"limit": value})
+    assert tool.param_headers(arguments) == {f"Mcp-Param-{header}": expected}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [{"n": 1}, ["a"], b"bytes"],
+)
+def test_non_scalar_header_value_is_omitted(value: Any) -> None:
+    """Rule MCP-HEADER-SCALAR: values with no rendering produce no header."""
+    tool = zd.Tool.from_dict(HEADER_TOOL)
+    assert tool.param_headers({"limit": value, "region": ["x"]}) == {}
+
+
+def test_nullable_type_union_is_rejected_without_crashing(server) -> None:
+    """Rule MCP-HEADER-UNION: a list-valued type rejects only its own tool."""
+    server.tools = [HEADER_TOOL, NULLABLE_HEADER_TOOL]
+
+    async def body():
+        async with _client(server) as client:
+            return await client.list_tools()
+
+    tools = run(body())
+    assert [tool.name for tool in tools] == ["execute_sql"]
+    error = zd.Tool.from_dict(NULLABLE_HEADER_TOOL).header_error
+    assert error is not None and "requires type" in error
 
 
 def test_header_mismatch_refreshes_tools_and_retries(server) -> None:
@@ -723,6 +825,33 @@ def test_header_mismatch_refreshes_tools_and_retries(server) -> None:
     assert result.text == "done"
     assert server.tools_calls == 2
     assert len(server.posts_for("tools/call")) == 2
+
+
+def test_header_mirroring_is_modern_only(server) -> None:
+    """Rule MCP-HEADER-MODERN: handshake-era calls never carry Mcp-Param headers."""
+    version = zd.HANDSHAKE_PROTOCOL_VERSIONS[0]
+
+    async def body():
+        client = zd.MCPClient(server.url, protocol_version=version, timeout=5.0)
+        client._initialize_result = zd.InitializeResult(
+            protocol_version=version,
+            capabilities=zd.ServerCapabilities(tools={}),
+        )
+        client._modern = False
+        client._transport.set_protocol_version(version)
+        client._tool_cache["execute_sql"] = zd.Tool.from_dict(HEADER_TOOL)
+        try:
+            return await client.call_tool(
+                "execute_sql",
+                {"region": None, "limit": 5, "query": "SELECT 1"},
+            )
+        finally:
+            await client.close()
+
+    result = run(body())
+    assert result.text == "done"
+    call = server.posts_for("tools/call")[-1]
+    assert not any(name.startswith("mcp-param-") for name in call["headers"])
 
 
 # ── subscriptions/listen ──
@@ -795,6 +924,47 @@ def test_subscription_wrong_id_fails(server) -> None:
                 pass
 
     with pytest.raises(zd.MCPSubscriptionError):
+        run(body())
+
+
+def test_subscription_final_response_closes_response(server) -> None:
+    """Rule MCP-SUBSCRIBE-CLOSE: the final response releases the HTTP body."""
+    closed: list[bool] = []
+
+    async def body():
+        async with _client(server) as client:
+            sub = await client.subscribe({"toolsListChanged": True})
+            async for _ in sub:
+                pass
+            closed.append(sub._response._closed)
+            await sub.close()
+            closed.append(sub._response._closed)
+
+    run(body())
+    assert closed == [True, True]
+
+
+def test_subscription_stream_ending_before_ack_raises_typed_error(server) -> None:
+    """Rule MCP-SUBSCRIBE-ACK: an early final response is a subscription error."""
+    server.subscription_final_before_ack = True
+
+    async def body():
+        async with _client(server) as client:
+            await client.subscribe({"toolsListChanged": True})
+
+    with pytest.raises(zd.MCPSubscriptionError, match="before the acknowledgment"):
+        run(body())
+
+
+def test_subscribe_rejects_unadvertised_capability(server) -> None:
+    """Rule MCP-SUBSCRIBE-CAP: the filter must match advertised capabilities."""
+    server.advertised_capabilities = {"tools": {"listChanged": True}}
+
+    async def body():
+        async with _client(server) as client:
+            await client.subscribe({"promptsListChanged": True})
+
+    with pytest.raises(zd.MCPCapabilityError, match="prompts"):
         run(body())
 
 

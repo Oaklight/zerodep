@@ -161,21 +161,6 @@ def error(message, code=-32601, text="method not found"):
     }
 
 
-def discover_result():
-    return {
-        "supportedVersions": ["2026-07-28"],
-        "capabilities": {"tools": {"listChanged": True}},
-        "instructions": "fake stdio server",
-        "resultType": "complete",
-        "_meta": {
-            "io.modelcontextprotocol/serverInfo": {
-                "name": "fake-stdio",
-                "version": "1.0.0",
-            }
-        },
-    }
-
-
 TOOLS = [
     {
         "name": "echo",
@@ -238,15 +223,12 @@ def tool_result(message):
 
 def handle(message):
     method = message.get("method")
-    if method == "server/discover":
-        if SCENARIO == "discover_error":
-            send(error(message))
-            return
-        if SCENARIO == "discover_malformed":
-            send(result(message, {"capabilities": {}}))
-            return
-        send(result(message, discover_result()))
-        return
+    if SCENARIO == "strict" and method not in (
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+    ):
+        sys.exit(1)
     if method == "initialize":
         send(result(message, initialize_result(message)))
         return
@@ -314,6 +296,10 @@ def handle(message):
 
 
 def main():
+    if SCENARIO == "blocked":
+        while not STOP:
+            time.sleep(0.05)
+        return
     while not STOP:
         line = STDIN.readline()
         if not line:
@@ -516,39 +502,42 @@ def test_stdio_initialize_handshake(stdio_server) -> None:
     assert result.text == "hi"
 
 
-def test_stdio_modern_discover(stdio_server) -> None:
-    """Rule MCP-STDIO-MODERN: discover is used instead of initialize."""
-    server = stdio_server("modern", capture=True)
+def test_stdio_initialize_only(stdio_server) -> None:
+    """Rule MCP-STDIO-INIT-ONLY: stdio sends initialize, never discover."""
+    server = stdio_server("legacy", capture=True)
     client = _stdio_client(server)
 
     async def body():
-        async with client:
-            tools = await client.list_tools()
-            return tools
+        try:
+            await client.initialize()
+            return await client.list_tools()
+        finally:
+            await client.close()
 
     tools = run(body())
     messages = _captured_lines(server)
     methods = [message["method"] for message in messages]
-    assert methods[0] == "server/discover"
-    assert "initialize" not in methods
-    assert "notifications/initialized" not in methods
-    meta = messages[0]["params"]["_meta"]
-    assert meta[zd.PROTOCOL_VERSION_META_KEY] == zd.LATEST_PROTOCOL_VERSION
-    assert zd.CLIENT_INFO_META_KEY in meta
-    assert zd.CLIENT_CAPABILITIES_META_KEY in meta
-    assert client.is_modern is True
-    assert client.protocol_version == zd.LATEST_PROTOCOL_VERSION
+    assert methods == [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+    ]
+    assert "server/discover" not in methods
+    assert client.is_modern is False
+    assert client.protocol_version == zd.HANDSHAKE_PROTOCOL_VERSIONS[0]
     assert [tool.name for tool in tools] == ["echo"]
 
 
-@pytest.mark.parametrize(
-    "scenario",
-    ["discover_error", "discover_malformed"],
-    ids=["MCP-STDIO-FALLBACK-ERROR", "MCP-STDIO-FALLBACK-PROTOCOL"],
-)
-def test_stdio_discover_failure_falls_back(stdio_server, scenario: str) -> None:
-    """Rule MCP-STDIO-FALLBACK: a rejected probe falls back to initialize."""
-    server = stdio_server(scenario, capture=True)
+def test_stdio_rejects_modern_protocol_version(stdio_server) -> None:
+    """Rule MCP-STDIO-INIT-ONLY: stdio rejects the modern protocol version."""
+    server = stdio_server("legacy")
+    with pytest.raises(ValueError):
+        _stdio_client(server, protocol_version=zd.LATEST_PROTOCOL_VERSION)
+
+
+def test_stdio_strict_server(stdio_server) -> None:
+    """Rule MCP-STDIO-STRICT-SERVER: no unknown methods reach a strict child."""
+    server = stdio_server("strict", capture=True)
     client = _stdio_client(server)
 
     async def body():
@@ -558,14 +547,12 @@ def test_stdio_discover_failure_falls_back(stdio_server, scenario: str) -> None:
     tools = run(body())
     messages = _captured_lines(server)
     methods = [message["method"] for message in messages]
-    assert methods[:3] == [
-        "server/discover",
+    assert methods == [
         "initialize",
         "notifications/initialized",
+        "tools/list",
     ]
-    assert "tools/list" in methods
-    assert client.is_modern is False
-    assert client.protocol_version in zd.HANDSHAKE_PROTOCOL_VERSIONS
+    assert "server/discover" not in methods
     assert [tool.name for tool in tools] == ["echo"]
 
 
@@ -669,6 +656,90 @@ def test_stdio_close_terminates_and_is_idempotent(stdio_server) -> None:
     run(body())
 
 
+def test_stdio_blocked_write_times_out(stdio_server) -> None:
+    """Rule MCP-STDIO-BLOCKED-WRITE: a full stdin pipe times out, then closes."""
+    server = stdio_server("blocked")
+    transport = _stdio_transport(
+        server, timeout=0.5, termination_timeout=0.2, kill_timeout=0.2
+    )
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "debug/fill",
+        "params": {"data": "x" * 8192},
+    }
+
+    async def fill_pipe():
+        for _ in range(64):
+            await transport.notify(payload, timeout=0.5)
+        raise AssertionError("stdin pipe never blocked")
+
+    async def body():
+        await transport.start()
+        try:
+            with pytest.raises(zd.MCPTimeoutError):
+                await asyncio.wait_for(fill_pipe(), 3)
+            with pytest.raises(zd.MCPTimeoutError):
+                await asyncio.wait_for(
+                    transport.request(
+                        {"jsonrpc": "2.0", "id": 999, "method": "debug/fill"},
+                        timeout=0.5,
+                    ),
+                    2,
+                )
+        finally:
+            await asyncio.wait_for(transport.close(), 5)
+        assert transport.is_running is False
+
+    run(body())
+
+
+def test_stdio_close_is_bounded_with_a_blocked_child(stdio_server) -> None:
+    """Rule MCP-STDIO-CLOSE-BOUNDED: close bounds every wait for a stuck child."""
+    server = stdio_server("blocked")
+    transport = _stdio_transport(
+        server, timeout=0.2, termination_timeout=0.2, kill_timeout=0.2
+    )
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "debug/fill",
+        "params": {"data": "x" * 8192},
+    }
+
+    async def body():
+        await transport.start()
+        for _ in range(64):
+            try:
+                await transport.notify(payload, timeout=0.2)
+            except zd.MCPTimeoutError:
+                break
+        started = time.monotonic()
+        await asyncio.wait_for(transport.close(), 2)
+        elapsed = time.monotonic() - started
+        assert elapsed < 2
+        assert transport.is_running is False
+        await transport.close()
+
+    run(body())
+
+
+def test_stdio_era_consistency(stdio_server) -> None:
+    """Rule MCP-STDIO-ERA-CONSISTENCY: legacy and modern are complementary."""
+    server = stdio_server("legacy")
+    client = _stdio_client(server)
+
+    async def body():
+        async with client:
+            transport = client._transport
+            assert transport.supports_discover is False
+            assert transport.is_legacy is True
+            assert transport.is_modern is False
+            assert transport.is_legacy is not transport.is_modern
+            assert client.is_modern is False
+            assert client.protocol_version in zd.HANDSHAKE_PROTOCOL_VERSIONS
+
+    run(body())
+
+
 def test_stdio_missing_command_is_transport_error() -> None:
     """Rule MCP-STDIO-MISSING: a missing executable is an MCP transport error."""
     cls = _stdio_class()
@@ -741,7 +812,7 @@ def test_stdio_mrtr_input_required(stdio_server) -> None:
 
 def test_stdio_subscription_rejected(stdio_server) -> None:
     """Rule MCP-STDIO-SUBSCRIPTION: subscriptions/listen is HTTP-only."""
-    server = stdio_server("modern")
+    server = stdio_server("legacy")
     client = _stdio_client(server)
 
     async def body():
@@ -870,8 +941,10 @@ class SseServer:
         self.send_event(handler, "/messages", event="endpoint")
         with self.lock:
             self.get_count += 1
-            first_connection = self.get_count == 1
-        if self.scenario in ("resume", "retry") and first_connection:
+            connection = self.get_count
+        if self.scenario == "multi_resume" and connection <= 2:
+            return
+        if self.scenario in ("resume", "retry") and connection == 1:
             self.send_event(
                 handler,
                 "",
@@ -1096,6 +1169,20 @@ def test_sse_resume_with_last_event_id(sse_server) -> None:
     resumed = [entry for entry in gets if "last-event-id" in entry["headers"]]
     assert resumed
     assert resumed[-1]["headers"]["last-event-id"] == "prime-1"
+
+
+def test_sse_reconnect_budget_resets_per_break(sse_server) -> None:
+    """Rule MCP-SSE-RECONNECT-BUDGET: every break gets a fresh retry budget."""
+    server = sse_server("multi_resume")
+    client = _sse_client(server, sse_reconnect_attempts=1, sse_reconnect_delay=0.02)
+
+    async def body():
+        async with client:
+            return await client.list_tools()
+
+    tools = run(body())
+    assert [tool.name for tool in tools] == ["echo"]
+    assert len(server.requests_for("GET")) >= 3
 
 
 def test_sse_retry_delay(sse_server) -> None:

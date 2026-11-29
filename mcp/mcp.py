@@ -29,8 +29,8 @@ each request carries protocol version, client info and capabilities in
 ``_meta``, and ``server/discover`` replaces the ``initialize`` handshake.
 Servers that predate the modern protocol are handled through the
 ``initialize`` handshake and, when required, the deprecated HTTP+SSE
-transport.  The stdio transport follows the same negotiation: it probes
-``server/discover`` first and falls back to ``initialize``.
+transport.  stdio is a session-oriented transport: like the official SDK, the
+client sends ``initialize`` directly and never probes ``server/discover``.
 
 Protocol reference:
     https://modelcontextprotocol.io/specification/2026-07-28
@@ -58,6 +58,7 @@ import logging
 import os
 import re
 import signal
+import subprocess
 import sys
 import time
 from collections.abc import AsyncIterator, Mapping
@@ -2910,6 +2911,7 @@ class _LegacySession:
                 break
             else:
                 break
+            attempts = 0
         self._closed = True
         for future in list(self._pending.values()):
             if not future.done():
@@ -3096,9 +3098,9 @@ class StdioTransport:
         self._pending: dict[Any, asyncio.Future[dict[str, Any]]] = {}
         self._write_lock = asyncio.Lock()
         self._start_lock = asyncio.Lock()
+        self._close_lock = asyncio.Lock()
         self._protocol_version: str | None = None
         self._closed = False
-        self._closing = False
 
     @property
     def url(self) -> str:
@@ -3117,13 +3119,23 @@ class StdioTransport:
 
     @property
     def is_legacy(self) -> bool:
-        """Whether the transport is not the modern stateless HTTP one."""
-        return True
+        """Whether the negotiated revision predates the modern protocol."""
+        return not self.is_modern
 
     @property
     def is_modern(self) -> bool:
-        """Whether ``server/discover`` negotiated a modern revision."""
+        """Whether ``initialize`` negotiated a modern revision."""
         return self._protocol_version in MODERN_PROTOCOL_VERSIONS
+
+    @property
+    def supports_discover(self) -> bool:
+        """Whether ``server/discover`` can replace ``initialize``.
+
+        stdio always uses the handshake: the official SDK sends no
+        ``server/discover`` over stdio, and a local server that treats an
+        unknown method as fatal would exit before answering ``initialize``.
+        """
+        return False
 
     @property
     def protocol_version(self) -> str | None:
@@ -3360,8 +3372,10 @@ class StdioTransport:
         self._pending[request_id] = future
         wait = timeout if timeout is not None else self._timeout
         try:
-            await self._write(message)
-            return await asyncio.wait_for(future, wait)
+            return await asyncio.wait_for(
+                self._write_and_wait(message, future),
+                wait,
+            )
         except asyncio.TimeoutError:
             raise MCPTimeoutError(
                 f"MCP request {request_id!r} timed out after {wait}s"
@@ -3369,12 +3383,31 @@ class StdioTransport:
         finally:
             self._pending.pop(request_id, None)
 
+    async def _write_and_wait(
+        self,
+        message: dict[str, Any],
+        future: asyncio.Future[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Write one request and wait for its response.
+
+        Kept separate so a single ``asyncio.wait_for`` bounds both the write
+        (a full pipe makes ``drain()`` block) and the response wait.
+        """
+        await self._write(message)
+        return await future
+
     async def notify(
         self, message: dict[str, Any], *, timeout: float | None = None
     ) -> None:
         """Send a notification or a client response; no reply is expected."""
         await self.start()
-        await self._write(message)
+        wait = timeout if timeout is not None else self._timeout
+        try:
+            await asyncio.wait_for(self._write(message), wait)
+        except asyncio.TimeoutError:
+            raise MCPTimeoutError(
+                f"MCP notification timed out after {wait}s while writing"
+            ) from None
 
     async def initialize(
         self, params: Mapping[str, Any]
@@ -3405,56 +3438,90 @@ class StdioTransport:
         )
 
     async def close(self) -> None:
-        """Close stdin, stop the server if needed, and fail pending requests."""
-        if self._closing:
-            return
-        self._closing = True
-        self._closed = True
-        process = self._process
-        if process is None:
-            return
-        if process.stdin is not None:
-            try:
-                process.stdin.close()
-                await process.stdin.wait_closed()
-            except (AttributeError, OSError, ValueError):
-                pass
-        await self._wait_for_exit(process, self._termination_timeout)
-        if process.returncode is None:
-            self._signal_process(process, force=False)
-            await self._wait_for_exit(process, self._kill_timeout)
-        if process.returncode is None:
-            self._signal_process(process, force=True)
-            await self._wait_for_exit(process, self._kill_timeout)
-        reader = self._reader_task
-        self._reader_task = None
-        if reader is not None:
-            reader.cancel()
-            try:
-                await reader
-            except (asyncio.CancelledError, Exception):
-                pass
-        self._fail_pending(MCPTransportError("stdio transport is closed"))
+        """Close stdin, stop the server if needed, and fail pending requests.
+
+        Idempotent and cancellation-safe: cleanup runs under a lock, so a
+        cancelled ``close()`` releases it and a later call can finish.  Every
+        wait is bounded, including ``stdin.wait_closed()``, which otherwise
+        blocks forever when the child stopped reading its pipe.
+        """
+        async with self._close_lock:
+            self._closed = True
+            process = self._process
+            if process is None:
+                return
+            if process.stdin is not None:
+                try:
+                    process.stdin.close()
+                except (OSError, ValueError):
+                    pass
+            await self._wait_for_exit(process, self._termination_timeout)
+            if process.returncode is None:
+                await self._signal_process(process, force=False)
+                await self._wait_for_exit(process, self._kill_timeout)
+            if process.returncode is None:
+                await self._signal_process(process, force=True)
+                await self._wait_for_exit(process, self._kill_timeout)
+            if process.stdin is not None:
+                await self._wait_for_closed(process.stdin, self._kill_timeout)
+            self._process = None
+            reader = self._reader_task
+            self._reader_task = None
+            if reader is not None:
+                reader.cancel()
+                try:
+                    await reader
+                except (asyncio.CancelledError, Exception):
+                    pass
+            self._fail_pending(MCPTransportError("stdio transport is closed"))
 
     @staticmethod
-    def _signal_process(process: asyncio.subprocess.Process, *, force: bool) -> None:
-        """Signal the child, or its whole process group on POSIX.
+    async def _signal_process(
+        process: asyncio.subprocess.Process, *, force: bool
+    ) -> None:
+        """Signal the child, or its whole process tree.
 
-        The child starts in its own session, so a launcher such as ``npx``
-        does not leave a grandchild holding the pipes after the wrapper is
-        signalled.
+        POSIX starts the child in its own session, so a launcher such as
+        ``npx`` does not leave a grandchild holding the pipes after the
+        wrapper is signalled.  Windows has no stdlib process-group kill, so
+        ``taskkill /T`` walks the tree instead; both ``terminate()`` and
+        ``kill()`` are hard kills there, so *force* only changes the POSIX
+        signal.
         """
-        if sys.platform != "win32":
-            sig = signal.SIGKILL if force else signal.SIGTERM
-            try:
-                os.killpg(os.getpgid(process.pid), sig)
-                return
-            except (ProcessLookupError, PermissionError, OSError):
-                pass
+        if sys.platform == "win32":
+            await StdioTransport._kill_windows_tree(process.pid)
+            if process.returncode is None:
+                try:
+                    process.kill()
+                except (ProcessLookupError, OSError):
+                    pass
+            return
+        sig = signal.SIGKILL if force else signal.SIGTERM
+        try:
+            os.killpg(os.getpgid(process.pid), sig)
+            return
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
         action = process.kill if force else process.terminate
         try:
             action()
         except (ProcessLookupError, OSError):
+            pass
+
+    @staticmethod
+    async def _kill_windows_tree(pid: int) -> None:
+        """Terminate a Windows process and its descendants with ``taskkill``."""
+        command = ["taskkill", "/F", "/T", "/PID", str(pid)]
+        try:
+            await asyncio.to_thread(
+                subprocess.run,
+                command,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
             pass
 
     @staticmethod
@@ -3465,6 +3532,14 @@ class StdioTransport:
         try:
             await asyncio.wait_for(process.wait(), timeout)
         except asyncio.TimeoutError:
+            pass
+
+    @staticmethod
+    async def _wait_for_closed(writer: Any, timeout: float) -> None:
+        """Wait up to *timeout* seconds for a stream writer to close."""
+        try:
+            await asyncio.wait_for(writer.wait_closed(), timeout)
+        except (asyncio.TimeoutError, AttributeError, OSError, ValueError):
             pass
 
     def __repr__(self) -> str:
@@ -3584,6 +3659,11 @@ class StreamableHTTPTransport:
     def is_modern(self) -> bool:
         """Whether the negotiated revision is stateless (no session)."""
         return self._protocol_version in MODERN_PROTOCOL_VERSIONS
+
+    @property
+    def supports_discover(self) -> bool:
+        """Whether ``server/discover`` is the way to negotiate here."""
+        return True
 
     def set_protocol_version(self, version: str) -> None:
         """Record the version negotiated during initialization."""
@@ -4323,7 +4403,7 @@ class MCPClient:
         self._capabilities = capabilities or ClientCapabilities()
         self._offered_version = protocol_version
         self._allow_legacy = allow_legacy
-        self._modern = protocol_version in MODERN_PROTOCOL_VERSIONS
+        self._modern = False
         self._default_log_level = default_log_level
         self._on_tools_changed = on_tools_changed
         self._on_resources_changed = on_resources_changed
@@ -4360,6 +4440,15 @@ class MCPClient:
                 sse_reconnect_attempts=sse_reconnect_attempts,
                 sse_reconnect_delay=sse_reconnect_delay,
             )
+        supports_discover = getattr(self._transport, "supports_discover", True)
+        if not supports_discover and protocol_version in MODERN_PROTOCOL_VERSIONS:
+            raise ValueError(
+                "the stdio transport uses the initialize handshake and cannot "
+                f"use the modern protocol version {protocol_version!r}"
+            )
+        self._modern = (
+            supports_discover and protocol_version in MODERN_PROTOCOL_VERSIONS
+        )
 
     @classmethod
     def from_stdio(
@@ -4376,10 +4465,11 @@ class MCPClient:
         """Create a client that talks to a server over stdio.
 
         The server is spawned with :class:`StdioTransport`: one JSON-RPC
-        object per line on stdin and stdout, logs on stderr.  A modern
-        protocol version is offered first, so a server that answers
-        ``server/discover`` uses the stateless path and a server that answers
-        ``initialize`` uses the handshake.
+        object per line on stdin and stdout, logs on stderr.  Negotiation is
+        the ``initialize`` handshake the official SDK uses; no
+        ``server/discover`` probe is sent, so a server that treats unknown
+        methods as fatal still connects.  The default offered version is the
+        newest handshake revision.
 
         Args:
             command: Executable to run.
@@ -4400,6 +4490,7 @@ class MCPClient:
             async with MCPClient.from_stdio("python", ["server.py"]) as client:
                 tools = await client.list_tools()
         """
+        client_kwargs.setdefault("protocol_version", HANDSHAKE_PROTOCOL_VERSIONS[0])
         io_timeout = client_kwargs.get("io_timeout")
         timeout = (
             io_timeout

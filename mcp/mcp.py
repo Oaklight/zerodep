@@ -2565,6 +2565,44 @@ def _is_response(message: Mapping[str, Any]) -> bool:
     return "method" not in message and ("result" in message or "error" in message)
 
 
+def _reply_for_server_request(
+    message: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """Return a reply for a server-initiated request, or ``None``.
+
+    The client has no public API for answering arbitrary server requests, so
+    ``ping`` gets the empty result the SDK sends and every other request gets
+    ``-32601``.  Answering matters: a server that pings for liveness would
+    otherwise wait until its own timeout and treat the client as gone.
+    """
+    if message.get("method") is None or message.get("id") is None:
+        return None
+    if message.get("method") == "ping":
+        return {"jsonrpc": "2.0", "id": message["id"], "result": {}}
+    return {
+        "jsonrpc": "2.0",
+        "id": message["id"],
+        "error": {"code": -32601, "message": "method not found"},
+    }
+
+
+def _spawn_task(coro: Any, bucket: set[asyncio.Task[Any]]) -> None:
+    """Run *coro* in the background and track it for shutdown."""
+    task = asyncio.get_running_loop().create_task(coro)
+    bucket.add(task)
+
+    def _done(finished: asyncio.Task[Any]) -> None:
+        bucket.discard(finished)
+        if finished.cancelled():
+            return
+        try:
+            finished.exception()
+        except Exception:
+            pass
+
+    task.add_done_callback(_done)
+
+
 def _validate_json_response(message: Mapping[str, Any], request_id: Any) -> None:
     """Reject a JSON reply that is not the response for *request_id*.
 
@@ -2759,6 +2797,7 @@ class _LegacySession:
         self._stream: _SSEStream | None = None
         self._task: asyncio.Task[None] | None = None
         self._pending: dict[Any, asyncio.Future[dict[str, Any]]] = {}
+        self._background: set[asyncio.Task[Any]] = set()
         self._closed = False
 
     async def start(self) -> None:
@@ -2879,7 +2918,13 @@ class _LegacySession:
                         continue
                     if not event.data.strip():
                         continue
-                    message = _decode_json_object(event.data)
+                    try:
+                        message = _decode_json_object(event.data)
+                    except MCPProtocolError:
+                        logger.debug(
+                            "skipping a malformed legacy SSE event", exc_info=True
+                        )
+                        continue
                     self._dispatch(message)
                 interrupted = not self._closed
             except asyncio.CancelledError:
@@ -2913,12 +2958,16 @@ class _LegacySession:
                 break
             attempts = 0
         self._closed = True
-        for future in list(self._pending.values()):
+        self._fail_pending(
+            MCPTransportError("legacy SSE stream closed before a response")
+        )
+
+    def _fail_pending(self, error: Exception) -> None:
+        """Fail every in-flight request with *error*."""
+        pending, self._pending = self._pending, {}
+        for future in pending.values():
             if not future.done():
-                future.set_exception(
-                    MCPTransportError("legacy SSE stream closed before a response")
-                )
-        self._pending.clear()
+                future.set_exception(error)
 
     def _dispatch(self, message: dict[str, Any]) -> None:
         """Deliver a response to its waiter, or pass other messages on."""
@@ -2929,6 +2978,10 @@ class _LegacySession:
                 future.set_result(message)
             else:
                 logger.debug("ignoring a legacy response for an unknown request id")
+            return
+        reply = _reply_for_server_request(message)
+        if reply is not None:
+            _spawn_task(self.send(reply, expect_response=False), self._background)
             return
         self._notify_handler(message)
 
@@ -2983,14 +3036,29 @@ class _LegacySession:
                 await response.aclose()
             if future is None:
                 return None
-            return await future
+            try:
+                return await asyncio.wait_for(future, self._io_timeout)
+            except asyncio.TimeoutError:
+                raise MCPTimeoutError(
+                    f"legacy SSE response timed out after {self._io_timeout}s"
+                ) from None
         finally:
             if future is not None:
                 self._pending.pop(request_id, None)
 
     async def close(self) -> None:
-        """Close the SSE stream and stop the reader task."""
+        """Close the SSE stream and stop the reader task.
+
+        Pending requests fail before the reader is cancelled, so a caller
+        blocked on a response is released even when the transport closes.
+        """
         self._closed = True
+        self._fail_pending(MCPTransportError("legacy HTTP+SSE session is closed"))
+        background, self._background = self._background, set()
+        for task in background:
+            task.cancel()
+        if background:
+            await asyncio.gather(*background, return_exceptions=True)
         if self._task is not None:
             self._task.cancel()
             try:
@@ -3096,9 +3164,11 @@ class StdioTransport:
         self._process: asyncio.subprocess.Process | None = None
         self._reader_task: asyncio.Task[None] | None = None
         self._pending: dict[Any, asyncio.Future[dict[str, Any]]] = {}
+        self._background: set[asyncio.Task[Any]] = set()
         self._write_lock = asyncio.Lock()
         self._start_lock = asyncio.Lock()
         self._close_lock = asyncio.Lock()
+        self._pgid: int | None = None
         self._protocol_version: str | None = None
         self._closed = False
 
@@ -3230,6 +3300,11 @@ class StdioTransport:
                 raise MCPTransportError(
                     f"could not start the stdio server: {type(exc).__name__}: {exc}"
                 ) from None
+            if sys.platform != "win32":
+                try:
+                    self._pgid = os.getpgid(self._process.pid)
+                except OSError:
+                    self._pgid = None
             self._reader_task = asyncio.create_task(self._read_loop())
 
     async def _read_loop(self) -> None:
@@ -3299,6 +3374,10 @@ class StdioTransport:
                 future.set_result(message)
             else:
                 logger.debug("ignoring a stdio response for an unknown request id")
+            return
+        reply = _reply_for_server_request(message)
+        if reply is not None:
+            _spawn_task(self._write(reply), self._background)
             return
         handler = self._message_handler
         if handler is None:
@@ -3447,6 +3526,7 @@ class StdioTransport:
         """
         async with self._close_lock:
             self._closed = True
+            self._fail_pending(MCPTransportError("stdio transport is closed"))
             process = self._process
             if process is None:
                 return
@@ -3459,12 +3539,19 @@ class StdioTransport:
             if process.returncode is None:
                 await self._signal_process(process, force=False)
                 await self._wait_for_exit(process, self._kill_timeout)
+            elif sys.platform != "win32" and self._pgid is not None:
+                self._signal_group(force=False)
             if process.returncode is None:
                 await self._signal_process(process, force=True)
                 await self._wait_for_exit(process, self._kill_timeout)
             if process.stdin is not None:
                 await self._wait_for_closed(process.stdin, self._kill_timeout)
             self._process = None
+            background, self._background = self._background, set()
+            for task in background:
+                task.cancel()
+            if background:
+                await asyncio.gather(*background, return_exceptions=True)
             reader = self._reader_task
             self._reader_task = None
             if reader is not None:
@@ -3475,9 +3562,8 @@ class StdioTransport:
                     pass
             self._fail_pending(MCPTransportError("stdio transport is closed"))
 
-    @staticmethod
     async def _signal_process(
-        process: asyncio.subprocess.Process, *, force: bool
+        self, process: asyncio.subprocess.Process, *, force: bool
     ) -> None:
         """Signal the child, or its whole process tree.
 
@@ -3489,24 +3575,31 @@ class StdioTransport:
         signal.
         """
         if sys.platform == "win32":
-            await StdioTransport._kill_windows_tree(process.pid)
+            await self._kill_windows_tree(process.pid)
             if process.returncode is None:
                 try:
                     process.kill()
                 except (ProcessLookupError, OSError):
                     pass
             return
-        sig = signal.SIGKILL if force else signal.SIGTERM
-        try:
-            os.killpg(os.getpgid(process.pid), sig)
+        if self._signal_group(force=force):
             return
-        except (ProcessLookupError, PermissionError, OSError):
-            pass
         action = process.kill if force else process.terminate
         try:
             action()
         except (ProcessLookupError, OSError):
             pass
+
+    def _signal_group(self, *, force: bool) -> bool:
+        """Signal the saved process group; return whether it existed."""
+        if self._pgid is None:
+            return False
+        sig = signal.SIGKILL if force else signal.SIGTERM
+        try:
+            os.killpg(self._pgid, sig)
+            return True
+        except (ProcessLookupError, PermissionError, OSError):
+            return False
 
     @staticmethod
     async def _kill_windows_tree(pid: int) -> None:

@@ -105,11 +105,13 @@ import json
 import os
 import select
 import signal
+import subprocess
 import sys
 import time
 
 SCENARIO = os.environ.get("FAKE_STDIO_SCENARIO", "legacy")
 CAPTURE = os.environ.get("FAKE_STDIO_CAPTURE")
+GRANDCHILD_PID = os.environ.get("FAKE_STDIO_GRANDCHILD")
 STDIN = os.fdopen(0, "rb", buffering=0)
 STDOUT = sys.stdout.buffer
 STOP = False
@@ -125,6 +127,11 @@ for _signal in (signal.SIGTERM, signal.SIGINT):
         signal.signal(_signal, _stop)
     except (ValueError, OSError):
         pass
+
+if SCENARIO == "grandchild" and GRANDCHILD_PID:
+    _grandchild = subprocess.Popen(["sleep", "300"])
+    with open(GRANDCHILD_PID, "w", encoding="utf-8") as _handle:
+        _handle.write(str(_grandchild.pid))
 
 
 def capture(raw):
@@ -223,6 +230,8 @@ def tool_result(message):
 
 def handle(message):
     method = message.get("method")
+    if method is None:
+        return
     if SCENARIO == "strict" and method not in (
         "initialize",
         "notifications/initialized",
@@ -233,6 +242,16 @@ def handle(message):
         send(result(message, initialize_result(message)))
         return
     if method == "notifications/initialized":
+        if SCENARIO == "ping":
+            send({"jsonrpc": "2.0", "id": "srv-ping-1", "method": "ping"})
+        if SCENARIO == "unknown_request":
+            send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": "srv-x",
+                    "method": "sampling/createMessage",
+                }
+            )
         return
     if method == "tools/list":
         if SCENARIO == "slow_first_list" and not getattr(handle, "listed", False):
@@ -810,6 +829,86 @@ def test_stdio_mrtr_input_required(stdio_server) -> None:
     assert result.result_type == "complete"
 
 
+def test_stdio_ping(stdio_server) -> None:
+    """Rule MCP-STDIO-PING: a server ping gets an empty-result reply."""
+    server = stdio_server("ping", capture=True)
+    client = _stdio_client(server)
+
+    async def body():
+        async with client:
+            await client.list_tools()
+
+    run(body())
+    replies = [
+        message
+        for message in _captured_lines(server)
+        if message.get("id") == "srv-ping-1"
+    ]
+    assert replies
+    assert replies[-1]["result"] == {}
+    assert "error" not in replies[-1]
+
+
+def test_stdio_unknown_request(stdio_server) -> None:
+    """Rule MCP-STDIO-UNKNOWN-REQUEST: unknown server requests get -32601."""
+    server = stdio_server("unknown_request", capture=True)
+    client = _stdio_client(server)
+
+    async def body():
+        async with client:
+            await client.list_tools()
+
+    run(body())
+    replies = [
+        message for message in _captured_lines(server) if message.get("id") == "srv-x"
+    ]
+    assert replies
+    assert replies[-1]["error"]["code"] == -32601
+    assert "result" not in replies[-1]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process groups")
+def test_stdio_clean_exit_reaps_grandchild(stdio_server, tmp_path) -> None:
+    """Rule MCP-STDIO-CLEAN-EXIT-REAPS-GRANDCHILD: close reaps the group."""
+    pid_path = tmp_path / "grandchild.pid"
+    server = stdio_server(
+        "grandchild",
+        env={"FAKE_STDIO_GRANDCHILD": str(pid_path)},
+    )
+    transport = _stdio_transport(server, termination_timeout=0.5, kill_timeout=0.5)
+
+    async def body():
+        await transport.start()
+        pid = None
+        try:
+            deadline = time.monotonic() + 3
+            while (  # noqa: ASYNC110 - polling a file the child writes
+                not pid_path.exists() and time.monotonic() < deadline
+            ):
+                await asyncio.sleep(0.02)
+            assert pid_path.exists()
+            pid = int(pid_path.read_text())
+            await asyncio.wait_for(transport.close(), 5)
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    return
+                await asyncio.sleep(0.02)
+            pytest.fail(f"grandchild {pid} survived close()")
+        finally:
+            if pid is not None:
+                try:
+                    os.kill(pid, 9)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            if transport.is_running:
+                await asyncio.wait_for(transport.close(), 5)
+
+    run(body())
+
+
 def test_stdio_subscription_rejected(stdio_server) -> None:
     """Rule MCP-STDIO-SUBSCRIPTION: subscriptions/listen is HTTP-only."""
     server = stdio_server("legacy")
@@ -971,11 +1070,11 @@ class SseServer:
                 continue
             if message is None:
                 break
-            self.send_event(
-                handler,
-                json.dumps(message, separators=(",", ":")),
-                event="message",
-            )
+            if isinstance(message, tuple) and message[0] == "raw":
+                data = message[1]
+            else:
+                data = json.dumps(message, separators=(",", ":"))
+            self.send_event(handler, data, event="message")
 
     def respond_empty(
         self,
@@ -997,6 +1096,9 @@ class SseServer:
     def handle_post(self, handler: BaseHTTPRequestHandler, body: bytes) -> None:
         message = json.loads(body) if body else {}
         method = message.get("method")
+        if method is None:
+            self.respond_empty(handler, 202)
+            return
         if method == "initialize":
             result = {
                 "protocolVersion": zd.LEGACY_PROTOCOL_VERSION,
@@ -1013,6 +1115,16 @@ class SseServer:
             if self.scenario == "post_202_no_response":
                 self.respond_empty(handler, 202)
                 return
+            if self.scenario == "malformed_then_ok":
+                self.messages.put(("raw", "{not-json}"))
+            if self.scenario == "ping":
+                self.messages.put(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": "srv-ping-1",
+                        "method": "ping",
+                    }
+                )
             if self.scenario in ("keepalive_unknown", "unknown_id"):
                 self.messages.put(
                     {"jsonrpc": "2.0", "id": 987654, "result": {"tools": []}}
@@ -1243,6 +1355,85 @@ def test_sse_post_202_is_not_a_response(sse_server) -> None:
 
     with pytest.raises(zd.MCPTimeoutError):
         run(body())
+
+
+def test_sse_pending_timeout(sse_server) -> None:
+    """Rule MCP-SSE-PENDING-TIMEOUT: a missing response times out promptly."""
+    server = sse_server("post_202_no_response")
+    client = _sse_client(server, timeout=5.0, io_timeout=0.3)
+
+    async def body():
+        try:
+            await client.initialize()
+            started = time.monotonic()
+            with pytest.raises(zd.MCPTimeoutError):
+                await asyncio.wait_for(client.list_tools(), 2)
+            return time.monotonic() - started
+        finally:
+            await client.close()
+
+    elapsed = run(body())
+    assert 0.2 <= elapsed < 1.0
+
+
+def test_sse_close_fails_waiter(sse_server) -> None:
+    """Rule MCP-SSE-CLOSE-FAILS-WAITER: close fails a pending call."""
+    server = sse_server("post_202_no_response")
+    client = _sse_client(server, timeout=10.0, io_timeout=5.0)
+
+    async def body():
+        await client.initialize()
+        task = asyncio.create_task(client.list_tools())
+        await asyncio.sleep(0.1)
+        await asyncio.wait_for(client.close(), 2)
+        with pytest.raises(zd.MCPTransportError):
+            await asyncio.wait_for(task, 2)
+
+    run(body())
+
+
+def test_sse_malformed_event(sse_server) -> None:
+    """Rule MCP-SSE-MALFORMED-EVENT: a bad event is skipped without a reconnect."""
+    server = sse_server("malformed_then_ok")
+    client = _sse_client(server)
+
+    async def body():
+        async with client:
+            return await client.list_tools()
+
+    tools = run(body())
+    assert [tool.name for tool in tools] == ["echo"]
+    assert len(server.requests_for("GET")) == 1
+
+
+def test_sse_ping(sse_server) -> None:
+    """Rule MCP-SSE-PING: a stream ping gets a reply POST with the same id."""
+    server = sse_server("ping")
+    client = _sse_client(server)
+
+    async def body():
+        async with client:
+            tools = await client.list_tools()
+            reply = None
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                replies = [
+                    entry["body"]
+                    for entry in server.requests_for("POST")
+                    if isinstance(entry["body"], dict)
+                    and entry["body"].get("id") == "srv-ping-1"
+                ]
+                if replies:
+                    reply = replies[-1]
+                    break
+                await asyncio.sleep(0.02)
+            return tools, reply
+
+    tools, reply = run(body())
+    assert [tool.name for tool in tools] == ["echo"]
+    assert reply is not None
+    assert reply["result"] == {}
+    assert "error" not in reply
 
 
 def test_sse_tools_end_to_end(sse_server) -> None:

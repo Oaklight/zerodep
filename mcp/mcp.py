@@ -339,37 +339,58 @@ _PRIMITIVE_HEADER_TYPES = frozenset({"string", "integer", "boolean"})
 _MAX_SAFE_INTEGER = 2**53 - 1
 _MIN_SAFE_INTEGER = -_MAX_SAFE_INTEGER
 
+_SUBSCHEMA_SINGLE = frozenset(
+    {
+        "additionalProperties",
+        "contains",
+        "contentSchema",
+        "else",
+        "if",
+        "items",
+        "not",
+        "propertyNames",
+        "then",
+        "unevaluatedItems",
+        "unevaluatedProperties",
+    }
+)
+_SUBSCHEMA_LIST = frozenset({"allOf", "anyOf", "oneOf", "prefixItems"})
+_SUBSCHEMA_MAP = frozenset(
+    {"$defs", "definitions", "dependentSchemas", "patternProperties"}
+)
 
-def _schema_properties(
-    schema: Any, path: tuple[str, ...] = ()
-) -> list[tuple[tuple[str, ...], Mapping[str, Any]]]:
-    """Return properties reachable from *schema* through only ``properties``."""
-    found: list[tuple[tuple[str, ...], Mapping[str, Any]]] = []
-    if not isinstance(schema, Mapping):
-        return found
-    properties = schema.get("properties")
-    if not isinstance(properties, Mapping):
-        return found
-    for name, child in properties.items():
-        if not isinstance(name, str) or not isinstance(child, Mapping):
+
+def _walk_schema_positions(
+    root: Any,
+) -> list[tuple[tuple[str, ...] | None, Mapping[str, Any]]]:
+    """Return every schema position reachable from *root*.
+
+    The path is the chain of ``properties`` keys from the root, or ``None``
+    once another JSON Schema applicator has been crossed.  An explicit stack
+    keeps the walk total on pathologically deep schemas.  Instance-data
+    keywords such as ``examples`` are not entered, so data that happens to
+    contain an ``x-mcp-header`` key is not treated as an annotation.
+    """
+    found: list[tuple[tuple[str, ...] | None, Mapping[str, Any]]] = []
+    stack: list[tuple[tuple[str, ...] | None, Any]] = [((), root)]
+    while stack:
+        path, node = stack.pop()
+        if not isinstance(node, Mapping):
             continue
-        child_path = (*path, name)
-        found.append((child_path, child))
-        found.extend(_schema_properties(child, child_path))
-    return found
-
-
-def _annotated_schemas(value: Any) -> list[Mapping[str, Any]]:
-    """Return every mapping in *value* that carries ``x-mcp-header``."""
-    found: list[Mapping[str, Any]] = []
-    if isinstance(value, Mapping):
-        if "x-mcp-header" in value:
-            found.append(value)
-        for child in value.values():
-            found.extend(_annotated_schemas(child))
-    elif isinstance(value, list):
-        for child in value:
-            found.extend(_annotated_schemas(child))
+        found.append((path, node))
+        for keyword, value in node.items():
+            if keyword == "properties" and isinstance(value, Mapping):
+                for name, child in value.items():
+                    if not isinstance(name, str):
+                        continue
+                    child_path = (*path, name) if path is not None else None
+                    stack.append((child_path, child))
+            elif keyword in _SUBSCHEMA_SINGLE:
+                stack.append((None, value))
+            elif keyword in _SUBSCHEMA_LIST and isinstance(value, list):
+                stack.extend((None, child) for child in value)
+            elif keyword in _SUBSCHEMA_MAP and isinstance(value, Mapping):
+                stack.extend((None, child) for child in value.values())
     return found
 
 
@@ -383,12 +404,12 @@ def _header_annotations(
         ``None``, or an empty list and an error message when the tool
         definition must be rejected.
     """
-    reachable = {id(node): path for path, node in _schema_properties(schema)}
     annotations: list[tuple[tuple[str, ...], str, str]] = []
     seen: set[str] = set()
-    for node in _annotated_schemas(schema):
-        path = reachable.get(id(node))
-        if path is None:
+    for path, node in _walk_schema_positions(schema):
+        if "x-mcp-header" not in node:
+            continue
+        if not path:
             return [], "x-mcp-header must annotate a statically reachable property"
         name = node.get("x-mcp-header")
         if not isinstance(name, str) or not _HEADER_NAME.fullmatch(name):
@@ -414,7 +435,12 @@ def _encode_param_value(
     tool_name: str,
     header_name: str,
 ) -> str:
-    """Convert a tool argument to a safe ``Mcp-Param-*`` header value."""
+    """Convert a tool argument to a safe ``Mcp-Param-*`` header value.
+
+    The 2026-07-28 transport requires integer annotations to stay within the
+    JavaScript-safe range (-2^53 + 1 to 2^53 - 1).  Values outside it are
+    rejected instead of being rendered into a header the peer cannot compare.
+    """
     if primitive == "string":
         if not isinstance(value, str):
             raise MCPProtocolError(
@@ -784,6 +810,8 @@ class Tool:
                     break
                 current = current[part]
             if not present:
+                continue
+            if current is None:
                 continue
             headers[f"Mcp-Param-{name}"] = _encode_param_value(
                 current,
@@ -3255,7 +3283,15 @@ class MCPClient:
         page = ListToolsResult.from_dict(result)
         valid: list[Tool] = []
         for tool in page.tools:
-            reason = tool.header_error
+            try:
+                reason = tool.header_error
+            except Exception:
+                logger.warning(
+                    "excluding MCP tool %r: header annotations could not be analysed",
+                    tool.name,
+                    exc_info=True,
+                )
+                continue
             if reason is not None:
                 logger.warning("excluding MCP tool: %s", reason)
                 continue

@@ -181,7 +181,7 @@ result = await client.complete_resource_template(
 | `CompleteResult` | `completion/complete` 结果包装 |
 | `InputRequiredResult` | MRTR 中间结果，含 `input_requests`、不透明 `request_state` 与结果元数据 |
 | `SubscriptionAcknowledgment` | 服务器接受的订阅通知子集 |
-| `CacheHint` | `ttlMs` 与 `cacheScope`，附带本地新鲜度时钟 |
+| `CacheHint` | `ttlMs` 与 `cacheScope`，附带本地新鲜度时钟；`has_known_scope` 标记未知 scope |
 | `Implementation` | 客户端或服务器名称、版本及元数据 |
 | `ClientCapabilities` / `ServerCapabilities` | 能力对象 |
 

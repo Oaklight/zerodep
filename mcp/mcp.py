@@ -2146,7 +2146,9 @@ class CacheHint:
     Attributes:
         ttl_ms: Server-supplied TTL in milliseconds.  ``None`` and negative
             values are treated as immediately stale.
-        scope: ``"public"`` or ``"private"``, when supplied.
+        scope: ``"public"`` or ``"private"``, when supplied.  Other strings
+            are kept verbatim; :attr:`has_known_scope` reports them as
+            unknown.
         received_at: Local monotonic timestamp of the response.
     """
 
@@ -2159,6 +2161,11 @@ class CacheHint:
         """Return the TTL with absent and negative values clamped to zero."""
         value = self.ttl_ms if self.ttl_ms is not None else 0
         return max(value, 0)
+
+    @property
+    def has_known_scope(self) -> bool:
+        """Whether a ``public`` or ``private`` scope was advertised."""
+        return self.scope in ("public", "private")
 
     @property
     def is_public(self) -> bool:

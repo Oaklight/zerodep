@@ -33,7 +33,7 @@ title: 模块概览
 | [jwt](jwt.md) | 0.2.0 | 2026-11-11 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.1 | 2026-04-27 |
-| [mcp](mcp.md) | 0.3.0 | 2026-11-28 |
+| [mcp](mcp.md) | 0.4.0 | 2026-11-28 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |

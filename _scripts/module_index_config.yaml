@@ -109,8 +109,8 @@ modules:
     benchmark: mcp
     replaces: "mcp (official SDK, client side)"
     replaces_zh: "mcp（官方 SDK，客户端部分）"
-    desc_en: "Model Context Protocol client: modern stateless discover, handshake and SSE fallback, tools"
-    desc_zh: "Model Context Protocol 客户端：现代无状态发现、握手与 SSE 回退、工具"
+    desc_en: "Model Context Protocol client: modern stateless discover, handshake and SSE fallback, tools, MRTR, subscriptions"
+    desc_zh: "Model Context Protocol 客户端：现代无状态发现、握手与 SSE 回退、工具、MRTR、订阅"
   skills:
     desc_en: "Agent Skills runtime: parse, discover, manage, select skills"
     desc_zh: "Agent Skills 运行时：解析、发现、管理、选择技能"

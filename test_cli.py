@@ -1577,7 +1577,11 @@ def test_search_matches_name_description_and_deps():
     assert {"httpclient", "httpserver"} <= names
 
     r = run_cli("search", "sse", "--json")
-    assert {m["name"] for m in json.loads(r.stdout)["modules"]} == {"sse"}
+    names = {m["name"] for m in json.loads(r.stdout)["modules"]}
+    assert "sse" in names
+    assert "mcp" in names, (
+        "mcp lists sse in deps, so the dependency search must find it"
+    )
 
     r = run_cli("search", "no-such-term-anywhere")
     assert r.returncode == 0

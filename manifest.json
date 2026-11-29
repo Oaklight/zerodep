@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-11-29T02:57:34.310379+00:00",
+  "generated": "2026-11-29T03:08:58.988103+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -293,7 +293,7 @@
         "mcp/mcp.py"
       ],
       "primary_file": "mcp/mcp.py",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "deps": [
         "jsonrpc",
         "httpclient",
@@ -301,8 +301,8 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-11-28T20:48:03-06:00",
-      "content_hash": "44e110db8351d4f1114ad620e1c321d23955c4da062619877a0783e71c2ab286"
+      "last_updated": "2026-11-28T20:57:40-06:00",
+      "content_hash": "0d4be6903822fae42e7cf5781bb0987cf274fcdfb9be786f59fe388f11321963"
     },
     "multipart": {
       "description": "Zero-dependency multipart/form-data parser and encoder",

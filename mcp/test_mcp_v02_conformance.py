@@ -618,6 +618,68 @@ def test_missing_annotated_argument_omits_header(server) -> None:
     assert not any(name.startswith("mcp-param-") for name in call["headers"])
 
 
+def test_null_annotated_argument_omits_header(server) -> None:
+    """Rule MCP-HEADER-NULL: a JSON null is absent and produces no header."""
+
+    async def body():
+        async with _client(server) as client:
+            await client.list_tools()
+            await client.call_tool(
+                "execute_sql",
+                {"region": None, "limit": None, "query": "SELECT 1"},
+            )
+
+    run(body())
+    call = server.posts_for("tools/call")[0]
+    assert not any(name.startswith("mcp-param-") for name in call["headers"])
+
+
+def test_deep_schema_is_walked_without_recursion() -> None:
+    """Rule MCP-HEADER-DEPTH: the annotation walk is iterative."""
+    schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {"leaf": {"type": "string", "x-mcp-header": "Leaf"}},
+    }
+    for _ in range(1500):
+        schema = {"type": "object", "properties": {"child": schema}}
+    tool = zd.Tool.from_dict({"name": "deep", "inputSchema": schema})
+    assert tool.header_error is None
+
+
+def test_example_data_is_not_a_header_annotation() -> None:
+    """Rule MCP-HEADER-EXAMPLE: instance data does not annotate a property."""
+    tool = zd.Tool.from_dict(
+        {
+            "name": "example",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+                "examples": [{"x-mcp-header": "Query"}],
+            },
+        }
+    )
+    assert tool.header_error is None
+
+
+def test_unanalysable_tool_is_skipped(server, monkeypatch) -> None:
+    """Rule MCP-HEADER-GUARD: one bad schema cannot hide the other tools."""
+    server.tools = [HEADER_TOOL, {"name": "broken", "inputSchema": {}}]
+
+    def explode(self: zd.Tool) -> str | None:
+        if self.name == "broken":
+            raise RuntimeError("cannot analyse")
+        return None
+
+    monkeypatch.setattr(zd.Tool, "header_error", property(explode))
+
+    async def body():
+        async with _client(server) as client:
+            return await client.list_tools()
+
+    tools = run(body())
+    assert [tool.name for tool in tools] == ["execute_sql"]
+
+
 def test_invalid_header_tools_are_excluded(server) -> None:
     """Rule MCP-HEADER-REJECT: invalid annotations remove only that tool."""
     server.tools = [

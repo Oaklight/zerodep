@@ -165,6 +165,21 @@ def _install(vendor: Path, *modules: str) -> None:
     assert r.returncode == 0, r.stderr
 
 
+def _install_bundle(vendor: Path, *modules: str) -> None:
+    vendor.mkdir(exist_ok=True)
+    r = run_cli("add", *modules, "--bundle", "-d", str(vendor), "-y")
+    assert r.returncode == 0, r.stderr
+
+
+def _run_python(cwd: Path, code: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+    )
+
+
 def _read_lock(vendor: Path) -> dict:
     return json.loads((vendor / "zerodep.lock.json").read_text(encoding="utf-8"))
 
@@ -196,6 +211,103 @@ def test_add_no_lock_skips_lock_file(tmp_path: Path):
     r = run_cli("add", "yaml", "-d", str(vendor), "-y", "--no-lock")
     assert r.returncode == 0, r.stderr
     assert not (vendor / "zerodep.lock.json").exists()
+
+
+# ── bundled add ──
+
+
+def test_add_bundle_writes_one_file_and_records_components(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    _install_bundle(vendor, "sse")
+
+    assert (vendor / "sse.py").exists()
+    assert not (vendor / "httpclient.py").exists()
+
+    lock = _read_lock(vendor)
+    entry = lock["modules"]["sse"]
+    assert set(entry["bundle"]["modules"]) == {"sse", "httpclient"}
+    assert set(entry["files"]) == {"sse.py"}
+
+    r = _run_python(
+        vendor,
+        "import sys, sse; "
+        "assert sse.SSEClient; "
+        "assert 'httpclient' not in sys.modules; "
+        "assert '_zd_sse__httpclient' in sys.modules; "
+        "print('ok')",
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ok"
+
+
+def test_add_bundle_rejects_no_deps(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli("add", "sse", "--bundle", "--no-deps", "-d", str(vendor), "-y")
+    assert r.returncode == 1
+    assert "--bundle cannot be combined with --no-deps" in r.stderr
+
+
+def test_bundle_update_check_detects_dependency_change_and_rebuilds(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    _install_bundle(vendor, "sse")
+
+    lock = _read_lock(vendor)
+    lock["modules"]["sse"]["bundle"]["modules"]["httpclient"]["upstream_hash"] = (
+        "0" * 64
+    )
+    _write_lock(vendor, lock)
+
+    r = run_cli("update", "--check", "sse", "-d", str(vendor))
+    assert r.returncode == 1
+    assert "sse: outdated" in r.stdout
+    assert "httpclient: missing" not in r.stdout
+
+    r = run_cli("update", "sse", "-d", str(vendor))
+    assert r.returncode == 0, r.stderr
+
+    r = run_cli("update", "--check", "sse", "-d", str(vendor))
+    assert r.returncode == 0, r.stdout
+
+    manifest = json.loads((Path(__file__).parent / "manifest.json").read_text())
+    upstream = manifest["modules"]["httpclient"]["content_hash"]
+    lock = _read_lock(vendor)
+    recorded = lock["modules"]["sse"]["bundle"]["modules"]["httpclient"]
+    assert recorded["upstream_hash"] == upstream
+    assert not (vendor / "httpclient.py").exists()
+
+
+def test_bundle_update_restores_a_missing_file(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    _install_bundle(vendor, "sse")
+    (vendor / "sse.py").unlink()
+
+    r = run_cli("update", "--check", "sse", "-d", str(vendor))
+    assert r.returncode == 1
+    assert "missing" in r.stdout
+
+    r = run_cli("update", "sse", "-d", str(vendor))
+    assert r.returncode == 0, r.stderr
+    assert (vendor / "sse.py").exists()
+
+
+def test_two_bundles_embed_separate_copies_of_a_shared_dependency(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    _install_bundle(vendor, "acp", "a2a")
+
+    lock = _read_lock(vendor)
+    assert "jsonrpc" in lock["modules"]["acp"]["bundle"]["modules"]
+    assert "jsonrpc" in lock["modules"]["a2a"]["bundle"]["modules"]
+    assert not (vendor / "jsonrpc.py").exists()
+
+    r = _run_python(
+        vendor,
+        "import acp, a2a; "
+        "assert acp.JSONRPCError is not a2a.JSONRPCError; "
+        "print(acp.JSONRPCError.__module__, a2a.JSONRPCError.__module__)",
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ["_zd_acp__jsonrpc", "_zd_a2a__jsonrpc"]
 
 
 def test_add_warns_when_a_flat_copy_may_shadow_an_importable_module(tmp_path: Path):

@@ -99,6 +99,12 @@ zerodep add sse --nested
 # 跳过依赖——仅拷贝请求的模块
 zerodep add sse --no-deps
 
+# 每个请求的模块生成一个自包含文件（依赖一并嵌入）
+zerodep add sse --bundle
+
+# 打包到 sse/sse.py
+zerodep add sse --bundle --nested
+
 # 跳过确认提示
 zerodep add scheduler -y
 
@@ -113,6 +119,8 @@ zerodep add sse --dry-run
 ```
 
 每次安装都会在拷贝文件旁记录 `zerodep.lock.json`（见[源版本锁定与锁文件](#源版本锁定与锁文件)）。
+
+`--bundle` 为每个请求的模块写一个可导入文件。依赖闭包以私有模块名嵌入，因此 `import sse` 不再需要单独的 `httpclient.py`。锁文件记录每个被嵌入的模块；`status`、`outdated` 与 `update --check` 能发现某个组件已变化，`zerodep update sse` 会重建整个 bundle。bundle 是自包含的：如果两个 bundle 共享同一依赖，各自保留一份私有副本。
 
 `add` 会拒绝覆盖与锁文件记录不一致的文件；对于锁文件出现之前的旧安装，则拒绝覆盖与上游不一致的文件。加 `--force` 才会替换。作为依赖拉取的模块会以 `"requested": false` 记录。
 

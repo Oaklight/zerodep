@@ -536,6 +536,19 @@ def test_resource_templates_list_and_extra_retention(server) -> None:
     assert request["body"]["params"]["_meta"][zd.PROTOCOL_VERSION_META_KEY]
 
 
+def test_resource_templates_wire_body_validates_in_official_sdk(server, sdk) -> None:
+    """Rule MCP-RES-TEMPLATES-WIRE: the request matches the SDK request type."""
+
+    async def main() -> None:
+        async with _client(server) as client:
+            await client.list_resource_templates_page("cursor-2")
+
+    run(main())
+    request = server.posts_for("resources/templates/list")[-1]
+    sdk.types.ListResourceTemplatesRequest.model_validate(request["body"])
+    assert request["body"]["params"]["cursor"] == "cursor-2"
+
+
 def test_read_text_resource(server) -> None:
     """Rule MCP-RES-READ-TEXT: text contents and cache hints are exposed."""
 
@@ -691,6 +704,19 @@ def test_prompts_list_paginates(server) -> None:
     run(main())
 
 
+def test_prompts_list_wire_body_validates_in_official_sdk(server, sdk) -> None:
+    """Rule MCP-PROMPT-LIST-WIRE: the request matches the SDK request type."""
+
+    async def main() -> None:
+        async with _client(server) as client:
+            await client.list_prompts_page("prompt-2")
+
+    run(main())
+    request = server.posts_for("prompts/list")[-1]
+    sdk.types.ListPromptsRequest.model_validate(request["body"])
+    assert request["body"]["params"]["cursor"] == "prompt-2"
+
+
 def test_get_prompt_text_and_embedded_resource(server) -> None:
     """Rule MCP-PROMPT-GET: parse text and embedded resource content."""
 
@@ -732,6 +758,19 @@ def test_get_prompt_mrtr_retry(server) -> None:
             assert server.get_prompt_calls == 2
 
     run(main())
+
+
+def test_get_prompt_wire_body_validates_in_official_sdk(server, sdk) -> None:
+    """Rule MCP-PROMPT-GET-WIRE: the request matches the SDK request type."""
+
+    async def main() -> None:
+        async with _client(server) as client:
+            await client.get_prompt("code_review", {"code": "print(1)"})
+
+    run(main())
+    request = server.posts_for("prompts/get")[-1]
+    sdk.types.GetPromptRequest.model_validate(request["body"])
+    assert request["body"]["params"]["arguments"] == {"code": "print(1)"}
 
 
 def test_prompts_capability_required(server) -> None:

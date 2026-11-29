@@ -1068,6 +1068,13 @@ def test_cache_hint_ttl_and_scope() -> None:
     assert fresh.is_fresh(now=fresh.received_at + 0.5) is True
     assert fresh.is_fresh(now=fresh.received_at + 1.5) is False
     assert fresh.is_public is True
+    assert fresh.has_known_scope is True
+
+    unknown = zd.CacheHint(ttl_ms=1000, scope="shared")
+    assert unknown.has_known_scope is False
+    assert unknown.is_public is False
+    assert unknown.is_private is False
+    assert zd.CacheHint(ttl_ms=1000).has_known_scope is False
 
 
 def test_unknown_result_type_is_rejected(server) -> None:

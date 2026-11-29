@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **cli**: `zerodep add <module> --bundle` writes one self-contained importable file per requested module, embedding its dependency closure under private synthetic module names. The lock records every embedded component, so `status`, `outdated`, and `update --check` detect a changed dependency, and `zerodep update <module>` rebuilds the bundle. Bundles are self-contained: two bundles that share a dependency each keep a private copy.
 
+### Bug Fixes
+
+- **mcp** (v0.4.1): the stdio transport now starts Windows servers. `CreateProcess` ignores `PATHEXT`, so a bare `npx` or `uvx` raised `FileNotFoundError`; the command is now resolved through `.cmd`, `.bat`, `.exe` and `.ps1`, an exact match still winning. The child gets `CREATE_NO_WINDOW` so no console window flashes. A `SelectorEventLoop`, where `create_subprocess_exec` is unavailable, raises `MCPTransportError` with the Proactor hint instead of a bare `NotImplementedError`. The stdio conformance fake server no longer calls `select()` on a Windows pipe, so the suite runs on Windows too.
+
 ### Infrastructure
 
 - **mcp**: the `test-mcp` target and the module test suite include the 0.2 and 0.3 conformance tests, so `make test-mcp` exercises MRTR, `x-mcp-header`, subscriptions, server info, log levels, cache hints, resources, prompts and completion in one run.

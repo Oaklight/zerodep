@@ -284,10 +284,10 @@ manifest:
 	python zerodep.py manifest
 
 docs-index: manifest
-	python _scripts/generate_module_index.py
+	python _scripts/generate_module_index.py --mkdocs docs_en/mkdocs.yml --mkdocs docs_zh/mkdocs.yml
 
 docs-index-check: manifest
-	python _scripts/generate_module_index.py --check
+	python _scripts/generate_module_index.py --check --mkdocs docs_en/mkdocs.yml --mkdocs docs_zh/mkdocs.yml
 
 version-check:
 	python zerodep.py version-check

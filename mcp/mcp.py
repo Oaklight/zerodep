@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.1.0"
+# version = "0.2.0"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -12,10 +12,13 @@ Part of zerodep: https://github.com/Oaklight/zerodep
 Copyright (c) 2026 Peng Ding. MIT License.
 
 A pure-stdlib MCP client for the Streamable HTTP transport, built on the
-sibling ``jsonrpc``, ``httpclient`` and ``sse`` modules.  The first release
-covers the client side: protocol types, the Streamable HTTP transport with
-the legacy HTTP+SSE fallback, lifecycle negotiation, ``tools/list`` and
-``tools/call``.
+sibling ``jsonrpc``, ``httpclient`` and ``sse`` modules.  It covers the client
+side: protocol types, the Streamable HTTP transport with the legacy HTTP+SSE
+fallback, lifecycle negotiation, ``tools/list`` and ``tools/call``.
+
+Release 0.2 adds multi round-trip requests (MRTR), ``x-mcp-header`` tool
+parameter headers, ``subscriptions/listen`` streams, per-result server info,
+per-request log levels and explicit cache hints.
 
 The client speaks the modern stateless protocol (``2026-07-28``) by default:
 each request carries protocol version, client info and capabilities in
@@ -50,12 +53,13 @@ import logging
 import os
 import re
 import sys
+import time
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 logger = logging.getLogger("mcp")
 
@@ -106,6 +110,10 @@ __all__ = [
     "DEFAULT_IO_TIMEOUT",
     "DEFAULT_MAX_RESPONSE_SIZE",
     "DEFAULT_MAX_PAGINATION_ROUNDS",
+    "DEFAULT_MAX_INPUT_ROUNDS",
+    "LOG_LEVELS",
+    "LOG_LEVEL_META_KEY",
+    "SUBSCRIPTION_ID_META_KEY",
     # redaction
     "redact_url",
     "redact_headers",
@@ -117,9 +125,12 @@ __all__ = [
     "MCPTool",
     "ContentBlock",
     "CallToolResult",
+    "InputRequiredResult",
     "InitializeResult",
     "DiscoverResult",
     "ListToolsResult",
+    "SubscriptionAcknowledgment",
+    "CacheHint",
     # errors
     "MCPError",
     "MCPTransportError",
@@ -130,10 +141,13 @@ __all__ = [
     "MCPProtocolError",
     "MCPUnsupportedVersionError",
     "MCPCapabilityError",
+    "MCPInputRequiredError",
+    "MCPSubscriptionError",
     "MCPJSONRPCError",
     "MCPResponseTooLargeError",
     # transport/client
     "StreamableHTTPTransport",
+    "Subscription",
     "MCPClient",
 ]
 
@@ -187,6 +201,21 @@ DEFAULT_TIMEOUT = 30.0
 DEFAULT_IO_TIMEOUT = 30.0
 DEFAULT_MAX_RESPONSE_SIZE = 16 * 1024 * 1024
 DEFAULT_MAX_PAGINATION_ROUNDS = 1000
+DEFAULT_MAX_INPUT_ROUNDS = 3
+
+#: Values accepted by the deprecated logging request metadata field.
+LOG_LEVELS = (
+    "debug",
+    "info",
+    "notice",
+    "warning",
+    "error",
+    "critical",
+    "alert",
+    "emergency",
+)
+LOG_LEVEL_META_KEY = "io.modelcontextprotocol/logLevel"
+SUBSCRIPTION_ID_META_KEY = "io.modelcontextprotocol/subscriptionId"
 
 _JSON_CONTENT_TYPE = "application/json"
 _SSE_CONTENT_TYPE = "text/event-stream"
@@ -303,6 +332,116 @@ def _encode_header_value(value: str) -> str:
         return value
     payload = base64.b64encode(value.encode("utf-8")).decode("ascii")
     return f"=?base64?{payload}?="
+
+
+_HEADER_NAME = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
+_PRIMITIVE_HEADER_TYPES = frozenset({"string", "integer", "boolean"})
+_MAX_SAFE_INTEGER = 2**53 - 1
+_MIN_SAFE_INTEGER = -_MAX_SAFE_INTEGER
+
+
+def _schema_properties(
+    schema: Any, path: tuple[str, ...] = ()
+) -> list[tuple[tuple[str, ...], Mapping[str, Any]]]:
+    """Return properties reachable from *schema* through only ``properties``."""
+    found: list[tuple[tuple[str, ...], Mapping[str, Any]]] = []
+    if not isinstance(schema, Mapping):
+        return found
+    properties = schema.get("properties")
+    if not isinstance(properties, Mapping):
+        return found
+    for name, child in properties.items():
+        if not isinstance(name, str) or not isinstance(child, Mapping):
+            continue
+        child_path = (*path, name)
+        found.append((child_path, child))
+        found.extend(_schema_properties(child, child_path))
+    return found
+
+
+def _annotated_schemas(value: Any) -> list[Mapping[str, Any]]:
+    """Return every mapping in *value* that carries ``x-mcp-header``."""
+    found: list[Mapping[str, Any]] = []
+    if isinstance(value, Mapping):
+        if "x-mcp-header" in value:
+            found.append(value)
+        for child in value.values():
+            found.extend(_annotated_schemas(child))
+    elif isinstance(value, list):
+        for child in value:
+            found.extend(_annotated_schemas(child))
+    return found
+
+
+def _header_annotations(
+    schema: Any,
+) -> tuple[list[tuple[tuple[str, ...], str, str]], str | None]:
+    """Validate ``x-mcp-header`` annotations in a tool input schema.
+
+    Returns:
+        A list of ``(property_path, header_name, primitive_type)`` tuples and
+        ``None``, or an empty list and an error message when the tool
+        definition must be rejected.
+    """
+    reachable = {id(node): path for path, node in _schema_properties(schema)}
+    annotations: list[tuple[tuple[str, ...], str, str]] = []
+    seen: set[str] = set()
+    for node in _annotated_schemas(schema):
+        path = reachable.get(id(node))
+        if path is None:
+            return [], "x-mcp-header must annotate a statically reachable property"
+        name = node.get("x-mcp-header")
+        if not isinstance(name, str) or not _HEADER_NAME.fullmatch(name):
+            return [], f"invalid x-mcp-header name {name!r}"
+        lowered = name.lower()
+        if lowered in seen:
+            return [], f"duplicate x-mcp-header name {name!r}"
+        seen.add(lowered)
+        primitive = node.get("type")
+        if primitive not in _PRIMITIVE_HEADER_TYPES:
+            return [], (
+                f"x-mcp-header on {'.'.join(path)} requires type "
+                "string, integer or boolean"
+            )
+        annotations.append((path, name, primitive))
+    return annotations, None
+
+
+def _encode_param_value(
+    value: Any,
+    primitive: str,
+    *,
+    tool_name: str,
+    header_name: str,
+) -> str:
+    """Convert a tool argument to a safe ``Mcp-Param-*`` header value."""
+    if primitive == "string":
+        if not isinstance(value, str):
+            raise MCPProtocolError(
+                f"tool {tool_name!r} argument for header {header_name!r} "
+                "must be a string"
+            )
+        text = value
+    elif primitive == "integer":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise MCPProtocolError(
+                f"tool {tool_name!r} argument for header {header_name!r} "
+                "must be an integer"
+            )
+        if not _MIN_SAFE_INTEGER <= value <= _MAX_SAFE_INTEGER:
+            raise MCPProtocolError(
+                f"tool {tool_name!r} argument for header {header_name!r} "
+                "is outside the JavaScript-safe integer range"
+            )
+        text = str(value)
+    else:
+        if not isinstance(value, bool):
+            raise MCPProtocolError(
+                f"tool {tool_name!r} argument for header {header_name!r} "
+                "must be a boolean"
+            )
+        text = "true" if value else "false"
+    return _encode_header_value(text)
 
 
 def _strip_userinfo(url: str) -> str:
@@ -602,6 +741,58 @@ class Tool:
             extra=_extra_fields(raw, known),
         )
 
+    @property
+    def header_error(self) -> str | None:
+        """Return why the tool's ``x-mcp-header`` annotations are invalid."""
+        _, error = _header_annotations(self.input_schema)
+        return f"tool {self.name!r}: {error}" if error is not None else None
+
+    def header_annotations(self) -> list[tuple[tuple[str, ...], str, str]]:
+        """Return validated ``x-mcp-header`` annotations.
+
+        Returns:
+            ``(property_path, header_name, primitive_type)`` tuples.
+
+        Raises:
+            MCPProtocolError: The tool definition violates the specification.
+        """
+        annotations, error = _header_annotations(self.input_schema)
+        if error is not None:
+            raise MCPProtocolError(f"tool {self.name!r}: {error}")
+        return annotations
+
+    def param_headers(self, arguments: Mapping[str, Any]) -> dict[str, str]:
+        """Build ``Mcp-Param-*`` headers for a tool call.
+
+        Args:
+            arguments: Tool arguments supplied by the caller.
+
+        Returns:
+            Header names and encoded values.  Missing arguments are omitted.
+
+        Raises:
+            MCPProtocolError: A present value cannot be represented by the
+                annotated primitive type or the schema is invalid.
+        """
+        headers: dict[str, str] = {}
+        for path, name, primitive in self.header_annotations():
+            current: Any = arguments
+            present = True
+            for part in path:
+                if not isinstance(current, Mapping) or part not in current:
+                    present = False
+                    break
+                current = current[part]
+            if not present:
+                continue
+            headers[f"Mcp-Param-{name}"] = _encode_param_value(
+                current,
+                primitive,
+                tool_name=self.name,
+                header_name=name,
+            )
+        return headers
+
 
 #: Backwards-compatible alias for callers that prefer the module-prefixed name.
 MCPTool = Tool
@@ -825,6 +1016,14 @@ class ListToolsResult:
     cache_scope: str | None = None
     result_type: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    _received_at: float = field(
+        default_factory=time.monotonic, repr=False, compare=False
+    )
+
+    @property
+    def cache_hint(self) -> CacheHint:
+        """Return this page's cache freshness and scope hints."""
+        return CacheHint(self.ttl_ms, self.cache_scope, self._received_at)
 
     @property
     def effective_result_type(self) -> str:
@@ -902,6 +1101,14 @@ class DiscoverResult:
     cache_scope: str | None = None
     result_type: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    _received_at: float = field(
+        default_factory=time.monotonic, repr=False, compare=False
+    )
+
+    @property
+    def cache_hint(self) -> CacheHint:
+        """Return the discovery result's cache freshness and scope hints."""
+        return CacheHint(self.ttl_ms, self.cache_scope, self._received_at)
 
     @property
     def effective_result_type(self) -> str:
@@ -977,6 +1184,164 @@ class DiscoverResult:
         )
 
 
+@dataclass(frozen=True)
+class CacheHint:
+    """Cache freshness and sharing hints attached to a result.
+
+    Attributes:
+        ttl_ms: Server-supplied TTL in milliseconds.  ``None`` and negative
+            values are treated as immediately stale.
+        scope: ``"public"`` or ``"private"``, when supplied.
+        received_at: Local monotonic timestamp of the response.
+    """
+
+    ttl_ms: int | None = None
+    scope: str | None = None
+    received_at: float = field(default_factory=time.monotonic, compare=False)
+
+    @property
+    def effective_ttl_ms(self) -> int:
+        """Return the TTL with absent and negative values clamped to zero."""
+        value = self.ttl_ms if self.ttl_ms is not None else 0
+        return max(value, 0)
+
+    @property
+    def is_public(self) -> bool:
+        """Whether the result may be shared across authorization contexts."""
+        return self.scope == "public"
+
+    @property
+    def is_private(self) -> bool:
+        """Whether the result is bound to one authorization context."""
+        return self.scope == "private"
+
+    def is_fresh(self, *, now: float | None = None) -> bool:
+        """Return whether the TTL is still valid at *now*."""
+        current = time.monotonic() if now is None else now
+        return current < self.received_at + self.effective_ttl_ms / 1000.0
+
+
+@dataclass
+class InputRequiredResult:
+    """An MRTR interim result asking the client for more input.
+
+    Attributes:
+        input_requests: Server-assigned request ids mapped to request objects.
+        request_state: Opaque server state that the client must echo exactly.
+        meta: Result ``_meta`` object.
+        result_type: Always ``"input_required"``.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    input_requests: dict[str, Any] = field(default_factory=dict)
+    request_state: str | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    result_type: str = "input_required"
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def has_input_requests(self) -> bool:
+        """Whether the server requested specific client actions."""
+        return bool(self.input_requests)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["resultType"] = self.result_type
+        if self.input_requests:
+            data["inputRequests"] = self.input_requests
+        if self.request_state is not None:
+            data["requestState"] = self.request_state
+        if self.meta:
+            data["_meta"] = self.meta
+        return data
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> InputRequiredResult:
+        """Deserialize from the MCP wire shape, keeping unknown fields."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("input_required result must be a JSON object")
+        if raw.get("resultType") != "input_required":
+            raise MCPProtocolError("result is not an input_required result")
+        requests_raw = raw.get("inputRequests")
+        if requests_raw is not None and not isinstance(requests_raw, dict):
+            raise MCPProtocolError("inputRequests must be a JSON object")
+        requests: dict[str, Any] = {}
+        for key, value in (requests_raw or {}).items():
+            if not isinstance(key, str) or not isinstance(value, Mapping):
+                raise MCPProtocolError(
+                    "inputRequests entries must map strings to request objects"
+                )
+            method = value.get("method")
+            if not isinstance(method, str) or not method:
+                raise MCPProtocolError(
+                    "inputRequests entries must carry a non-empty method"
+                )
+            requests[key] = dict(value)
+        state = raw.get("requestState")
+        if state is not None and not isinstance(state, str):
+            raise MCPProtocolError("requestState must be a string")
+        if not requests and state is None:
+            raise MCPProtocolError(
+                "input_required result needs inputRequests or requestState"
+            )
+        meta = _optional_dict(raw, "_meta") or {}
+        known = {"resultType", "inputRequests", "requestState", "_meta"}
+        return cls(
+            input_requests=requests,
+            request_state=state,
+            meta=meta,
+            result_type="input_required",
+            extra=_extra_fields(raw, known),
+        )
+
+
+@dataclass
+class SubscriptionAcknowledgment:
+    """The server's answer to a ``subscriptions/listen`` request.
+
+    Attributes:
+        notifications: The subset of notification types the server accepted.
+        subscription_id: JSON-RPC id of the originating listen request.
+        meta: Notification ``_meta`` object.
+        extra: Unknown fields kept for round-tripping.
+    """
+
+    notifications: dict[str, Any] = field(default_factory=dict)
+    subscription_id: Any = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to the MCP wire shape."""
+        data = dict(self.extra)
+        data["notifications"] = self.notifications
+        if self.meta:
+            data["_meta"] = self.meta
+        return data
+
+    @classmethod
+    def from_dict(
+        cls, raw: Mapping[str, Any], *, subscription_id: Any = None
+    ) -> SubscriptionAcknowledgment:
+        """Deserialize from the notification params object."""
+        if not isinstance(raw, Mapping):
+            raise MCPProtocolError("subscription acknowledgment must be an object")
+        notifications = raw.get("notifications")
+        if not isinstance(notifications, dict):
+            raise MCPProtocolError(
+                "subscription acknowledgment 'notifications' must be an object"
+            )
+        meta = _optional_dict(raw, "_meta") or {}
+        known = {"notifications", "_meta"}
+        return cls(
+            notifications=dict(notifications),
+            subscription_id=subscription_id,
+            meta=meta,
+            extra=_extra_fields(raw, known),
+        )
+
+
 # ===================================================================
 # 4. ERRORS
 # ===================================================================
@@ -1025,6 +1390,27 @@ class MCPUnsupportedVersionError(MCPProtocolError):
 
 class MCPCapabilityError(MCPProtocolError):
     """A request needs a capability the server did not advertise."""
+
+
+class MCPInputRequiredError(MCPProtocolError):
+    """The server requested more input and no handler supplied it.
+
+    Attributes:
+        result: The parsed ``input_required`` result.
+    """
+
+    def __init__(
+        self, result: InputRequiredResult, *, message: str | None = None
+    ) -> None:
+        self.result = result
+        keys = ", ".join(sorted(result.input_requests)) or "requestState"
+        super().__init__(
+            message or f"server requires additional input for {keys} before completing"
+        )
+
+
+class MCPSubscriptionError(MCPProtocolError):
+    """The subscription stream was malformed or ended unexpectedly."""
 
 
 class MCPHTTPError(MCPError):
@@ -1199,6 +1585,122 @@ def _validate_json_response(message: Mapping[str, Any], request_id: Any) -> None
         )
     if message.get("id") != request_id:
         raise MCPProtocolError("JSON-RPC response id does not match the request")
+
+
+class Subscription:
+    """An open ``subscriptions/listen`` SSE stream.
+
+    The object is an async iterator over JSON-RPC notifications.  The
+    acknowledgment is consumed by :meth:`MCPClient.subscribe` and exposed as
+    :attr:`acknowledged`.  A final response ends the iteration cleanly.
+
+    Attributes:
+        requested: Notification filter sent to the server.
+        acknowledged: Parsed acknowledgment, once received.
+        closed: Whether the stream has completed or was closed.
+    """
+
+    def __init__(
+        self,
+        client: MCPClient,
+        response: StreamingResponse,
+        request_id: Any,
+        *,
+        requested: Mapping[str, Any],
+        max_bytes: int,
+    ) -> None:
+        self._client = client
+        self._response = response
+        self._request_id = request_id
+        self._stream = _SSEStream(response, max_bytes)
+        self.requested = dict(requested)
+        self.acknowledged: SubscriptionAcknowledgment | None = None
+        self.closed = False
+
+    def __aiter__(self) -> Subscription:
+        return self
+
+    async def __anext__(self) -> dict[str, Any]:
+        while True:
+            kind, message = await self._next_message()
+            if kind == "acknowledged":
+                continue
+            try:
+                self._client._handle_incoming(message)
+            except Exception:
+                logger.debug("MCP notification callback raised", exc_info=True)
+            return message
+
+    async def _next_message(self) -> tuple[str, dict[str, Any]]:
+        """Read the next acknowledgment, notification or final response."""
+        while True:
+            try:
+                event = await self._stream.__anext__()
+            except StopAsyncIteration:
+                self.closed = True
+                self._client._forget_subscription(self)
+                raise MCPSubscriptionError(
+                    "subscription stream closed without a final response"
+                ) from None
+            if not event.data.strip():
+                continue
+            message = _decode_json_object(event.data)
+            if _is_response(message):
+                if message.get("id") != self._request_id:
+                    raise MCPSubscriptionError(
+                        "subscription stream response id does not match"
+                    )
+                self.closed = True
+                self._client._forget_subscription(self)
+                if "error" in message:
+                    raise _jsonrpc_error(
+                        message,
+                        secrets=self._client._transport._secrets(),
+                    )
+                raise StopAsyncIteration
+            method = message.get("method")
+            if not isinstance(method, str):
+                raise MCPSubscriptionError("subscription stream message has no method")
+            params = message.get("params")
+            meta = params.get("_meta") if isinstance(params, Mapping) else None
+            subscription_id = (
+                meta.get(SUBSCRIPTION_ID_META_KEY)
+                if isinstance(meta, Mapping)
+                else None
+            )
+            if subscription_id != self._request_id:
+                raise MCPSubscriptionError(
+                    "subscription notification has the wrong subscription id"
+                )
+            if method == "notifications/subscriptions/acknowledged":
+                self.acknowledged = SubscriptionAcknowledgment.from_dict(
+                    params if isinstance(params, Mapping) else {},
+                    subscription_id=subscription_id,
+                )
+                return "acknowledged", message
+            return "notification", message
+
+    async def _await_acknowledgment(self) -> None:
+        """Consume messages until the server acknowledges the subscription."""
+        while self.acknowledged is None:
+            kind, _ = await self._next_message()
+            if kind != "acknowledged":
+                raise MCPSubscriptionError(
+                    "server sent a notification before acknowledging the subscription"
+                )
+
+    async def close(self) -> None:
+        """Close the subscription stream."""
+        if not self.closed:
+            self.closed = True
+            self._client._forget_subscription(self)
+            await self._response.aclose()
+
+    async def __aenter__(self) -> Subscription:
+        return self
+
+    async def __aexit__(self, *args: Any) -> None:
+        await self.close()
 
 
 # ===================================================================
@@ -1653,14 +2155,23 @@ class StreamableHTTPTransport:
             raise MCPTransportError("legacy transport returned no response")
         return payload
 
-    async def request(self, message: dict[str, Any]) -> dict[str, Any]:
+    async def request(
+        self,
+        message: dict[str, Any],
+        *,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> dict[str, Any]:
         """Send a JSON-RPC request and return its response payload."""
         if self.is_legacy:
             payload = await self._send_legacy(message, expect_response=True)
             if payload is None:
                 raise MCPTransportError("legacy transport returned no response")
             return payload
-        payload, _ = await self._post(message, expect_response=True)
+        payload, _ = await self._post(
+            message,
+            expect_response=True,
+            extra_headers=extra_headers,
+        )
         return payload
 
     async def notify(self, message: dict[str, Any]) -> None:
@@ -1680,6 +2191,7 @@ class StreamableHTTPTransport:
         *,
         expect_response: bool,
         allow_fallback: bool = False,
+        extra_headers: Mapping[str, str] | None = None,
     ) -> tuple[dict[str, Any], Mapping[str, str]]:
         """POST one message and decode the reply.
 
@@ -1688,6 +2200,8 @@ class StreamableHTTPTransport:
             expect_response: Whether the message is a request.
             allow_fallback: Whether a 400/404/405 answer may trigger legacy
                 fallback.
+            extra_headers: Additional request headers, such as
+                ``Mcp-Param-*`` values.
 
         Returns:
             The response payload (empty for notifications) and headers.
@@ -1700,6 +2214,7 @@ class StreamableHTTPTransport:
             content_type=_JSON_CONTENT_TYPE,
             method=message.get("method"),
             params=message.get("params"),
+            extra=extra_headers,
         )
         try:
             response = await self._client.request(
@@ -1779,6 +2294,89 @@ class StreamableHTTPTransport:
             return payload, response.headers
         finally:
             await response.aclose()
+
+    async def open_subscription(
+        self,
+        message: dict[str, Any],
+        *,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> StreamingResponse:
+        """POST a ``subscriptions/listen`` request and return its SSE stream.
+
+        Args:
+            message: JSON-RPC request for ``subscriptions/listen``.
+            extra_headers: Additional request headers.
+
+        Returns:
+            An open streaming response with ``text/event-stream`` content.
+
+        Raises:
+            MCPCapabilityError: The negotiated revision is not modern.
+            MCPHTTPError: The server rejected the request.
+            MCPProtocolError: The server did not return an SSE stream.
+        """
+        if not self.is_modern:
+            raise MCPCapabilityError(
+                "subscriptions/listen requires the modern stateless protocol"
+            )
+        body = json.dumps(
+            message, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        ).encode("utf-8")
+        headers = self._request_headers(
+            accept=_SSE_CONTENT_TYPE,
+            content_type=_JSON_CONTENT_TYPE,
+            method=message.get("method"),
+            params=message.get("params"),
+            extra=extra_headers,
+        )
+        try:
+            response = await self._client.request(
+                "POST",
+                self._url,
+                headers=headers,
+                data=body,
+                stream=True,
+                timeout=self._timeout,
+            )
+        except (asyncio.TimeoutError, HttpTimeoutError):
+            raise MCPTimeoutError("timed out opening an MCP subscription") from None
+        except TooManyRedirects:
+            raise MCPTransportError(
+                "MCP subscription endpoint redirected too many times"
+            ) from None
+        except (HttpConnectionError, OSError) as exc:
+            raise MCPTransportError(
+                f"could not reach the MCP endpoint: {type(exc).__name__}"
+            ) from None
+        except ResponseTooLargeError:
+            raise MCPResponseTooLargeError(
+                "MCP subscription response exceeded the size limit"
+            ) from None
+        except HttpClientError as exc:
+            raise MCPTransportError(
+                f"MCP subscription failed: {type(exc).__name__}"
+            ) from None
+        response = _require_streaming(response)
+        try:
+            if response.status_code >= 400:
+                error_body = await _read_body_limited(response, 8192)
+                modern_error = _modern_jsonrpc_error(error_body, self._secrets())
+                if modern_error is not None:
+                    raise modern_error
+                raise self._http_error(
+                    response.status_code,
+                    self._url,
+                    reason=response.headers.get("reason", "") or "",
+                    body=error_body,
+                )
+            if _content_type(response) != _SSE_CONTENT_TYPE:
+                raise MCPProtocolError(
+                    "subscriptions/listen did not return text/event-stream"
+                )
+        except BaseException:
+            await response.aclose()
+            raise
+        return response
 
     async def _read_sse_response(
         self,
@@ -2049,8 +2647,14 @@ class MCPClient:
             the stateless protocol; a handshake version selects ``initialize``.
         allow_legacy: Whether to fall back to the initialize handshake and
             the legacy HTTP+SSE transport.
+        default_log_level: Optional deprecated request ``logLevel`` value sent
+            in every modern request's ``_meta``.
         on_tools_changed: Optional callback invoked on ``tools/list_changed``.
             The callback may be synchronous or return an awaitable.
+        on_resources_changed: Optional callback invoked on
+            ``resources/list_changed``.
+        on_prompts_changed: Optional callback invoked on
+            ``prompts/list_changed``.
 
     Example::
 
@@ -2078,12 +2682,20 @@ class MCPClient:
         capabilities: ClientCapabilities | None = None,
         protocol_version: str = LATEST_PROTOCOL_VERSION,
         allow_legacy: bool = True,
+        default_log_level: str | None = None,
         on_tools_changed: Callable[[], Any] | None = None,
+        on_resources_changed: Callable[[], Any] | None = None,
+        on_prompts_changed: Callable[[], Any] | None = None,
     ) -> None:
         if timeout <= 0:
             raise ValueError("timeout must be positive")
         if max_pagination_rounds <= 0:
             raise ValueError("max_pagination_rounds must be positive")
+        if default_log_level is not None and default_log_level not in LOG_LEVELS:
+            raise ValueError(
+                f"unsupported log level {default_log_level!r}; "
+                f"supported: {', '.join(LOG_LEVELS)}"
+            )
         if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
             raise ValueError(
                 f"unsupported protocol version {protocol_version!r}; "
@@ -2092,6 +2704,7 @@ class MCPClient:
         self._timeout = timeout
         self._io_timeout = io_timeout if io_timeout is not None else timeout
         self._max_pagination_rounds = max_pagination_rounds
+        self._max_response_size = max_response_size
         self._client_info = client_info or Implementation(
             name="zerodep-mcp", version=__version__
         )
@@ -2099,12 +2712,20 @@ class MCPClient:
         self._offered_version = protocol_version
         self._allow_legacy = allow_legacy
         self._modern = protocol_version in MODERN_PROTOCOL_VERSIONS
+        self._default_log_level = default_log_level
         self._on_tools_changed = on_tools_changed
+        self._on_resources_changed = on_resources_changed
+        self._on_prompts_changed = on_prompts_changed
         self._initialize_result: InitializeResult | None = None
         self._discover_result: DiscoverResult | None = None
+        self._server_info: Implementation | None = None
+        self._tool_cache: dict[str, Tool] = {}
+        self._subscriptions: set[Subscription] = set()
         self._init_lock = asyncio.Lock()
         self._closed = False
         self.tools_changed = False
+        self.resources_changed = False
+        self.prompts_changed = False
         self._transport = StreamableHTTPTransport(
             url,
             headers=headers,
@@ -2134,6 +2755,11 @@ class MCPClient:
     def discover_result(self) -> DiscoverResult | None:
         """Result of ``server/discover``, when the modern protocol is in use."""
         return self._discover_result
+
+    @property
+    def server_info(self) -> Implementation | None:
+        """Last server identity seen in a result's ``_meta``."""
+        return self._server_info
 
     @property
     def is_modern(self) -> bool:
@@ -2173,7 +2799,12 @@ class MCPClient:
         assert self._initialize_result is not None
         return self._initialize_result
 
-    def _modern_params(self, params: Mapping[str, Any] | None) -> dict[str, Any]:
+    def _modern_params(
+        self,
+        params: Mapping[str, Any] | None,
+        *,
+        log_level: str | None = None,
+    ) -> dict[str, Any]:
         """Stamp modern per-request metadata into *params*.
 
         The protocol keys are assigned rather than defaulted so the body
@@ -2186,6 +2817,16 @@ class MCPClient:
         meta[PROTOCOL_VERSION_META_KEY] = version
         meta[CLIENT_INFO_META_KEY] = self._client_info.to_dict()
         meta[CLIENT_CAPABILITIES_META_KEY] = self._capabilities.to_dict()
+        requested_log_level = (
+            log_level if log_level is not None else self._default_log_level
+        )
+        if requested_log_level is not None:
+            if requested_log_level not in LOG_LEVELS:
+                raise ValueError(
+                    f"unsupported log level {requested_log_level!r}; "
+                    f"supported: {', '.join(LOG_LEVELS)}"
+                )
+            meta[LOG_LEVEL_META_KEY] = requested_log_level
         data["_meta"] = meta
         return data
 
@@ -2224,7 +2865,10 @@ class MCPClient:
             raise MCPProtocolError(
                 "response to 'server/discover' is missing an object result"
             )
-        return DiscoverResult.from_dict(result)
+        discover = DiscoverResult.from_dict(result)
+        if discover.server_info is not None:
+            self._server_info = discover.server_info
+        return discover
 
     async def _do_modern_initialize(self) -> None:
         """Discover a modern server and adopt its capabilities."""
@@ -2363,6 +3007,8 @@ class MCPClient:
         params: Mapping[str, Any] | None = None,
         *,
         timeout: float | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+        log_level: str | None = None,
     ) -> dict[str, Any]:
         """Send one request, retrying legacy session expiry once.
 
@@ -2372,7 +3018,7 @@ class MCPClient:
         await self._ensure_initialized()
         total_timeout = timeout if timeout is not None else self._timeout
         request_params = (
-            self._modern_params(params)
+            self._modern_params(params, log_level=log_level)
             if self._modern
             else (dict(params) if params is not None else None)
         )
@@ -2383,13 +3029,15 @@ class MCPClient:
         ).to_dict()
         try:
             payload = await asyncio.wait_for(
-                self._transport.request(message), total_timeout
+                self._transport.request(message, extra_headers=extra_headers),
+                total_timeout,
             )
         except MCPSessionExpired:
             await self._reinitialize()
             try:
                 payload = await asyncio.wait_for(
-                    self._transport.request(message), total_timeout
+                    self._transport.request(message, extra_headers=extra_headers),
+                    total_timeout,
                 )
             except MCPSessionExpired:
                 raise MCPTransportError(
@@ -2410,7 +3058,8 @@ class MCPClient:
             ).to_dict()
             try:
                 payload = await asyncio.wait_for(
-                    self._transport.request(retry), total_timeout
+                    self._transport.request(retry, extra_headers=extra_headers),
+                    total_timeout,
                 )
             except asyncio.TimeoutError:
                 raise MCPTimeoutError(
@@ -2429,7 +3078,111 @@ class MCPClient:
             raise MCPProtocolError(
                 f"response to {method!r} is missing an object result"
             )
+        result_type = result.get("resultType")
+        if result_type is not None and result_type not in (
+            "complete",
+            "input_required",
+        ):
+            raise MCPProtocolError(f"unrecognized resultType {result_type!r}")
+        self._record_server_info(result)
         return result
+
+    async def _request_with_input(
+        self,
+        method: str,
+        params: Mapping[str, Any] | None = None,
+        *,
+        input_handler: Callable[[InputRequiredResult], Any] | None = None,
+        max_input_rounds: int = DEFAULT_MAX_INPUT_ROUNDS,
+        timeout: float | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+        log_level: str | None = None,
+    ) -> dict[str, Any]:
+        """Send a request and retry MRTR ``input_required`` results.
+
+        Args:
+            method: MCP method name.
+            params: Request parameters.
+            input_handler: Callable that receives the parsed interim result
+                and returns an ``inputResponses`` mapping or ``None``.  It may
+                be synchronous or return an awaitable.
+            max_input_rounds: Maximum number of extra round trips.
+            timeout: Per-request timeout.
+            extra_headers: Additional request headers.
+            log_level: Optional per-request ``logLevel`` metadata value.
+
+        Returns:
+            The final ``complete`` result.
+
+        Raises:
+            MCPInputRequiredError: No handler was supplied, the handler
+                declined, or the round-trip limit was reached.
+        """
+        if max_input_rounds <= 0:
+            raise ValueError("max_input_rounds must be positive")
+        current = dict(params or {})
+        rounds = 0
+        while True:
+            result = await self._request(
+                method,
+                current,
+                timeout=timeout,
+                extra_headers=extra_headers,
+                log_level=log_level,
+            )
+            if result.get("resultType") != "input_required":
+                return result
+            required = InputRequiredResult.from_dict(result)
+            if input_handler is None:
+                raise MCPInputRequiredError(required)
+            responses = input_handler(required)
+            if inspect.isawaitable(responses):
+                responses = await responses
+            if responses is None:
+                raise MCPInputRequiredError(required)
+            if not isinstance(responses, Mapping):
+                raise MCPProtocolError(
+                    "input handler must return a mapping of inputResponses"
+                )
+            rounds += 1
+            if rounds >= max_input_rounds:
+                raise MCPInputRequiredError(
+                    required,
+                    message=(
+                        f"MCP request {method!r} still needs input after "
+                        f"{max_input_rounds} round trips"
+                    ),
+                )
+            current = dict(current)
+            current["inputResponses"] = dict(responses)
+            if required.request_state is not None:
+                current["requestState"] = required.request_state
+            else:
+                current.pop("requestState", None)
+
+    def _record_server_info(self, result: Mapping[str, Any]) -> None:
+        """Record ``_meta.serverInfo`` from an ordinary result."""
+        meta = result.get("_meta")
+        if not isinstance(meta, Mapping):
+            return
+        raw = meta.get(SERVER_INFO_META_KEY)
+        if not isinstance(raw, Mapping):
+            return
+        info = Implementation.from_dict(raw)
+        if info.name and info.version:
+            self._server_info = info
+
+    def _invoke_callback(self, callback: Callable[[], Any] | None) -> None:
+        """Invoke a notification callback, scheduling awaitables."""
+        if callback is None:
+            return
+        result = callback()
+        if inspect.isawaitable(result):
+            asyncio.ensure_future(result)
+
+    def _forget_subscription(self, subscription: Subscription) -> None:
+        """Remove a finished subscription from the active set."""
+        self._subscriptions.discard(subscription)
 
     async def _cancel(self, request_id: Any, reason: str) -> None:
         """Send ``notifications/cancelled`` best-effort on legacy transports."""
@@ -2452,11 +3205,14 @@ class MCPClient:
         method = message.get("method")
         if method == "notifications/tools/list_changed":
             self.tools_changed = True
-            callback = self._on_tools_changed
-            if callback is not None:
-                result = callback()
-                if inspect.isawaitable(result):
-                    asyncio.ensure_future(result)
+            self._tool_cache.clear()
+            self._invoke_callback(self._on_tools_changed)
+        elif method == "notifications/resources/list_changed":
+            self.resources_changed = True
+            self._invoke_callback(self._on_resources_changed)
+        elif method == "notifications/prompts/list_changed":
+            self.prompts_changed = True
+            self._invoke_callback(self._on_prompts_changed)
 
     def _require_tools(self) -> None:
         """Raise when the server did not advertise the tools capability."""
@@ -2470,23 +3226,43 @@ class MCPClient:
         cursor: str | None = None,
         *,
         timeout: float | None = None,
+        log_level: str | None = None,
     ) -> ListToolsResult:
         """Request one page of ``tools/list``.
+
+        Tools whose ``x-mcp-header`` annotations violate the specification
+        are excluded and logged, so one malformed definition does not hide the
+        rest of the page.
 
         Args:
             cursor: Cursor from a previous page, or ``None``.
             timeout: Optional per-request timeout override.
+            log_level: Optional per-request ``logLevel`` metadata value.
 
         Returns:
-            The decoded page.
+            The decoded page with invalid tools removed.
         """
         await self._ensure_initialized()
         self._require_tools()
         params: dict[str, Any] = {}
         if cursor is not None:
             params["cursor"] = cursor
-        result = await self._request("tools/list", params, timeout=timeout)
-        return ListToolsResult.from_dict(result)
+        result = await self._request(
+            "tools/list", params, timeout=timeout, log_level=log_level
+        )
+        if result.get("resultType") == "input_required":
+            raise MCPProtocolError("tools/list does not support input_required")
+        page = ListToolsResult.from_dict(result)
+        valid: list[Tool] = []
+        for tool in page.tools:
+            reason = tool.header_error
+            if reason is not None:
+                logger.warning("excluding MCP tool: %s", reason)
+                continue
+            valid.append(tool)
+            self._tool_cache[tool.name] = tool
+        page.tools = valid
+        return page
 
     async def list_tools(
         self,
@@ -2494,6 +3270,7 @@ class MCPClient:
         cursor: str | None = None,
         timeout: float | None = None,
         max_pages: int | None = None,
+        log_level: str | None = None,
     ) -> list[Tool]:
         """List every tool, following ``nextCursor`` until the list ends.
 
@@ -2502,6 +3279,7 @@ class MCPClient:
             timeout: Optional per-request timeout override.
             max_pages: Optional page limit.  Defaults to the client's
                 ``max_pagination_rounds``.
+            log_level: Optional per-request ``logLevel`` metadata value.
 
         Returns:
             All tools in server order.
@@ -2513,11 +3291,15 @@ class MCPClient:
         limit = max_pages if max_pages is not None else self._max_pagination_rounds
         if limit <= 0:
             raise ValueError("max_pages must be positive")
+        if cursor is None:
+            self._tool_cache.clear()
         tools: list[Tool] = []
         seen_cursors: set[str] = set()
         next_cursor = cursor
         for _ in range(limit):
-            page = await self.list_tools_page(next_cursor, timeout=timeout)
+            page = await self.list_tools_page(
+                next_cursor, timeout=timeout, log_level=log_level
+            )
             tools.extend(page.tools)
             if page.next_cursor is None or page.next_cursor == "":
                 return tools
@@ -2535,33 +3317,166 @@ class MCPClient:
         arguments: Mapping[str, Any] | None = None,
         *,
         timeout: float | None = None,
+        tool: Tool | None = None,
+        input_handler: Callable[[InputRequiredResult], Any] | None = None,
+        max_input_rounds: int = DEFAULT_MAX_INPUT_ROUNDS,
+        log_level: str | None = None,
     ) -> CallToolResult:
-        """Call a tool and return its result unchanged.
+        """Call a tool and return its final result.
 
         A tool-level failure is not raised.  Inspect
         :attr:`CallToolResult.is_error` and decide what to do.
+
+        The client mirrors annotated arguments into ``Mcp-Param-*`` headers.
+        Tool schemas are learned from :meth:`list_tools`; pass *tool* to supply
+        a schema directly.  If the server rejects the headers with
+        ``-32020``, the client refreshes ``tools/list`` and retries once.
 
         Args:
             name: Tool name.
             arguments: Tool arguments.
             timeout: Optional total timeout override.
+            tool: Optional tool definition to use for header annotations.
+            input_handler: Optional MRTR handler.  It receives an
+                :class:`InputRequiredResult` and returns an ``inputResponses``
+                mapping or ``None``.
+            max_input_rounds: Maximum number of MRTR retries.
+            log_level: Optional per-request ``logLevel`` metadata value.
 
         Returns:
-            The decoded tool result.
+            The decoded final tool result.
+
+        Raises:
+            MCPInputRequiredError: The server requested input and no handler
+                supplied it, or the round-trip limit was reached.
         """
         if not isinstance(name, str) or not name:
             raise ValueError("tool name must be a non-empty string")
         await self._ensure_initialized()
         self._require_tools()
-        params = {"name": name, "arguments": dict(arguments or {})}
-        result = await self._request("tools/call", params, timeout=timeout)
+        args = dict(arguments or {})
+        tool_def = tool if tool is not None else self._tool_cache.get(name)
+        headers = tool_def.param_headers(args) if tool_def is not None else {}
+        params = {"name": name, "arguments": args}
+        try:
+            result = await self._request_with_input(
+                "tools/call",
+                params,
+                input_handler=input_handler,
+                max_input_rounds=max_input_rounds,
+                timeout=timeout,
+                extra_headers=headers,
+                log_level=log_level,
+            )
+        except MCPJSONRPCError as exc:
+            if exc.code != HEADER_MISMATCH:
+                raise
+            await self.list_tools(timeout=timeout, log_level=log_level)
+            refreshed = self._tool_cache.get(name)
+            if refreshed is None:
+                raise
+            headers = refreshed.param_headers(args)
+            result = await self._request_with_input(
+                "tools/call",
+                params,
+                input_handler=input_handler,
+                max_input_rounds=max_input_rounds,
+                timeout=timeout,
+                extra_headers=headers,
+                log_level=log_level,
+            )
         return CallToolResult.from_dict(result)
 
+    async def subscribe(
+        self,
+        notifications: Mapping[str, Any],
+        *,
+        timeout: float | None = None,
+    ) -> Subscription:
+        """Open a ``subscriptions/listen`` stream.
+
+        Args:
+            notifications: Notification filter.  Supported keys are
+                ``toolsListChanged``, ``promptsListChanged``,
+                ``resourcesListChanged`` and ``resourceSubscriptions``.
+            timeout: Timeout for opening the stream and receiving the
+                acknowledgment.
+
+        Returns:
+            An acknowledged subscription.  Iterate it for notifications or
+            use it as an async context manager.
+
+        Raises:
+            MCPCapabilityError: The server uses a handshake-era protocol.
+            MCPSubscriptionError: The stream is malformed.
+            MCPTimeoutError: Opening or acknowledgment timed out.
+        """
+        if not isinstance(notifications, Mapping):
+            raise ValueError("notifications must be a mapping")
+        for key in (
+            "toolsListChanged",
+            "promptsListChanged",
+            "resourcesListChanged",
+        ):
+            if key in notifications and not isinstance(notifications[key], bool):
+                raise ValueError(f"{key} must be a boolean")
+        if "resourceSubscriptions" in notifications:
+            uris = notifications["resourceSubscriptions"]
+            if not isinstance(uris, list) or not all(
+                isinstance(uri, str) for uri in uris
+            ):
+                raise ValueError("resourceSubscriptions must be a list of strings")
+        await self._ensure_initialized()
+        if not self._modern or not self._transport.is_modern:
+            raise MCPCapabilityError(
+                "subscriptions/listen requires the modern stateless protocol"
+            )
+        total_timeout = timeout if timeout is not None else self._timeout
+        requested = dict(notifications)
+        message = JSONRPCRequest(
+            method="subscriptions/listen",
+            params=self._modern_params({"notifications": requested}),
+            id=next_id(),
+        ).to_dict()
+        try:
+            response = await asyncio.wait_for(
+                self._transport.open_subscription(message),
+                total_timeout,
+            )
+        except asyncio.TimeoutError:
+            raise MCPTimeoutError(
+                f"opening an MCP subscription timed out after {total_timeout}s"
+            ) from None
+        subscription = Subscription(
+            self,
+            response,
+            message["id"],
+            requested=requested,
+            max_bytes=self._max_response_size,
+        )
+        self._subscriptions.add(subscription)
+        try:
+            await asyncio.wait_for(
+                subscription._await_acknowledgment(),
+                total_timeout,
+            )
+        except asyncio.TimeoutError:
+            await subscription.close()
+            raise MCPTimeoutError(
+                f"MCP subscription acknowledgment timed out after {total_timeout}s"
+            ) from None
+        except BaseException:
+            await subscription.close()
+            raise
+        return subscription
+
     async def close(self) -> None:
-        """Close the MCP session and release HTTP resources."""
+        """Close subscriptions, the MCP session and HTTP resources."""
         if self._closed:
             return
         self._closed = True
+        for subscription in list(self._subscriptions):
+            await subscription.close()
         await self._transport.close()
 
     async def __aenter__(self) -> MCPClient:

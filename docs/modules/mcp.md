@@ -124,7 +124,7 @@ result = await client.read_resource("file:///project/README.md")
 print(result.text)
 ```
 
-`list_resources()` and `list_resource_templates()` follow `nextCursor`. `read_resource()` returns `ResourceContents` items with either `text` or `blob`; `result.text` raises when any item is binary. `resources/read` may return `input_required`; pass `input_handler=` as with `tools/call`.
+`list_resources()` and `list_resource_templates()` follow `nextCursor`. `read_resource()` returns `ResourceContents` items with either `text` or `blob`; `result.text` raises when any item is binary. Blobs are validated as base64 when parsed. `resources/read` may return `input_required`; pass `input_handler=` as with `tools/call`.
 
 ### Prompts
 

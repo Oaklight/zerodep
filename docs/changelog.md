@@ -16,7 +16,7 @@
 
 ### 问题修复
 
-- **mcp**（v0.4.1）：stdio 传输现在能在 Windows 上启动服务器。`CreateProcess` 不识别 `PATHEXT`，因此直接传 `npx` 或 `uvx` 会抛出 `FileNotFoundError`；现在会依次尝试 `.cmd`、`.bat`、`.exe` 与 `.ps1`，原样匹配仍然优先。子进程带 `CREATE_NO_WINDOW`，不会再闪出控制台窗口。在 `SelectorEventLoop` 上 `create_subprocess_exec` 不可用，此时抛出带 Proactor 提示的 `MCPTransportError`，而不是裸的 `NotImplementedError`。stdio 一致性测试的假服务器不再对 Windows 管道调用 `select()`，测试集因此能在 Windows 上运行。
+- **mcp**（v0.4.2）：stdio 传输现在能在 Windows 上启动并正确关闭服务器。`CreateProcess` 不识别 `PATHEXT`，因此直接传 `npx` 或 `uvx` 会抛出 `FileNotFoundError`；现在会依次尝试 `.cmd`、`.bat`、`.exe` 与 `.ps1`，原样匹配仍然优先。子进程带 `CREATE_NO_WINDOW`，不会再闪出控制台窗口。关闭时用 `ctypes` 把子进程加入 kill-on-close 的 Job Object，因为 `taskkill /T` 只能沿存活的父进程向下走，父进程退出后孙进程会存活到 `close()` 之后；无法创建 Job 时仍回退到 `taskkill`。在 `SelectorEventLoop` 上 `create_subprocess_exec` 不可用，此时抛出带 Proactor 提示的 `MCPTransportError`，而不是裸的 `NotImplementedError`。stdio 一致性测试的假服务器不再对 Windows 管道调用 `select()`，孙进程探测改用 `sys.executable` 而不是 `sleep`，测试集因此能在 Windows 上运行。已在 Windows 11 22H2（Python 3.12）验证：stdio/SSE 测试集 42 passed、1 skipped，其余一致性测试集 137 passed、25 skipped。
 
 ### 基础设施
 

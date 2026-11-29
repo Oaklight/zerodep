@@ -124,7 +124,7 @@ result = await client.read_resource("file:///project/README.md")
 print(result.text)
 ```
 
-`list_resources()` 与 `list_resource_templates()` 会跟随 `nextCursor`。`read_resource()` 返回 `ResourceContents`，每项包含 `text` 或 `blob`；任一项为二进制时 `result.text` 抛出异常。`resources/read` 可能返回 `input_required`，与 `tools/call` 一样传入 `input_handler=`。
+`list_resources()` 与 `list_resource_templates()` 会跟随 `nextCursor`。`read_resource()` 返回 `ResourceContents`，每项包含 `text` 或 `blob`；任一项为二进制时 `result.text` 抛出异常。解析时 `blob` 会按 base64 校验。`resources/read` 可能返回 `input_required`，与 `tools/call` 一样传入 `input_handler=`。
 
 ### 提示
 

@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.0"
+# version = "0.4.0"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -11,22 +11,26 @@
 Part of zerodep: https://github.com/Oaklight/zerodep
 Copyright (c) 2026 Peng Ding. MIT License.
 
-A pure-stdlib MCP client for the Streamable HTTP transport, built on the
-sibling ``jsonrpc``, ``httpclient`` and ``sse`` modules.  It covers the client
-side: protocol types, the Streamable HTTP transport with the legacy HTTP+SSE
-fallback, lifecycle negotiation, tools, resources, prompts and completion.
+A pure-stdlib MCP client for the Streamable HTTP and stdio transports, built
+on the sibling ``jsonrpc``, ``httpclient`` and ``sse`` modules.  It covers the
+client side: protocol types, the Streamable HTTP transport with a first-class
+legacy HTTP+SSE option, the stdio transport, lifecycle negotiation, tools,
+resources, prompts and completion.
 
 Release 0.2 adds multi round-trip requests (MRTR), ``x-mcp-header`` tool
 parameter headers, ``subscriptions/listen`` streams, per-result server info,
 per-request log levels and explicit cache hints.  Release 0.3 adds resources,
-resource templates, prompts and completion.
+resource templates, prompts and completion.  Release 0.4 adds the stdio
+transport (newline-delimited JSON over a child process) and a first-class
+legacy HTTP+SSE client with bounded ``Last-Event-ID`` reconnection.
 
 The client speaks the modern stateless protocol (``2026-07-28``) by default:
 each request carries protocol version, client info and capabilities in
 ``_meta``, and ``server/discover`` replaces the ``initialize`` handshake.
 Servers that predate the modern protocol are handled through the
 ``initialize`` handshake and, when required, the deprecated HTTP+SSE
-transport.
+transport.  The stdio transport follows the same negotiation: it probes
+``server/discover`` first and falls back to ``initialize``.
 
 Protocol reference:
     https://modelcontextprotocol.io/specification/2026-07-28
@@ -40,7 +44,7 @@ Sections:
     3. Types              - tolerant dataclass models for MCP messages
     4. Errors             - transport, HTTP, protocol and JSON-RPC errors
     5. SSE Reader         - bounded event reader over an HTTP stream
-    6. Streamable HTTP    - POST/SSE transport and legacy fallback
+    6. Transports         - stdio, Streamable HTTP and legacy HTTP+SSE
     7. MCP Client         - lifecycle, tools, resources, prompts and completion
 """
 
@@ -53,6 +57,7 @@ import json
 import logging
 import os
 import re
+import signal
 import sys
 import time
 from collections.abc import AsyncIterator, Mapping
@@ -60,7 +65,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 logger = logging.getLogger("mcp")
 
@@ -162,6 +167,7 @@ __all__ = [
     "MCPJSONRPCError",
     "MCPResponseTooLargeError",
     # transport/client
+    "StdioTransport",
     "StreamableHTTPTransport",
     "Subscription",
     "MCPClient",
@@ -257,6 +263,33 @@ _SENSITIVE_HEADER_MARKERS = (
 )
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
+
+#: Environment variables a spawned stdio server inherits by default.  Values
+#: that look like shell functions are skipped, as in the official SDK.
+_STDIO_INHERITED_ENV_VARS = (
+    (
+        "APPDATA",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "LOCALAPPDATA",
+        "PATH",
+        "PATHEXT",
+        "PROCESSOR_ARCHITECTURE",
+        "SYSTEMDRIVE",
+        "SYSTEMROOT",
+        "TEMP",
+        "USERNAME",
+        "USERPROFILE",
+    )
+    if sys.platform == "win32"
+    else ("HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER")
+)
+
+#: Seconds a stdio server gets to exit after its stdin is closed.
+DEFAULT_STDIO_TERMINATION_TIMEOUT = 2.0
+
+#: Seconds between ``terminate()`` and ``kill()`` for a stdio server.
+DEFAULT_STDIO_KILL_TIMEOUT = 2.0
 
 
 # ===================================================================
@@ -2681,7 +2714,7 @@ class Subscription:
 
 
 # ===================================================================
-# 6. STREAMABLE HTTP TRANSPORT
+# 6. TRANSPORTS
 # ===================================================================
 
 
@@ -2694,7 +2727,10 @@ class _LegacySession:
 
     The client opens one long-lived ``GET`` stream.  The first event names
     the POST endpoint; JSON-RPC responses arrive on the stream, while client
-    messages are sent with ``POST`` to that endpoint.
+    messages are sent with ``POST`` to that endpoint.  If the stream breaks,
+    the client reconnects with ``Last-Event-ID`` up to
+    ``reconnect_attempts`` times, honoring a ``retry:`` interval when the
+    server sent one.
     """
 
     def __init__(
@@ -2705,6 +2741,9 @@ class _LegacySession:
         io_timeout: float,
         max_response_size: int,
         message_handler: Callable[[dict[str, Any]], None] | None,
+        *,
+        reconnect_attempts: int = 3,
+        reconnect_delay: float = 1.0,
     ) -> None:
         self._client = client
         self._url = url
@@ -2712,6 +2751,8 @@ class _LegacySession:
         self._io_timeout = io_timeout
         self._max_response_size = max_response_size
         self._message_handler = message_handler
+        self._reconnect_attempts = max(reconnect_attempts, 0)
+        self._reconnect_delay = max(reconnect_delay, 0.0)
         self._endpoint: str | None = None
         self._response: StreamingResponse | None = None
         self._stream: _SSEStream | None = None
@@ -2720,9 +2761,32 @@ class _LegacySession:
         self._closed = False
 
     async def start(self) -> None:
-        """Open the SSE stream and read the ``endpoint`` event."""
+        """Open the SSE stream, read the ``endpoint`` event and start reading.
+
+        Raises:
+            MCPTransportError: The server refuses or breaks the stream.
+            MCPProtocolError: The first event is not a usable ``endpoint``.
+            MCPHTTPError: The server answers with an error status.
+        """
+        await self._open_stream(require_endpoint=True)
+        self._task = asyncio.create_task(self._reader_loop())
+
+    async def _open_stream(
+        self,
+        *,
+        require_endpoint: bool,
+        last_event_id: str | None = None,
+    ) -> None:
+        """Open one SSE ``GET`` stream.
+
+        On a fresh connection the first event must be ``endpoint``.  On a
+        reconnect the ``Last-Event-ID`` header is sent and the server may
+        replay ``endpoint`` or resume with ordinary events.
+        """
         headers = dict(self._headers)
         headers["Accept"] = _SSE_CONTENT_TYPE
+        if last_event_id:
+            headers["Last-Event-ID"] = last_event_id
         response = await _open_stream(
             self._client,
             "GET",
@@ -2748,59 +2812,111 @@ class _LegacySession:
                 raise MCPProtocolError(
                     "legacy SSE endpoint did not return text/event-stream"
                 )
-            self._response = response
-            self._stream = _SSEStream(response, self._max_response_size)
-            try:
-                first = await self._stream.__anext__()
-            except StopAsyncIteration:
-                raise MCPProtocolError(
-                    "legacy SSE stream closed before the endpoint event"
-                ) from None
-            except (asyncio.TimeoutError, HttpTimeoutError):
-                raise MCPTimeoutError("legacy SSE stream timed out") from None
-            except (HttpConnectionError, OSError, HttpClientError) as exc:
-                raise MCPTransportError(
-                    f"legacy SSE stream failed: {type(exc).__name__}"
-                ) from None
-            if first.event != "endpoint" or not first.data:
-                raise MCPProtocolError(
-                    "legacy SSE stream did not start with an endpoint event"
-                )
-            endpoint = urljoin(self._url, first.data)
-            if not _same_origin(self._url, endpoint):
-                raise MCPProtocolError(
-                    "legacy SSE endpoint points to a different origin; "
-                    "refusing to send credentials there"
-                )
-            self._endpoint = _strip_userinfo(endpoint)
+            stream = _SSEStream(response, self._max_response_size)
+            if require_endpoint:
+                try:
+                    first = await stream.__anext__()
+                except StopAsyncIteration:
+                    raise MCPProtocolError(
+                        "legacy SSE stream closed before the endpoint event"
+                    ) from None
+                except (asyncio.TimeoutError, HttpTimeoutError):
+                    raise MCPTimeoutError("legacy SSE stream timed out") from None
+                except (HttpConnectionError, OSError, HttpClientError) as exc:
+                    raise MCPTransportError(
+                        f"legacy SSE stream failed: {type(exc).__name__}"
+                    ) from None
+                if first.event != "endpoint" or not first.data:
+                    raise MCPProtocolError(
+                        "legacy SSE stream did not start with an endpoint event"
+                    )
+                self._set_endpoint(first.data)
         except Exception:
             await response.aclose()
             raise
-        self._task = asyncio.create_task(self._reader_loop())
+        self._response = response
+        self._stream = stream
+
+    def _set_endpoint(self, target: str) -> None:
+        """Resolve and validate the POST endpoint announced by the server."""
+        endpoint = urljoin(self._url, target)
+        if not _same_origin(self._url, endpoint):
+            raise MCPProtocolError(
+                "legacy SSE endpoint points to a different origin; "
+                "refusing to send credentials there"
+            )
+        self._endpoint = _strip_userinfo(endpoint)
+
+    async def _close_stream(self) -> None:
+        """Release the current HTTP response, if any."""
+        response = self._response
+        self._response = None
+        self._stream = None
+        if response is not None:
+            try:
+                await response.aclose()
+            except Exception:
+                logger.debug("closing a legacy SSE response failed", exc_info=True)
 
     async def _reader_loop(self) -> None:
-        """Dispatch messages that arrive on the legacy SSE stream."""
-        stream = self._stream
-        if stream is None:
-            return
-        try:
-            async for event in stream:
-                if not event.data.strip():
-                    continue
-                message = _decode_json_object(event.data)
-                self._dispatch(message)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logger.debug("legacy SSE reader stopped", exc_info=True)
-        finally:
-            self._closed = True
-            for future in list(self._pending.values()):
-                if not future.done():
-                    future.set_exception(
-                        MCPTransportError("legacy SSE stream closed before a response")
+        """Dispatch messages from the SSE stream, reconnecting when allowed."""
+        attempts = 0
+        while not self._closed:
+            stream = self._stream
+            if stream is None:
+                break
+            interrupted = False
+            try:
+                async for event in stream:
+                    if self._closed:
+                        break
+                    if event.event == "endpoint":
+                        if event.data:
+                            self._set_endpoint(event.data)
+                        continue
+                    if event.event not in ("", "message"):
+                        continue
+                    if not event.data.strip():
+                        continue
+                    message = _decode_json_object(event.data)
+                    self._dispatch(message)
+                interrupted = not self._closed
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                interrupted = not self._closed
+                if interrupted:
+                    logger.debug("legacy SSE reader stopped", exc_info=True)
+            if not interrupted or self._closed:
+                break
+            delay = self._reconnect_delay
+            retry_ms = stream.retry_ms
+            if retry_ms is not None:
+                delay = max(retry_ms, 0) / 1000.0
+            while attempts < self._reconnect_attempts:
+                attempts += 1
+                await asyncio.sleep(delay)
+                try:
+                    await self._close_stream()
+                    await self._open_stream(
+                        require_endpoint=False,
+                        last_event_id=stream.last_event_id or None,
                     )
-            self._pending.clear()
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    logger.debug("legacy SSE reconnect failed", exc_info=True)
+                    continue
+                break
+            else:
+                break
+        self._closed = True
+        for future in list(self._pending.values()):
+            if not future.done():
+                future.set_exception(
+                    MCPTransportError("legacy SSE stream closed before a response")
+                )
+        self._pending.clear()
 
     def _dispatch(self, message: dict[str, Any]) -> None:
         """Deliver a response to its waiter, or pass other messages on."""
@@ -2885,6 +3001,478 @@ class _LegacySession:
             self._response = None
 
 
+class StdioTransport:
+    """MCP stdio transport: newline-delimited JSON-RPC over a subprocess.
+
+    The client starts the server as a child process and writes one JSON-RPC
+    object per line to its stdin.  The server answers the same way on its
+    stdout.  This is the framing the MCP standard defines for stdio: UTF-8
+    text, no ``Content-Length`` header, no embedded raw newlines.  The
+    server's stderr carries logs only and is never parsed as protocol.
+
+    Shutdown follows the standard sequence: close stdin, give the server
+    ``termination_timeout`` seconds to exit, then ``terminate()``, then
+    ``kill()``.  Every wait is bounded, so a server that ignores EOF cannot
+    hang the client.
+
+    Args:
+        command: Executable to run, for example ``"npx"`` or ``"python"``.
+        args: Command-line arguments for the executable.
+        env: Extra environment variables, merged over the inherited set
+            (POSIX: ``HOME``, ``LOGNAME``, ``PATH``, ``SHELL``, ``TERM``,
+            ``USER``; the same list the official SDK inherits).
+        cwd: Working directory for the child process.
+        encoding: Text encoding used for both directions.
+        encoding_error_handler: Codec error handler; ``"strict"`` rejects
+            malformed bytes, ``"replace"`` and ``"ignore"`` do not.
+        timeout: Default per-request timeout, in seconds.
+        max_message_size: Longest accepted stdout line and the
+            ``StreamReader`` buffer limit.  A longer line is a protocol
+            error, not an unbounded allocation.
+        stderr: File descriptor for the child's stderr.  ``None`` inherits
+            the parent's stderr, which is the useful default for a CLI.
+        termination_timeout: Grace period after stdin closes before
+            ``terminate()``.
+        kill_timeout: Grace period after ``terminate()`` before ``kill()``.
+        message_handler: Optional callback for notifications and server
+            requests received outside a response.
+
+    Example::
+
+        transport = StdioTransport("python", ["server.py"])
+        client = MCPClient(None, _transport=transport)
+        async with client:
+            tools = await client.list_tools()
+
+    Most callers should use :meth:`MCPClient.from_stdio` instead.
+    """
+
+    def __init__(
+        self,
+        command: str,
+        args: Any = None,
+        *,
+        env: Mapping[str, str] | None = None,
+        cwd: str | None = None,
+        encoding: str = "utf-8",
+        encoding_error_handler: str = "strict",
+        timeout: float = DEFAULT_IO_TIMEOUT,
+        max_message_size: int = DEFAULT_MAX_RESPONSE_SIZE,
+        stderr: int | None = None,
+        termination_timeout: float = DEFAULT_STDIO_TERMINATION_TIMEOUT,
+        kill_timeout: float = DEFAULT_STDIO_KILL_TIMEOUT,
+        message_handler: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        if not isinstance(command, str) or not command:
+            raise ValueError("stdio command must be a non-empty string")
+        arg_list = list(args) if args is not None else []
+        if not all(isinstance(arg, str) for arg in arg_list):
+            raise ValueError("stdio arguments must be strings")
+        if env is not None and not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in env.items()
+        ):
+            raise ValueError("stdio env must map strings to strings")
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        if max_message_size <= 0:
+            raise ValueError("max_message_size must be positive")
+        if termination_timeout < 0 or kill_timeout < 0:
+            raise ValueError("process timeouts must not be negative")
+        self._command = command
+        self._args = arg_list
+        self._env = dict(env or {})
+        self._cwd = cwd
+        self._encoding = encoding
+        self._encoding_error_handler = encoding_error_handler
+        self._timeout = timeout
+        self._max_message_size = max_message_size
+        self._stderr = stderr
+        self._termination_timeout = termination_timeout
+        self._kill_timeout = kill_timeout
+        self._message_handler = message_handler
+        self._process: asyncio.subprocess.Process | None = None
+        self._reader_task: asyncio.Task[None] | None = None
+        self._pending: dict[Any, asyncio.Future[dict[str, Any]]] = {}
+        self._write_lock = asyncio.Lock()
+        self._start_lock = asyncio.Lock()
+        self._protocol_version: str | None = None
+        self._closed = False
+        self._closing = False
+
+    @property
+    def url(self) -> str:
+        """Display name for the child process, with no environment values."""
+        return f"stdio:{self._command}"
+
+    @property
+    def redacted_url(self) -> str:
+        """Fully redacted transport description."""
+        return self.url
+
+    @property
+    def session_id(self) -> str | None:
+        """Session id; stdio has none."""
+        return None
+
+    @property
+    def is_legacy(self) -> bool:
+        """Whether the transport is not the modern stateless HTTP one."""
+        return True
+
+    @property
+    def is_modern(self) -> bool:
+        """Whether ``server/discover`` negotiated a modern revision."""
+        return self._protocol_version in MODERN_PROTOCOL_VERSIONS
+
+    @property
+    def protocol_version(self) -> str | None:
+        """Negotiated protocol version, if any."""
+        return self._protocol_version
+
+    @property
+    def process_id(self) -> int | None:
+        """PID of the running child, or ``None`` before start or after exit."""
+        process = self._process
+        if process is None or process.returncode is not None:
+            return None
+        return process.pid
+
+    @property
+    def is_running(self) -> bool:
+        """Whether the child process is alive."""
+        return self.process_id is not None
+
+    def set_protocol_version(self, version: str) -> None:
+        """Record the version negotiated during initialization."""
+        self._protocol_version = version
+
+    def reset_session(self) -> None:
+        """Forget the negotiated version so a fresh handshake starts over."""
+        self._protocol_version = None
+
+    def set_message_handler(
+        self, handler: Callable[[dict[str, Any]], None] | None
+    ) -> None:
+        """Install the callback that receives notifications and requests."""
+        self._message_handler = handler
+
+    def _secrets(self) -> list[str]:
+        """Collect values to scrub from diagnostics.
+
+        Stdio has no HTTP credentials.  Environment values whose names look
+        sensitive are still scrubbed from error text.
+        """
+        secrets = []
+        for name, value in self._env.items():
+            if value and any(
+                marker in name.lower() for marker in _SENSITIVE_HEADER_MARKERS
+            ):
+                secrets.append(value)
+        return secrets
+
+    def _environment(self) -> dict[str, str]:
+        """Build the child environment: inherited set plus caller overrides."""
+        inherited: dict[str, str] = {}
+        for key in _STDIO_INHERITED_ENV_VARS:
+            value = os.environ.get(key)
+            if value is None or value.startswith("()"):
+                continue
+            inherited[key] = value
+        inherited.update(self._env)
+        return inherited
+
+    async def start(self) -> None:
+        """Spawn the server process and start reading its stdout.
+
+        Raises:
+            MCPTransportError: The process could not be started.
+        """
+        if self._process is not None:
+            return
+        async with self._start_lock:
+            if self._process is not None:
+                return
+            if self._closed:
+                raise MCPTransportError("stdio transport is closed")
+            try:
+                spawn_kwargs: dict[str, Any] = {}
+                if sys.platform != "win32":
+                    spawn_kwargs["start_new_session"] = True
+                self._process = await asyncio.create_subprocess_exec(
+                    self._command,
+                    *self._args,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=self._stderr,
+                    cwd=self._cwd,
+                    env=self._environment(),
+                    limit=self._max_message_size + 1,
+                    **spawn_kwargs,
+                )
+            except FileNotFoundError:
+                raise MCPTransportError(
+                    f"stdio server executable not found: {self._command!r}"
+                ) from None
+            except (OSError, ValueError) as exc:
+                raise MCPTransportError(
+                    f"could not start the stdio server: {type(exc).__name__}: {exc}"
+                ) from None
+            self._reader_task = asyncio.create_task(self._read_loop())
+
+    async def _read_loop(self) -> None:
+        """Read newline-delimited messages until EOF or a framing error."""
+        process = self._process
+        if process is None or process.stdout is None:
+            return
+        stdout = process.stdout
+        try:
+            while True:
+                try:
+                    raw = await stdout.readline()
+                except ValueError:
+                    self._closed = True
+                    self._fail_pending(
+                        MCPProtocolError(
+                            "stdio server sent a line longer than "
+                            f"{self._max_message_size} bytes"
+                        )
+                    )
+                    return
+                if not raw:
+                    self._closed = True
+                    self._fail_pending(
+                        MCPTransportError("stdio server closed its stdout")
+                    )
+                    return
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    text = line.decode(self._encoding, self._encoding_error_handler)
+                except UnicodeDecodeError:
+                    self._fail_pending(
+                        MCPProtocolError(f"stdio message is not valid {self._encoding}")
+                    )
+                    continue
+                try:
+                    message = json.loads(text)
+                except ValueError:
+                    self._fail_pending(
+                        MCPProtocolError("stdio server sent invalid JSON")
+                    )
+                    continue
+                if not isinstance(message, dict):
+                    self._fail_pending(
+                        MCPProtocolError(
+                            "stdio message must be a JSON object, not "
+                            f"{type(message).__name__}"
+                        )
+                    )
+                    continue
+                self._dispatch(message)
+        except asyncio.CancelledError:
+            raise
+        except (ConnectionError, OSError):
+            self._fail_pending(MCPTransportError("stdio server connection failed"))
+        finally:
+            self._fail_pending(MCPTransportError("stdio server stdout is closed"))
+
+    def _dispatch(self, message: dict[str, Any]) -> None:
+        """Deliver a response to its waiter, or pass other messages on."""
+        if _is_response(message):
+            request_id = message.get("id")
+            future = self._pending.pop(request_id, None)
+            if future is not None and not future.done():
+                future.set_result(message)
+            else:
+                logger.debug("ignoring a stdio response for an unknown request id")
+            return
+        handler = self._message_handler
+        if handler is None:
+            return
+        try:
+            handler(message)
+        except Exception:
+            logger.debug("MCP message handler raised", exc_info=True)
+
+    def _fail_pending(self, error: Exception) -> None:
+        """Fail every in-flight request with *error*."""
+        pending, self._pending = self._pending, {}
+        for future in pending.values():
+            if not future.done():
+                future.set_exception(error)
+
+    async def _write(self, message: Mapping[str, Any]) -> None:
+        """Write one JSON-RPC message as a single line."""
+        process = self._process
+        if process is None or process.stdin is None:
+            raise MCPTransportError("stdio transport is not started")
+        if self._closed:
+            raise MCPTransportError("stdio transport is closed")
+        try:
+            text = json.dumps(
+                message,
+                separators=(",", ":"),
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"stdio message is not JSON serializable: {exc}") from None
+        payload = (text + "\n").encode(self._encoding, self._encoding_error_handler)
+        async with self._write_lock:
+            try:
+                process.stdin.write(payload)
+                await process.stdin.drain()
+            except (BrokenPipeError, ConnectionError, OSError):
+                raise MCPTransportError("stdio server closed its stdin") from None
+
+    async def request(
+        self,
+        message: dict[str, Any],
+        *,
+        timeout: float | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> dict[str, Any]:
+        """Send a JSON-RPC request and wait for its response.
+
+        Args:
+            message: Request object with an ``id``.
+            timeout: Per-request timeout; defaults to the transport timeout.
+            extra_headers: Ignored; stdio has no headers.  Accepted so the
+                transport is interchangeable with the HTTP one.
+
+        Returns:
+            The raw response object.
+
+        Raises:
+            ValueError: The message has no ``id``.
+            MCPTimeoutError: No response arrived in time.
+            MCPTransportError: The process is gone or its stdin is closed.
+        """
+        await self.start()
+        request_id = message.get("id")
+        if request_id is None:
+            raise ValueError("stdio request needs an 'id'; use notify() instead")
+        future: asyncio.Future[dict[str, Any]] = (
+            asyncio.get_running_loop().create_future()
+        )
+        self._pending[request_id] = future
+        wait = timeout if timeout is not None else self._timeout
+        try:
+            await self._write(message)
+            return await asyncio.wait_for(future, wait)
+        except asyncio.TimeoutError:
+            raise MCPTimeoutError(
+                f"MCP request {request_id!r} timed out after {wait}s"
+            ) from None
+        finally:
+            self._pending.pop(request_id, None)
+
+    async def notify(
+        self, message: dict[str, Any], *, timeout: float | None = None
+    ) -> None:
+        """Send a notification or a client response; no reply is expected."""
+        await self.start()
+        await self._write(message)
+
+    async def initialize(
+        self, params: Mapping[str, Any]
+    ) -> tuple[InitializeResult, Mapping[str, str]]:
+        """Send ``initialize`` and decode the result.
+
+        Args:
+            params: ``initialize`` params object.
+
+        Returns:
+            The decoded result and an empty header map.
+        """
+        message = JSONRPCRequest(
+            method="initialize", params=dict(params), id=next_id()
+        ).to_dict()
+        payload = await self.request(message)
+        result = _result_payload(payload, secrets=self._secrets())
+        return InitializeResult.from_dict(result), {}
+
+    async def open_subscription(self, message: dict[str, Any]) -> Any:
+        """Reject ``subscriptions/listen``: it needs the HTTP transport.
+
+        Raises:
+            MCPProtocolError: Always.
+        """
+        raise MCPProtocolError(
+            "subscriptions/listen requires the Streamable HTTP transport"
+        )
+
+    async def close(self) -> None:
+        """Close stdin, stop the server if needed, and fail pending requests."""
+        if self._closing:
+            return
+        self._closing = True
+        self._closed = True
+        process = self._process
+        if process is None:
+            return
+        if process.stdin is not None:
+            try:
+                process.stdin.close()
+                await process.stdin.wait_closed()
+            except (AttributeError, OSError, ValueError):
+                pass
+        await self._wait_for_exit(process, self._termination_timeout)
+        if process.returncode is None:
+            self._signal_process(process, force=False)
+            await self._wait_for_exit(process, self._kill_timeout)
+        if process.returncode is None:
+            self._signal_process(process, force=True)
+            await self._wait_for_exit(process, self._kill_timeout)
+        reader = self._reader_task
+        self._reader_task = None
+        if reader is not None:
+            reader.cancel()
+            try:
+                await reader
+            except (asyncio.CancelledError, Exception):
+                pass
+        self._fail_pending(MCPTransportError("stdio transport is closed"))
+
+    @staticmethod
+    def _signal_process(process: asyncio.subprocess.Process, *, force: bool) -> None:
+        """Signal the child, or its whole process group on POSIX.
+
+        The child starts in its own session, so a launcher such as ``npx``
+        does not leave a grandchild holding the pipes after the wrapper is
+        signalled.
+        """
+        if sys.platform != "win32":
+            sig = signal.SIGKILL if force else signal.SIGTERM
+            try:
+                os.killpg(os.getpgid(process.pid), sig)
+                return
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+        action = process.kill if force else process.terminate
+        try:
+            action()
+        except (ProcessLookupError, OSError):
+            pass
+
+    @staticmethod
+    async def _wait_for_exit(
+        process: asyncio.subprocess.Process, timeout: float
+    ) -> None:
+        """Wait up to *timeout* seconds for the process to exit."""
+        try:
+            await asyncio.wait_for(process.wait(), timeout)
+        except asyncio.TimeoutError:
+            pass
+
+    def __repr__(self) -> str:
+        """Return the command line with no environment values."""
+        args = " ".join([self._command, *self._args])
+        return f"<StdioTransport command={args!r} running={self.is_running}>"
+
+
 class StreamableHTTPTransport:
     """MCP Streamable HTTP transport with a legacy HTTP+SSE fallback.
 
@@ -2907,6 +3495,13 @@ class StreamableHTTPTransport:
         message_handler: Optional callback for notifications and server
             requests received while waiting for a response.
         allow_legacy: Whether ``initialize`` may fall back to HTTP+SSE.
+        force_legacy: Whether to use HTTP+SSE from the first request, with
+            no Streamable HTTP attempt.  ``allow_legacy`` has no effect when
+            this is set.
+        sse_reconnect_attempts: How many times a broken HTTP+SSE stream is
+            reopened with ``Last-Event-ID``.  ``0`` disables reconnection.
+        sse_reconnect_delay: Default seconds between reconnection attempts
+            when the server sent no ``retry:`` interval.
     """
 
     def __init__(
@@ -2924,6 +3519,9 @@ class StreamableHTTPTransport:
         auth: Any = None,
         message_handler: Callable[[dict[str, Any]], None] | None = None,
         allow_legacy: bool = True,
+        force_legacy: bool = False,
+        sse_reconnect_attempts: int = 3,
+        sse_reconnect_delay: float = 1.0,
     ) -> None:
         parsed = urlparse(url)
         if not parsed.scheme or not parsed.netloc:
@@ -2935,6 +3533,9 @@ class StreamableHTTPTransport:
         self._max_response_size = max_response_size
         self._message_handler = message_handler
         self._allow_legacy = allow_legacy
+        self._force_legacy = force_legacy
+        self._sse_reconnect_attempts = max(sse_reconnect_attempts, 0)
+        self._sse_reconnect_delay = max(sse_reconnect_delay, 0.0)
         self._session_id: str | None = None
         self._protocol_version: str | None = None
         self._legacy: _LegacySession | None = None
@@ -3091,6 +3692,14 @@ class StreamableHTTPTransport:
         message = JSONRPCRequest(
             method="initialize", params=dict(params), id=next_id()
         ).to_dict()
+        if self._force_legacy and not self.is_legacy:
+            await self._start_legacy()
+        if self.is_legacy:
+            payload = await self._send_legacy(message, expect_response=True)
+            if payload is None:
+                raise MCPTransportError("legacy initialize returned no response")
+            result = _result_payload(payload, secrets=self._secrets())
+            return InitializeResult.from_dict(result), {}
         try:
             payload, headers = await self._post(
                 message,
@@ -3117,6 +3726,8 @@ class StreamableHTTPTransport:
             self._timeout,
             self._max_response_size,
             self._message_handler,
+            reconnect_attempts=self._sse_reconnect_attempts,
+            reconnect_delay=self._sse_reconnect_delay,
         )
         await legacy.start()
         self._legacy = legacy
@@ -3139,6 +3750,8 @@ class StreamableHTTPTransport:
         extra_headers: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         """Send a JSON-RPC request and return its response payload."""
+        if self._closed:
+            raise MCPTransportError("MCP transport is closed")
         if self.is_legacy:
             payload = await self._send_legacy(message, expect_response=True)
             if payload is None:
@@ -3591,7 +4204,7 @@ def _result_payload(
 
 
 class MCPClient:
-    """Asynchronous MCP client for the Streamable HTTP transport.
+    """Asynchronous MCP client for HTTP and stdio transports.
 
     The client speaks the modern stateless protocol (``2026-07-28`` and
     later) by default: each request carries protocol version, client info and
@@ -3605,7 +4218,8 @@ class MCPClient:
     and optionally calls a callback.
 
     Args:
-        url: Absolute MCP endpoint URL.
+        url: Absolute MCP endpoint URL.  ``None`` is only valid together
+            with a pre-built transport, as used by :meth:`from_stdio`.
         headers: Caller-supplied headers, for example ``Authorization``.
         timeout: Total timeout for each MCP operation, in seconds.
         io_timeout: Timeout for each underlying HTTP read/write.  Defaults
@@ -3624,6 +4238,14 @@ class MCPClient:
             the stateless protocol; a handshake version selects ``initialize``.
         allow_legacy: Whether to fall back to the initialize handshake and
             the legacy HTTP+SSE transport.
+        transport: ``"auto"`` (default) probes Streamable HTTP and may fall
+            back to the initialize handshake or HTTP+SSE.  ``"sse"`` uses the
+            legacy HTTP+SSE transport from the first request and defaults
+            the offered version to ``2024-11-05``.
+        sse_reconnect_attempts: How many times a broken HTTP+SSE stream is
+            reopened with ``Last-Event-ID``.  ``0`` disables reconnection.
+        sse_reconnect_delay: Default seconds between reconnection attempts
+            when the server sent no ``retry:`` interval.
         default_log_level: Optional deprecated request ``logLevel`` value sent
             in every modern request's ``_meta``.
         on_tools_changed: Optional callback invoked on ``tools/list_changed``.
@@ -3642,7 +4264,7 @@ class MCPClient:
 
     def __init__(
         self,
-        url: str,
+        url: str | None = None,
         *,
         headers: Mapping[str, str] | None = None,
         timeout: float = DEFAULT_TIMEOUT,
@@ -3659,11 +4281,24 @@ class MCPClient:
         capabilities: ClientCapabilities | None = None,
         protocol_version: str = LATEST_PROTOCOL_VERSION,
         allow_legacy: bool = True,
+        transport: str = "auto",
+        sse_reconnect_attempts: int = 3,
+        sse_reconnect_delay: float = 1.0,
         default_log_level: str | None = None,
         on_tools_changed: Callable[[], Any] | None = None,
         on_resources_changed: Callable[[], Any] | None = None,
         on_prompts_changed: Callable[[], Any] | None = None,
+        _transport: Any = None,
     ) -> None:
+        if transport not in ("auto", "sse"):
+            raise ValueError("transport must be 'auto' or 'sse'")
+        if transport == "sse" and protocol_version == LATEST_PROTOCOL_VERSION:
+            protocol_version = LEGACY_PROTOCOL_VERSION
+        if transport == "sse" and protocol_version in MODERN_PROTOCOL_VERSIONS:
+            raise ValueError(
+                "the legacy HTTP+SSE transport does not support the modern "
+                f"protocol version {protocol_version!r}"
+            )
         if timeout <= 0:
             raise ValueError("timeout must be positive")
         if max_pagination_rounds <= 0:
@@ -3703,20 +4338,107 @@ class MCPClient:
         self.tools_changed = False
         self.resources_changed = False
         self.prompts_changed = False
-        self._transport = StreamableHTTPTransport(
-            url,
-            headers=headers,
-            timeout=self._io_timeout,
-            max_response_size=max_response_size,
-            follow_redirects=follow_redirects,
-            max_redirects=max_redirects,
-            verify=verify,
-            resolve_to=resolve_to,
-            proxy=proxy,
-            auth=auth,
-            message_handler=self._handle_incoming,
-            allow_legacy=allow_legacy,
+        if _transport is not None:
+            self._transport = _transport
+        else:
+            if not isinstance(url, str) or not url:
+                raise ValueError("MCPClient needs an endpoint URL")
+            self._transport = StreamableHTTPTransport(
+                url,
+                headers=headers,
+                timeout=self._io_timeout,
+                max_response_size=max_response_size,
+                follow_redirects=follow_redirects,
+                max_redirects=max_redirects,
+                verify=verify,
+                resolve_to=resolve_to,
+                proxy=proxy,
+                auth=auth,
+                message_handler=self._handle_incoming,
+                allow_legacy=allow_legacy,
+                force_legacy=transport == "sse",
+                sse_reconnect_attempts=sse_reconnect_attempts,
+                sse_reconnect_delay=sse_reconnect_delay,
+            )
+
+    @classmethod
+    def from_stdio(
+        cls,
+        command: str,
+        args: Any = None,
+        *,
+        env: Mapping[str, str] | None = None,
+        cwd: str | None = None,
+        encoding: str = "utf-8",
+        stderr: int | None = None,
+        **client_kwargs: Any,
+    ) -> MCPClient:
+        """Create a client that talks to a server over stdio.
+
+        The server is spawned with :class:`StdioTransport`: one JSON-RPC
+        object per line on stdin and stdout, logs on stderr.  A modern
+        protocol version is offered first, so a server that answers
+        ``server/discover`` uses the stateless path and a server that answers
+        ``initialize`` uses the handshake.
+
+        Args:
+            command: Executable to run.
+            args: Command-line arguments.
+            env: Extra environment variables, merged over the inherited set.
+            cwd: Working directory for the child process.
+            encoding: Text encoding for both directions.
+            stderr: File descriptor for the child's stderr; ``None`` inherits.
+            **client_kwargs: Any other :class:`MCPClient` argument, such as
+                ``timeout`` or ``on_tools_changed``.
+
+        Returns:
+            An uninitialized client.  Use it as an async context manager or
+            call :meth:`initialize` first.
+
+        Example::
+
+            async with MCPClient.from_stdio("python", ["server.py"]) as client:
+                tools = await client.list_tools()
+        """
+        io_timeout = client_kwargs.get("io_timeout")
+        timeout = (
+            io_timeout
+            if io_timeout is not None
+            else client_kwargs.get("timeout", DEFAULT_TIMEOUT)
         )
+        transport = StdioTransport(
+            command,
+            args,
+            env=env,
+            cwd=cwd,
+            encoding=encoding,
+            stderr=stderr,
+            timeout=timeout,
+            max_message_size=client_kwargs.get(
+                "max_response_size", DEFAULT_MAX_RESPONSE_SIZE
+            ),
+        )
+        client = cls(None, _transport=transport, **client_kwargs)
+        transport.set_message_handler(client._handle_incoming)
+        return client
+
+    @classmethod
+    def from_sse(cls, url: str, **client_kwargs: Any) -> MCPClient:
+        """Create a client that uses the legacy HTTP+SSE transport.
+
+        No Streamable HTTP request is attempted: the client opens the SSE
+        ``GET`` stream first and posts messages to the endpoint that stream
+        announces.  The default offered protocol version is ``2024-11-05``.
+
+        Args:
+            url: SSE endpoint URL.
+            **client_kwargs: Any other :class:`MCPClient` argument.
+
+        Returns:
+            An uninitialized client.
+        """
+        client_kwargs.setdefault("transport", "sse")
+        return cls(url, **client_kwargs)
 
     @property
     def url(self) -> str:
@@ -3999,6 +4721,8 @@ class MCPClient:
         Modern transports also re-issue a request once with a new id when a
         request-scoped SSE stream closes before its reply arrives.
         """
+        if self._closed:
+            raise MCPTransportError("MCP client is closed")
         await self._ensure_initialized()
         total_timeout = timeout if timeout is not None else self._timeout
         request_params = (

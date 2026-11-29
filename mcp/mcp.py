@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.0"
+# version = "0.4.1"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -57,6 +57,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -291,6 +292,38 @@ DEFAULT_STDIO_TERMINATION_TIMEOUT = 2.0
 
 #: Seconds between ``terminate()`` and ``kill()`` for a stdio server.
 DEFAULT_STDIO_KILL_TIMEOUT = 2.0
+
+#: Extensions Windows appends to a bare command name.  ``CreateProcess`` does
+#: not apply ``PATHEXT``, so ``npx`` and ``uvx`` fail unless the ``.cmd``
+#: sibling is resolved first.
+_WINDOWS_SCRIPT_EXTENSIONS = (".cmd", ".bat", ".exe", ".ps1")
+
+
+def _windows_executable(command: str) -> str:
+    """Resolve *command* to a full path using the Windows script extensions.
+
+    ``CreateProcess`` searches ``PATH`` but ignores ``PATHEXT``, so launching
+    ``npx`` raises ``FileNotFoundError`` even though a shell finds
+    ``npx.cmd``.  The bare name wins, then the common script extensions, and
+    an unresolvable name is returned unchanged so the caller still reports it.
+
+    Args:
+        command: Command name or path passed to the stdio transport.
+
+    Returns:
+        The resolved path when one exists, else *command*.
+    """
+    try:
+        for candidate in (
+            command,
+            *(command + extension for extension in _WINDOWS_SCRIPT_EXTENSIONS),
+        ):
+            found = shutil.which(candidate)
+            if found:
+                return found
+    except OSError:
+        pass
+    return command
 
 
 # ===================================================================
@@ -3085,6 +3118,15 @@ class StdioTransport:
     ``kill()``.  Every wait is bounded, so a server that ignores EOF cannot
     hang the client.
 
+    Platform behaviour differs in three places.  On Windows the executable is
+    resolved through the ``PATHEXT`` script extensions, so ``npx`` starts
+    ``npx.cmd``; the child gets ``CREATE_NO_WINDOW``; and shutdown uses
+    ``taskkill /T`` because the stdlib has no process-group kill, which makes
+    ``terminate()`` and ``kill()`` both hard kills.  Windows also needs the
+    default ``ProactorEventLoop``, because ``create_subprocess_exec`` is
+    unavailable on ``SelectorEventLoop``.  On POSIX the child starts in its
+    own session and is signalled with ``SIGTERM``/``SIGKILL`` groups.
+
     Args:
         command: Executable to run, for example ``"npx"`` or ``"python"``.
         args: Command-line arguments for the executable.
@@ -3264,6 +3306,21 @@ class StdioTransport:
         inherited.update(self._env)
         return inherited
 
+    def _spawn_options(self) -> tuple[str, dict[str, Any]]:
+        """Return the executable to spawn and platform-specific options.
+
+        Returns:
+            A ``(command, options)`` pair for ``create_subprocess_exec``.
+        """
+        command = self._command
+        options: dict[str, Any] = {}
+        if sys.platform == "win32":
+            command = _windows_executable(command)
+            options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        else:
+            options["start_new_session"] = True
+        return command, options
+
     async def start(self) -> None:
         """Spawn the server process and start reading its stdout.
 
@@ -3277,12 +3334,11 @@ class StdioTransport:
                 return
             if self._closed:
                 raise MCPTransportError("stdio transport is closed")
+            command = self._command
             try:
-                spawn_kwargs: dict[str, Any] = {}
-                if sys.platform != "win32":
-                    spawn_kwargs["start_new_session"] = True
+                command, spawn_kwargs = self._spawn_options()
                 self._process = await asyncio.create_subprocess_exec(
-                    self._command,
+                    command,
                     *self._args,
                     stdin=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.PIPE,
@@ -3294,7 +3350,12 @@ class StdioTransport:
                 )
             except FileNotFoundError:
                 raise MCPTransportError(
-                    f"stdio server executable not found: {self._command!r}"
+                    f"stdio server executable not found: {command!r}"
+                ) from None
+            except NotImplementedError:
+                raise MCPTransportError(
+                    "the running event loop does not support subprocesses; "
+                    "on Windows use the default ProactorEventLoop"
                 ) from None
             except (OSError, ValueError) as exc:
                 raise MCPTransportError(

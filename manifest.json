@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-11-29T09:28:02.147068+00:00",
+  "generated": "2026-11-29T09:52:16.101970+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -301,8 +301,8 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-11-28T21:26:01-06:00",
-      "content_hash": "89f0fd624b879ea2cad450216af477fc9bb89832a4d38108b6512816db95adf9"
+      "last_updated": "2026-11-29T03:28:16-06:00",
+      "content_hash": "baf94a521c4858322bb8c5baea253b8abf6f2324bf2de0d9c6fa4dac15e5dc0e"
     },
     "multipart": {
       "description": "Zero-dependency multipart/form-data parser and encoder",

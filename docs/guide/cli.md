@@ -100,6 +100,12 @@ zerodep add sse --nested
 # Skip dependencies — copy only the requested module
 zerodep add sse --no-deps
 
+# Emit one self-contained file per requested module (deps embedded)
+zerodep add sse --bundle
+
+# Bundle into sse/sse.py
+zerodep add sse --bundle --nested
+
 # Skip confirmation prompt
 zerodep add scheduler -y
 
@@ -115,6 +121,13 @@ zerodep add sse --dry-run
 
 Every install is recorded in `zerodep.lock.json` next to the copied files (see
 [Source pinning and the lock file](#source-pinning-and-the-lock-file)).
+
+`--bundle` writes one importable file per requested module. The dependency
+closure is embedded under private module names, so `import sse` works without
+a separate `httpclient.py`. The lock records every embedded module; `status`,
+`outdated`, and `update --check` detect a changed component, and
+`zerodep update sse` rebuilds the bundle. Bundles are self-contained, so two
+bundles that share a dependency each embed a private copy.
 
 `add` refuses to overwrite a file whose content differs from what the lock
 recorded, or — for an install made before the lock existed — from upstream.

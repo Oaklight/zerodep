@@ -201,7 +201,14 @@ DEFAULT_TIMEOUT = 30.0
 DEFAULT_IO_TIMEOUT = 30.0
 DEFAULT_MAX_RESPONSE_SIZE = 16 * 1024 * 1024
 DEFAULT_MAX_PAGINATION_ROUNDS = 1000
-DEFAULT_MAX_INPUT_ROUNDS = 3
+
+#: Maximum MRTR retries after the first request (``N`` retries, ``N + 1``
+#: requests).  Matches the official SDK default.
+DEFAULT_MAX_INPUT_ROUNDS = 10
+
+#: Backoff for an ``input_required`` result that carries only ``requestState``.
+_STATE_ONLY_BACKOFF_INITIAL_SECONDS = 0.05
+_STATE_ONLY_BACKOFF_CAP_SECONDS = 0.25
 
 #: Values accepted by the deprecated logging request metadata field.
 LOG_LEVELS = (
@@ -336,8 +343,6 @@ def _encode_header_value(value: str) -> str:
 
 _HEADER_NAME = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
 _PRIMITIVE_HEADER_TYPES = frozenset({"string", "integer", "boolean"})
-_MAX_SAFE_INTEGER = 2**53 - 1
-_MIN_SAFE_INTEGER = -_MAX_SAFE_INTEGER
 
 _SUBSCHEMA_SINGLE = frozenset(
     {
@@ -419,7 +424,7 @@ def _header_annotations(
             return [], f"duplicate x-mcp-header name {name!r}"
         seen.add(lowered)
         primitive = node.get("type")
-        if primitive not in _PRIMITIVE_HEADER_TYPES:
+        if not isinstance(primitive, str) or primitive not in _PRIMITIVE_HEADER_TYPES:
             return [], (
                 f"x-mcp-header on {'.'.join(path)} requires type "
                 "string, integer or boolean"
@@ -428,45 +433,33 @@ def _header_annotations(
     return annotations, None
 
 
-def _encode_param_value(
-    value: Any,
-    primitive: str,
-    *,
-    tool_name: str,
-    header_name: str,
-) -> str:
-    """Convert a tool argument to a safe ``Mcp-Param-*`` header value.
+def _render_header_scalar(value: Any) -> str | None:
+    """Render *value* the way the official SDK mirrors it, or ``None``.
 
-    The 2026-07-28 transport requires integer annotations to stay within the
-    JavaScript-safe range (-2^53 + 1 to 2^53 - 1).  Values outside it are
-    rejected instead of being rendered into a header the peer cannot compare.
+    Booleans render as ``true``/``false``.  Strings, integers and floats render
+    with ``str``; the server compares integer headers numerically, so ``2.0``
+    and ``2`` agree.  Non-scalars have no header rendering and are omitted.
     """
-    if primitive == "string":
-        if not isinstance(value, str):
-            raise MCPProtocolError(
-                f"tool {tool_name!r} argument for header {header_name!r} "
-                "must be a string"
-            )
-        text = value
-    elif primitive == "integer":
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise MCPProtocolError(
-                f"tool {tool_name!r} argument for header {header_name!r} "
-                "must be an integer"
-            )
-        if not _MIN_SAFE_INTEGER <= value <= _MAX_SAFE_INTEGER:
-            raise MCPProtocolError(
-                f"tool {tool_name!r} argument for header {header_name!r} "
-                "is outside the JavaScript-safe integer range"
-            )
-        text = str(value)
-    else:
-        if not isinstance(value, bool):
-            raise MCPProtocolError(
-                f"tool {tool_name!r} argument for header {header_name!r} "
-                "must be a boolean"
-            )
-        text = "true" if value else "false"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if not isinstance(value, (str, int, float)):
+        return None
+    try:
+        return str(value)
+    except ValueError:
+        return None
+
+
+def _encode_param_value(value: Any) -> str | None:
+    """Convert a tool argument to an ``Mcp-Param-*`` header value.
+
+    Returns:
+        The encoded header value, or ``None`` when the value has no header
+        rendering and the header must be omitted.
+    """
+    text = _render_header_scalar(value)
+    if text is None:
+        return None
     return _encode_header_value(text)
 
 
@@ -794,31 +787,29 @@ class Tool:
             arguments: Tool arguments supplied by the caller.
 
         Returns:
-            Header names and encoded values.  Missing arguments are omitted.
+            Header names and encoded values.  Missing arguments and
+            explicitly ``null`` arguments are omitted, matching the spec's
+            "absent together" rule.  Scalars render the way the official SDK
+            renders them; values with no header rendering, such as arrays and
+            objects, are omitted too.
 
         Raises:
-            MCPProtocolError: A present value cannot be represented by the
-                annotated primitive type or the schema is invalid.
+            MCPProtocolError: The tool definition violates the specification.
         """
         headers: dict[str, str] = {}
-        for path, name, primitive in self.header_annotations():
+        for path, name, _primitive in self.header_annotations():
             current: Any = arguments
-            present = True
             for part in path:
                 if not isinstance(current, Mapping) or part not in current:
-                    present = False
+                    current = None
                     break
                 current = current[part]
-            if not present:
-                continue
             if current is None:
                 continue
-            headers[f"Mcp-Param-{name}"] = _encode_param_value(
-                current,
-                primitive,
-                tool_name=self.name,
-                header_name=name,
-            )
+            encoded = _encode_param_value(current)
+            if encoded is None:
+                continue
+            headers[f"Mcp-Param-{name}"] = encoded
         return headers
 
 
@@ -1660,69 +1651,84 @@ class Subscription:
             return message
 
     async def _next_message(self) -> tuple[str, dict[str, Any]]:
-        """Read the next acknowledgment, notification or final response."""
-        while True:
-            try:
-                event = await self._stream.__anext__()
-            except StopAsyncIteration:
-                self.closed = True
-                self._client._forget_subscription(self)
-                raise MCPSubscriptionError(
-                    "subscription stream closed without a final response"
-                ) from None
-            if not event.data.strip():
-                continue
-            message = _decode_json_object(event.data)
-            if _is_response(message):
-                if message.get("id") != self._request_id:
+        """Read the next acknowledgment, notification or final response.
+
+        Every terminal path closes the HTTP response before it raises, so the
+        stream is released even when the caller stops iterating on an error.
+        """
+        try:
+            while True:
+                try:
+                    event = await self._stream.__anext__()
+                except StopAsyncIteration:
                     raise MCPSubscriptionError(
-                        "subscription stream response id does not match"
+                        "subscription stream closed without a final response"
+                    ) from None
+                if not event.data.strip():
+                    continue
+                message = _decode_json_object(event.data)
+                if _is_response(message):
+                    if message.get("id") != self._request_id:
+                        raise MCPSubscriptionError(
+                            "subscription stream response id does not match"
+                        )
+                    if "error" in message:
+                        raise _jsonrpc_error(
+                            message,
+                            secrets=self._client._transport._secrets(),
+                        )
+                    raise StopAsyncIteration
+                method = message.get("method")
+                if not isinstance(method, str):
+                    raise MCPSubscriptionError(
+                        "subscription stream message has no method"
                     )
-                self.closed = True
-                self._client._forget_subscription(self)
-                if "error" in message:
-                    raise _jsonrpc_error(
-                        message,
-                        secrets=self._client._transport._secrets(),
+                params = message.get("params")
+                meta = params.get("_meta") if isinstance(params, Mapping) else None
+                subscription_id = (
+                    meta.get(SUBSCRIPTION_ID_META_KEY)
+                    if isinstance(meta, Mapping)
+                    else None
+                )
+                if subscription_id != self._request_id:
+                    raise MCPSubscriptionError(
+                        "subscription notification has the wrong subscription id"
                     )
-                raise StopAsyncIteration
-            method = message.get("method")
-            if not isinstance(method, str):
-                raise MCPSubscriptionError("subscription stream message has no method")
-            params = message.get("params")
-            meta = params.get("_meta") if isinstance(params, Mapping) else None
-            subscription_id = (
-                meta.get(SUBSCRIPTION_ID_META_KEY)
-                if isinstance(meta, Mapping)
-                else None
-            )
-            if subscription_id != self._request_id:
-                raise MCPSubscriptionError(
-                    "subscription notification has the wrong subscription id"
+                if method == "notifications/subscriptions/acknowledged":
+                    self.acknowledged = SubscriptionAcknowledgment.from_dict(
+                        params if isinstance(params, Mapping) else {},
+                        subscription_id=subscription_id,
+                    )
+                    return "acknowledged", message
+                return "notification", message
+        except Exception:
+            try:
+                await self.close()
+            except Exception:
+                logger.debug(
+                    "failed to close an MCP subscription response", exc_info=True
                 )
-            if method == "notifications/subscriptions/acknowledged":
-                self.acknowledged = SubscriptionAcknowledgment.from_dict(
-                    params if isinstance(params, Mapping) else {},
-                    subscription_id=subscription_id,
-                )
-                return "acknowledged", message
-            return "notification", message
+            raise
 
     async def _await_acknowledgment(self) -> None:
         """Consume messages until the server acknowledges the subscription."""
         while self.acknowledged is None:
-            kind, _ = await self._next_message()
+            try:
+                kind, _ = await self._next_message()
+            except StopAsyncIteration:
+                raise MCPSubscriptionError(
+                    "subscription stream ended before the acknowledgment"
+                ) from None
             if kind != "acknowledged":
                 raise MCPSubscriptionError(
                     "server sent a notification before acknowledging the subscription"
                 )
 
     async def close(self) -> None:
-        """Close the subscription stream."""
-        if not self.closed:
-            self.closed = True
-            self._client._forget_subscription(self)
-            await self._response.aclose()
+        """Close the subscription stream and release the HTTP response."""
+        self.closed = True
+        self._client._forget_subscription(self)
+        await self._response.aclose()
 
     async def __aenter__(self) -> Subscription:
         return self
@@ -3133,8 +3139,10 @@ class MCPClient:
             params: Request parameters.
             input_handler: Callable that receives the parsed interim result
                 and returns an ``inputResponses`` mapping or ``None``.  It may
-                be synchronous or return an awaitable.
-            max_input_rounds: Maximum number of extra round trips.
+                be synchronous or return an awaitable.  It is not called for
+                an ``input_required`` result that carries only ``requestState``.
+            max_input_rounds: Maximum number of retries after the first
+                request.  ``N`` retries allow ``N + 1`` requests.
             timeout: Per-request timeout.
             extra_headers: Additional request headers.
             log_level: Optional per-request ``logLevel`` metadata value.
@@ -3143,13 +3151,14 @@ class MCPClient:
             The final ``complete`` result.
 
         Raises:
-            MCPInputRequiredError: No handler was supplied, the handler
-                declined, or the round-trip limit was reached.
+            MCPInputRequiredError: No handler was supplied for input requests,
+                the handler declined, or the retry limit was reached.
         """
         if max_input_rounds <= 0:
             raise ValueError("max_input_rounds must be positive")
         current = dict(params or {})
-        rounds = 0
+        retries = 0
+        state_only_delay = _STATE_ONLY_BACKOFF_INITIAL_SECONDS
         while True:
             result = await self._request(
                 method,
@@ -3161,28 +3170,41 @@ class MCPClient:
             if result.get("resultType") != "input_required":
                 return result
             required = InputRequiredResult.from_dict(result)
-            if input_handler is None:
-                raise MCPInputRequiredError(required)
-            responses = input_handler(required)
-            if inspect.isawaitable(responses):
-                responses = await responses
-            if responses is None:
-                raise MCPInputRequiredError(required)
-            if not isinstance(responses, Mapping):
-                raise MCPProtocolError(
-                    "input handler must return a mapping of inputResponses"
-                )
-            rounds += 1
-            if rounds >= max_input_rounds:
+            if retries >= max_input_rounds:
                 raise MCPInputRequiredError(
                     required,
                     message=(
                         f"MCP request {method!r} still needs input after "
-                        f"{max_input_rounds} round trips"
+                        f"{max_input_rounds} retries"
                     ),
                 )
+            retry_responses: dict[str, Any] | None
+            if required.has_input_requests:
+                if input_handler is None:
+                    raise MCPInputRequiredError(required)
+                responses = input_handler(required)
+                if inspect.isawaitable(responses):
+                    responses = await responses
+                if responses is None:
+                    raise MCPInputRequiredError(required)
+                if not isinstance(responses, Mapping):
+                    raise MCPProtocolError(
+                        "input handler must return a mapping of inputResponses"
+                    )
+                state_only_delay = _STATE_ONLY_BACKOFF_INITIAL_SECONDS
+                retry_responses = dict(responses)
+            else:
+                await asyncio.sleep(state_only_delay)
+                state_only_delay = min(
+                    state_only_delay * 2, _STATE_ONLY_BACKOFF_CAP_SECONDS
+                )
+                retry_responses = None
+            retries += 1
             current = dict(current)
-            current["inputResponses"] = dict(responses)
+            if retry_responses is None:
+                current.pop("inputResponses", None)
+            else:
+                current["inputResponses"] = retry_responses
             if required.request_state is not None:
                 current["requestState"] = required.request_state
             else:
@@ -3363,10 +3385,12 @@ class MCPClient:
         A tool-level failure is not raised.  Inspect
         :attr:`CallToolResult.is_error` and decide what to do.
 
-        The client mirrors annotated arguments into ``Mcp-Param-*`` headers.
-        Tool schemas are learned from :meth:`list_tools`; pass *tool* to supply
-        a schema directly.  If the server rejects the headers with
-        ``-32020``, the client refreshes ``tools/list`` and retries once.
+        The client mirrors annotated arguments into ``Mcp-Param-*`` headers on
+        the modern ``2026-07-28`` transport.  Tool schemas are learned from
+        :meth:`list_tools`; pass *tool* to supply a schema directly.  If the
+        server rejects the headers with ``-32020``, the client refreshes
+        ``tools/list`` and retries once.  Handshake-era calls never carry these
+        headers.
 
         Args:
             name: Tool name.
@@ -3376,7 +3400,8 @@ class MCPClient:
             input_handler: Optional MRTR handler.  It receives an
                 :class:`InputRequiredResult` and returns an ``inputResponses``
                 mapping or ``None``.
-            max_input_rounds: Maximum number of MRTR retries.
+            max_input_rounds: Maximum number of MRTR retries after the first
+                request.  ``N`` retries allow ``N + 1`` requests.
             log_level: Optional per-request ``logLevel`` metadata value.
 
         Returns:
@@ -3384,7 +3409,7 @@ class MCPClient:
 
         Raises:
             MCPInputRequiredError: The server requested input and no handler
-                supplied it, or the round-trip limit was reached.
+                supplied it, or the retry limit was reached.
         """
         if not isinstance(name, str) or not name:
             raise ValueError("tool name must be a non-empty string")
@@ -3392,7 +3417,10 @@ class MCPClient:
         self._require_tools()
         args = dict(arguments or {})
         tool_def = tool if tool is not None else self._tool_cache.get(name)
-        headers = tool_def.param_headers(args) if tool_def is not None else {}
+        modern = self._modern and self._transport.is_modern
+        headers = (
+            tool_def.param_headers(args) if modern and tool_def is not None else {}
+        )
         params = {"name": name, "arguments": args}
         try:
             result = await self._request_with_input(
@@ -3411,7 +3439,7 @@ class MCPClient:
             refreshed = self._tool_cache.get(name)
             if refreshed is None:
                 raise
-            headers = refreshed.param_headers(args)
+            headers = refreshed.param_headers(args) if modern else {}
             result = await self._request_with_input(
                 "tools/call",
                 params,
@@ -3443,7 +3471,8 @@ class MCPClient:
             use it as an async context manager.
 
         Raises:
-            MCPCapabilityError: The server uses a handshake-era protocol.
+            MCPCapabilityError: The server uses a handshake-era protocol, or it
+                did not advertise a capability named by the filter.
             MCPSubscriptionError: The stream is malformed.
             MCPTimeoutError: Opening or acknowledgment timed out.
         """
@@ -3466,6 +3495,29 @@ class MCPClient:
         if not self._modern or not self._transport.is_modern:
             raise MCPCapabilityError(
                 "subscriptions/listen requires the modern stateless protocol"
+            )
+        capabilities = (
+            self._initialize_result.capabilities
+            if self._initialize_result is not None
+            else ServerCapabilities()
+        )
+        for key, attribute in (
+            ("toolsListChanged", "tools"),
+            ("promptsListChanged", "prompts"),
+            ("resourcesListChanged", "resources"),
+        ):
+            if notifications.get(key) and getattr(capabilities, attribute) is None:
+                raise MCPCapabilityError(
+                    f"server did not advertise the {attribute} capability "
+                    f"required by {key}"
+                )
+        if (
+            notifications.get("resourceSubscriptions")
+            and capabilities.resources is None
+        ):
+            raise MCPCapabilityError(
+                "server did not advertise the resources capability required by "
+                "resourceSubscriptions"
             )
         total_timeout = timeout if timeout is not None else self._timeout
         requested = dict(notifications)

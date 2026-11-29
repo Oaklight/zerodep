@@ -72,6 +72,7 @@ plugins:
             - ../a2a
             - ../jsonrpc
             - ../acp
+            - ../mcp
             - ../skills
             - ../filelock
             - ../persistdict
@@ -120,6 +121,7 @@ plugins:
             - a2a
             - jsonrpc
             - acp
+            - mcp
             - skills
             - filelock
             - persistdict
@@ -198,6 +200,7 @@ nav:
           - jsonrpc / JSON-RPC: modules/jsonrpc.md
           - a2a / A2A Protocol: modules/a2a.md
           - acp / ACP Protocol: modules/acp.md
+          - mcp / MCP Client: modules/mcp.md
           - skills / Agent Skills: modules/skills.md
           - llmstxt / llms.txt Parser: modules/llmstxt.md
           - cdp / CDP Client: modules/cdp.md
@@ -262,6 +265,7 @@ nav:
           - jsonrpc / JSON-RPC: api/jsonrpc.md
           - a2a / A2A Protocol: api/a2a.md
           - acp / ACP Protocol: api/acp.md
+          - mcp / MCP Client: api/mcp.md
           - skills / Agent Skills: api/skills.md
           - llmstxt / llms.txt Parser: api/llmstxt.md
           - cdp / CDP Client: api/cdp.md
@@ -326,6 +330,7 @@ nav:
           - jsonrpc / JSON-RPC: benchmarks/jsonrpc.md
           - a2a / A2A Protocol: benchmarks/a2a.md
           - acp / ACP Protocol: benchmarks/acp.md
+          - mcp / MCP Client: benchmarks/mcp.md
           - skills / Agent Skills: benchmarks/skills.md
           - llmstxt / llms.txt Parser: benchmarks/llmstxt.md
           - cdp / CDP Client: benchmarks/cdp.md

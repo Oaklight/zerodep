@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### New Modules
+
+- **mcp** (v0.1.0): a client-side Model Context Protocol implementation built on `jsonrpc`, `httpclient` and `sse`. It speaks the modern stateless `2026-07-28` revision by default: `server/discover`, per-request `_meta` carrying the protocol version, client identity and capabilities, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers, `resultType`/`ttlMs`/`cacheScope` result fields, `-32022` version negotiation, and request-scoped SSE streams that are re-issued once with a new request id instead of resumed. Modern requests have no session, no `initialize`, no `GET` stream, no `DELETE` and no `Last-Event-ID`. Servers on `2025-11-25` and earlier fall back to the `initialize` handshake; a `400`, `404` or `405` without a recognized modern JSON-RPC error falls back to the deprecated HTTP+SSE transport. Tolerant protocol types (`MCPTool`, `CallToolResult`, `InitializeResult`, `DiscoverResult`, capabilities, content blocks) keep unknown fields. `tools/list` follows cursor pagination and `tools/call` returns the result unchanged. Errors stay distinct for JSON-RPC, HTTP, transport and tool-level failures. Credentials are redacted from `repr`, logs and exception text, legacy endpoints cannot redirect credentials to another origin, response bodies and SSE streams are bounded, and a timeout sends `notifications/cancelled` only on handshake-era transports. Covered by an in-process fake server, a legacy-transport case, credential-redaction tests, modern conformance tests, and comparisons against the official `mcp` SDK (`bench-mcp`).
+
 ### Infrastructure
 
 - **ci**: the Release workflow also runs on a daily schedule (09:17 UTC, ~03:17 US Central in winter). A scheduled run releases only what landed since the last tag: with no new commits it exits before the release checks, and a tag that already exists for the day ends the run instead of failing. Manual dispatch keeps its behavior, including the explicit re-publish path.

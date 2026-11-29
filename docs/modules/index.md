@@ -29,10 +29,11 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [httpserver](httpserver.md) | 0.8.0 | 2026-11-11 |
 | [jsonrpc](jsonrpc.md) | 0.4.0 | 2026-10-24 |
 | [jsonschema](jsonschema.md) | 0.4.4 | 2026-11-07 |
-| [jsonx](jsonx.md) | 2.0.0 | 2026-10-24 |
+| [jsonx](jsonx.md) | 2.1.0 | 2026-11-28 |
 | [jwt](jwt.md) | 0.2.0 | 2026-11-11 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.1 | 2026-04-27 |
+| [mcp](mcp.md) | 0.1.0 | — |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
@@ -52,7 +53,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [skills](skills.md) | 0.5.1 | 2026-11-22 |
 | [soup](soup.md) | 0.9.0 | 2026-10-13 |
 | [sparse_search](sparse_search.md) | 0.4.0 | 2026-04-27 |
-| [sse](sse.md) | 0.4.1 | 2026-10-23 |
+| [sse](sse.md) | 0.4.2 | 2026-11-28 |
 | [structlog](structlog.md) | 0.3.0 | 2026-04-27 |
 | [synctex](synctex.md) | 0.2.0 | 2026-05-02 |
 | [tabulate](tabulate.md) | 0.1.2 | 2026-10-22 |
@@ -62,7 +63,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [vcs](vcs.md) | 0.3.1 | 2026-08-25 |
 | [websocket](websocket.md) | 0.1.0 | 2026-05-02 |
 | [xml](xml.md) | 0.3.1 | 2026-04-27 |
-| [yaml](yaml.md) | 0.3.1 | 2026-04-27 |
+| [yaml](yaml.md) | 0.4.0 | 2026-11-19 |
 
 ## All Modules
 
@@ -84,6 +85,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [jsonrpc](jsonrpc.md) | JSON-RPC 2.0 protocol: data types, dispatcher, async transport | jsonrpclib, jsonrpcserver, python-jsonrpc | `jsonrpcserver` |
 | [a2a](a2a.md) | Google A2A protocol: JSON-RPC 2.0, SSE streaming, task management | a2a-sdk, a2a-python | `a2a-python` |
 | [acp](acp.md) | Anthropic ACP protocol: JSON-RPC 2.0 over stdio, async client/agent | acp-python | `acp-python` |
+| [mcp](mcp.md) | Model Context Protocol client: modern stateless discover, handshake and SSE fallback, tools | mcp (official SDK, client side) | `mcp` |
 | [skills](skills.md) | Agent Skills runtime: parse, discover, manage, select skills | -- | -- |
 | [llmstxt](llmstxt.md) | llms.txt parser and markdown URL candidate finder | -- | -- |
 | [cdp](cdp.md) | Chrome DevTools Protocol client for headless browser automation | pychrome, pycdp | `websockets` |
@@ -190,6 +192,9 @@ graph LR
     config --> jsonx
     config --> yaml
     frontmatter --> yaml
+    mcp --> httpclient
+    mcp --> jsonrpc
+    mcp --> sse
     qr --> png
     readability --> soup
     skills --> frontmatter

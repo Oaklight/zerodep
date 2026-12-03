@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新功能
+
+- **httpserver**（v0.9.0）、**httpclient**（v0.8.0）：新增可选的流式请求体支持，大文件上传不用再在任一端整体缓冲。`@app.route(..., stream_body=True)`（以及 `get`/`post`/`put`/`delete`/`patch` 快捷方式）跳过框架默认的整体读取，处理函数改为自行消费 `request.body_stream()`，不再读取 `request.body`。处理函数返回时若未读完请求体，服务器会在既有的拒绝预算内尽力排空，然后关闭连接，与现有 `StreamingResponse` 的规则一致。分块传输的请求体在流式读取过程中超过 `max_body_size` 时，仍然通过正常的处理函数/钩子路径抛出同样的 `HTTPException(413)`。`httpclient` 的 `data=` 现在也接受文件对象或同步/异步的 `bytes` 可迭代对象：长度已知时发送 `Content-Length`，未知时发送 `Transfer-Encoding: chunked`。重定向或连接失效重试会对可寻址的数据源调用 `seek` 重放；一次性、不可寻址的数据源现在会抛出 `HttpBodyNotReplayableError`，不再静默发送空请求体。以 128 MiB 为例做了基准测试：流式方式在两端都能让峰值内存保持平稳，不随请求体大小增长。
+
 ### 问题修复
 
 - **mcp**（v0.4.3）：`MCPClient` 现在拒绝声明 `roots`、`sampling` 或 `elicitation` 的 `ClientCapabilities`。传输层原本除 `ping` 外对服务端发起的请求一律回 `-32601`，调用方因此可能声明客户端无法提供的能力；未知的额外能力仍然照常发送。服务端用 `notifications/cancelled` 结束 `subscriptions/listen` 流时，订阅现在会干净关闭并通过 `cancelled` / `cancel_reason` 暴露原因，而不是因为缺少 `io.modelcontextprotocol/subscriptionId` 抛出 `MCPSubscriptionError`。

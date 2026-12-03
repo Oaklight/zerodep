@@ -98,7 +98,7 @@ bench-sse = [
     "httpx==0.28.1",
 ]
 bench-markdown = [
-    "mistune==3.3.3",
+    "mistune==3.3.4",
 ]
 bench-diff = [
     "unidiff==0.7.5",
@@ -191,7 +191,7 @@ bench-profiler = [
     "yappi>=1.6.0",
 ]
 bench-jwt = [
-    "PyJWT[crypto]==2.15.0",
+    "PyJWT[crypto]==2.15.1",
 ]
 bench-ptyx = [
     # The POSIX comparison; the benchmark job runs on ubuntu-latest.

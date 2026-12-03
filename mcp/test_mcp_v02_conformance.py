@@ -167,6 +167,7 @@ class V02Server:
         self.subscription_before_ack = False
         self.subscription_wrong_id = False
         self.subscription_final_before_ack = False
+        self.subscription_cancelled = False
         self.state_only_rounds = 0
         self.advertised_capabilities: dict[str, Any] | None = None
         self.tools_calls = 0
@@ -442,6 +443,19 @@ class V02Server:
                 "params": {"_meta": {SUBSCRIPTION_ID_KEY: notification_id}},
             },
         )
+        if self.subscription_cancelled:
+            self.sse_event(
+                handler,
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/cancelled",
+                    "params": {
+                        "requestId": request_id,
+                        "reason": "server shutting down",
+                    },
+                },
+            )
+            return
         self.sse_event(
             handler,
             {
@@ -945,6 +959,25 @@ def test_subscription_wrong_id_fails(server) -> None:
 
     with pytest.raises(zd.MCPSubscriptionError):
         run(body())
+
+
+def test_subscription_server_cancellation_ends_cleanly(server) -> None:
+    """Rule MCP-SUBSCRIBE-CANCEL: a server cancellation ends the stream."""
+    server.subscription_cancelled = True
+    events: list[str] = []
+
+    async def body():
+        async with _client(server) as client:
+            sub = await client.subscribe({"toolsListChanged": True})
+            async with sub:
+                async for message in sub:
+                    events.append(message["method"])
+            return sub.cancelled, sub.cancel_reason
+
+    cancelled, reason = run(body())
+    assert events == ["notifications/tools/list_changed"]
+    assert cancelled is True
+    assert reason == "server shutting down"
 
 
 def test_subscription_final_response_closes_response(server) -> None:

@@ -682,6 +682,22 @@ class TestTypes:
         assert DEFAULT_MAX_PAGINATION_ROUNDS > 0
 
 
+class TestClientCapabilityGuard:
+    def test_default_capabilities_are_empty(self):
+        assert ClientCapabilities().to_dict() == {}
+
+    @pytest.mark.parametrize("field", ["roots", "sampling", "elicitation"])
+    def test_capability_without_handler_is_rejected(self, field):
+        capabilities = ClientCapabilities(**{field: {}})
+        with pytest.raises(ValueError, match=field):
+            MCPClient("https://example.test/mcp", capabilities=capabilities)
+
+    def test_unknown_capabilities_still_allowed(self):
+        capabilities = ClientCapabilities(extra={"x-experimental": {}})
+        client = MCPClient("https://example.test/mcp", capabilities=capabilities)
+        assert client._capabilities.to_dict() == {"x-experimental": {}}
+
+
 class TestRedaction:
     def test_redact_url_removes_userinfo(self):
         url = "https://user:secret@example.test/mcp?x=1"

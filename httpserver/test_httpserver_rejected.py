@@ -118,13 +118,13 @@ class TestRejectionRows:
         assert _header(response, "X-Request-Id") == rej.request_id
 
     def test_read_error(self, monkeypatch):
-        async def failing_read(reader, timeout, max_body_size, *, state=None, **kw):
+        async def failing_read(reader, timeout, *, state=None, **kw):
             await reader.readuntil(b"\r\n\r\n")
             state.method = "POST"
             state.path = "/echo"
             raise RuntimeError("boom")
 
-        monkeypatch.setattr(server_module, "_read_request", failing_read)
+        monkeypatch.setattr(server_module, "_read_request_head", failing_read)
         app, events = _app()
         with _live(app):
             response = _exchange(app, b"POST /echo HTTP/1.1\r\nHost: x\r\n\r\n")

@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import subprocess
 import sys
 
 import pytest
@@ -354,3 +355,96 @@ class TestConcurrentAsyncPost:
                 )
 
         benchmark(_run_async, _gather)
+
+
+# ── Streaming upload memory and throughput (zerodep#343) ──
+
+# Same reasoning as httpserver's streaming-upload memory benchmark: run
+# each variant in its own fresh child process so ``ru_maxrss`` (a
+# process-wide, monotonic peak) reports an independent number per variant
+# instead of whichever ran first in this process.
+
+_CLIENT_UPLOAD_SIZE = 128 * 1024 * 1024
+
+_MEASURE_CLIENT_UPLOAD_SCRIPT = """
+import asyncio, os, resource, sys, tempfile, threading, time
+sys.path.insert(0, {httpserver_dir!r})
+sys.path.insert(0, {httpclient_dir!r})
+from httpserver import App, JSONResponse
+from httpclient import post
+
+app = App(max_body_size=256 * 1024 * 1024)
+
+@app.post("/upload", stream_body=True)
+async def upload(request):
+    total = 0
+    async for chunk in request.body_stream():
+        total += len(chunk)
+    return JSONResponse({{"total": total}})
+
+ready = threading.Event()
+
+def _run():
+    async def _start():
+        app._shutdown_event = asyncio.Event()
+        server = await asyncio.start_server(app._handle_connection, "127.0.0.1", 0)
+        app._server = server
+        addrs = server.sockets[0].getsockname()
+        app.host, app.port = addrs[0], addrs[1]
+        ready.set()
+        async with server:
+            await app._shutdown_event.wait()
+
+    asyncio.run(_start())
+
+threading.Thread(target=_run, daemon=True).start()
+ready.wait(timeout=5)
+
+size = {size}
+url = f"http://127.0.0.1:{{app.port}}/upload"
+start = time.perf_counter()
+if {streamed}:
+    with tempfile.NamedTemporaryFile() as f:
+        f.write(os.urandom(size))
+        f.flush()
+        f.seek(0)
+        response = post(url, data=f)
+else:
+    response = post(url, data=os.urandom(size))
+elapsed = time.perf_counter() - start
+assert response.json()["total"] == size
+print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, elapsed)
+"""
+
+
+def _measure_client_upload(
+    *, streamed: bool, size: int = _CLIENT_UPLOAD_SIZE
+) -> tuple[int, float]:
+    """Run one client upload in a fresh process; return (peak RSS KiB, seconds)."""
+    script = _MEASURE_CLIENT_UPLOAD_SCRIPT.format(
+        httpserver_dir=os.path.join(os.path.dirname(__file__), "..", "httpserver"),
+        httpclient_dir=os.path.dirname(__file__),
+        streamed=streamed,
+        size=size,
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stderr
+    kib_str, elapsed_str = result.stdout.strip().split()
+    return int(kib_str), float(elapsed_str)
+
+
+class TestClientStreamingUploadMemory:
+    """Peak RSS and elapsed time for a 128 MiB client upload: file-streamed vs buffered."""
+
+    def test_streamed_and_buffered_peak_rss(self):
+        streamed_kib, streamed_s = _measure_client_upload(streamed=True)
+        buffered_kib, buffered_s = _measure_client_upload(streamed=False)
+        print(
+            f"\n128 MiB client upload peak RSS: streamed={streamed_kib} KiB "
+            f"buffered={buffered_kib} KiB "
+            f"(buffered - streamed = {buffered_kib - streamed_kib} KiB); "
+            f"elapsed: streamed={streamed_s:.3f}s buffered={buffered_s:.3f}s"
+        )
+        assert buffered_kib > streamed_kib

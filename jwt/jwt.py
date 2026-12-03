@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.2.0"
+# version = "0.2.2"
 # deps = []
 # tier = "medium"
 # category = "crypto"
@@ -1538,11 +1538,18 @@ def _native_libraries() -> list[str]:
             "libcrypto-1_1-x64.dll",
             "libcrypto-1_1.dll",
         ]
-        # A CPython build from python.org keeps its OpenSSL DLLs here.  Only
-        # absolute paths are used on Windows: the bare-name loader search order
-        # includes the current directory, which is a DLL-hijack surface.
-        dll_dir = os.path.join(sys.base_prefix, "DLLs")
-        return [os.path.join(dll_dir, name) for name in names]
+        # A CPython build from python.org keeps its OpenSSL DLLs in
+        # <base>\DLLs; a conda-forge layout (Miniforge/Miniconda) keeps them
+        # in <base>\Library\bin instead (#318). Only absolute paths are
+        # used on Windows: the bare-name loader search order includes the
+        # current directory, which is a DLL-hijack surface.
+        candidates = []
+        for dll_dir in (
+            os.path.join(sys.base_prefix, "DLLs"),
+            os.path.join(sys.base_prefix, "Library", "bin"),
+        ):
+            candidates.extend(os.path.join(dll_dir, name) for name in names)
+        return candidates
     if sys.platform == "darwin":
         return [
             "libcrypto.3.dylib",

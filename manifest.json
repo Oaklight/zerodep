@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-03T05:25:25.961992+00:00",
+  "generated": "2026-12-03T04:44:28.295979+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -202,12 +202,12 @@
         "httpserver/httpserver.py"
       ],
       "primary_file": "httpserver/httpserver.py",
-      "version": "0.9.1",
+      "version": "0.9.0",
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-02T23:16:36-06:00",
-      "content_hash": "451322d0d99049354bfa958d2cbbbb568624af8698ef8bbc461fe2589e90c4db"
+      "last_updated": "2026-12-02T22:04:15-06:00",
+      "content_hash": "9b5e40738291871f8b2eb791360e7000907acb1656bbd4070d135debd293ab8c"
     },
     "jsonrpc": {
       "description": "JSON-RPC 2.0 -- Zero-dependency Python implementation",
@@ -254,12 +254,12 @@
         "jwt/jwt.py"
       ],
       "primary_file": "jwt/jwt.py",
-      "version": "0.2.0",
+      "version": "0.2.2",
       "deps": [],
       "tier": "medium",
       "category": "crypto",
       "last_updated": "2026-11-11T00:41:48-06:00",
-      "content_hash": "083c050aadc48c481b10bfa66c1b75ffc3d37e03c4ada7366a23f833c929b18f"
+      "content_hash": "deb2c9124cdd44fc931e6c85950fb1cd2beb02f6ec92a71d2310ba0c3503b8ad"
     },
     "llmstxt": {
       "description": "llms.txt parser — zero dependencies, stdlib only, Python 3.10+",
@@ -293,7 +293,7 @@
         "mcp/mcp.py"
       ],
       "primary_file": "mcp/mcp.py",
-      "version": "0.4.4",
+      "version": "0.4.3",
       "deps": [
         "jsonrpc",
         "httpclient",
@@ -301,8 +301,8 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-12-02T22:39:18-06:00",
-      "content_hash": "6f67d29c93a6685d6fd97010a47838966a6394dcec60414944a8ab538eaa916f"
+      "last_updated": "2026-12-02T18:48:52-06:00",
+      "content_hash": "560877c66c0d96ee0f3863c9f071accf913fb788035a5e2c87a2b47a90306dda"
     },
     "multipart": {
       "description": "Zero-dependency multipart/form-data parser and encoder",

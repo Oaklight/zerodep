@@ -1278,6 +1278,27 @@ class TestNativeBackend:
     def test_backend_is_known(self):
         assert _ours.BACKEND in {"openssl", "python"}
 
+    def test_windows_candidates_cover_both_dlls_dir_and_conda_forge(self, monkeypatch):
+        """python.org keeps libcrypto in <base>\\DLLs; conda-forge
+        (Miniforge/Miniconda) keeps it in <base>\\Library\\bin instead
+        (#318). CI has no Windows runner, so this only patches sys.platform
+        and sys.base_prefix rather than loading a real DLL -- verified
+        against a real Miniforge install on a Windows VM: native load was
+        False before this candidate list existed, True after."""
+        monkeypatch.setattr(_ours.sys, "platform", "win32")
+        monkeypatch.setattr(_ours.sys, "base_prefix", "C:\\Python312")
+        names = _ours._native_libraries()
+        assert os.path.join("C:\\Python312", "DLLs", "libcrypto-3-x64.dll") in names
+        assert (
+            os.path.join("C:\\Python312", "Library", "bin", "libcrypto-3-x64.dll")
+            in names
+        )
+        # Both directories get the full name list, absolute paths only --
+        # os.path.isabs can't judge a Windows path from a Linux test runner,
+        # so check for the base prefix instead.
+        assert all(name.startswith("C:\\Python312") for name in names)
+        assert len(names) == 8
+
     def test_backend_loads_lazily(self):
         code = (
             "import sys; sys.path.insert(0, {dir!r}); import jwt; "

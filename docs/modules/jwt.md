@@ -50,7 +50,7 @@ RSA/PS 模幂与 ECDSA 校验各有两种实现。`BACKEND` 报告当前使用�
 
 `BACKEND` 在首次访问时才解析，因此只用 HMAC 的进程不会付出加载库的代价。当 `libcrypto` 能加载并导出所需符号时使用原生后端。以下情况会静默回退，校验结果完全一致：
 
-- 找不到候选库——distroless 或精简镜像、SONAME 不同的 BoringSSL/LibreSSL，或不在加载器搜索路径中的 Windows `libcrypto-*.dll`；
+- 找不到候选库——distroless 或精简镜像、SONAME 不同的 BoringSSL/LibreSSL，或不在加载器搜索路径中的 Windows `libcrypto-*.dll`。python.org 构建（`<base>\DLLs`）与 conda-forge Miniforge/Miniconda 布局（`<base>\Library\bin`）均已覆盖；
 - 该构建缺少 `BN_mod_exp`、`EC_KEY_*` 或 `ECDSA_*`，例如 OpenSSL 以 `no-deprecated` 配置构建；
 - 原生调用在运行时失败。
 

@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 问题修复
+
+- **mcp**（v0.4.3）：`MCPClient` 现在拒绝声明 `roots`、`sampling` 或 `elicitation` 的 `ClientCapabilities`。传输层原本除 `ping` 外对服务端发起的请求一律回 `-32601`，调用方因此可能声明客户端无法提供的能力；未知的额外能力仍然照常发送。服务端用 `notifications/cancelled` 结束 `subscriptions/listen` 流时，订阅现在会干净关闭并通过 `cancelled` / `cancel_reason` 暴露原因，而不是因为缺少 `io.modelcontextprotocol/subscriptionId` 抛出 `MCPSubscriptionError`。
+
 ### 基础设施
 
 - **docs**：Read the Docs 构建无法收集 `aiosqlite`、`profiler` 与 `s3`，因为 `mkdocs.yml` 里的 mkdocstrings `paths` 列表是手工维护的。`generate_module_index.py --mkdocs` 现在按 `manifest.json` 重写该块，Make 目标与 `zerodep release-check` 都会使用它，新增模块不再破坏文档构建。

@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.2"
+# version = "0.4.3"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -2742,6 +2742,24 @@ def _is_response(message: Mapping[str, Any]) -> bool:
     return "method" not in message and ("result" in message or "error" in message)
 
 
+def _own_cancellation(
+    message: Mapping[str, Any], request_id: Any
+) -> Mapping[str, Any] | None:
+    """Return the params of a cancellation addressed to *request_id*.
+
+    A server tears a ``subscriptions/listen`` stream down by sending
+    ``notifications/cancelled`` with the listen request id.  The notification
+    carries no subscription id in ``_meta``, so it is matched on ``requestId``
+    alone.
+    """
+    if message.get("method") != "notifications/cancelled":
+        return None
+    params = message.get("params")
+    if isinstance(params, Mapping) and params.get("requestId") == request_id:
+        return params
+    return None
+
+
 def _reply_for_server_request(
     message: Mapping[str, Any],
 ) -> dict[str, Any] | None:
@@ -2808,6 +2826,10 @@ class Subscription:
     Attributes:
         requested: Notification filter sent to the server.
         acknowledged: Parsed acknowledgment, once received.
+        cancelled: Whether the server ended the stream with a
+            ``notifications/cancelled`` notification instead of a final
+            response.
+        cancel_reason: The ``reason`` from that notification, when present.
         closed: Whether the stream has completed or was closed.
     """
 
@@ -2826,6 +2848,8 @@ class Subscription:
         self._stream = _SSEStream(response, max_bytes)
         self.requested = dict(requested)
         self.acknowledged: SubscriptionAcknowledgment | None = None
+        self.cancelled = False
+        self.cancel_reason: str | None = None
         self.closed = False
 
     def __aiter__(self) -> Subscription:
@@ -2876,6 +2900,12 @@ class Subscription:
                         "subscription stream message has no method"
                     )
                 params = message.get("params")
+                cancellation = _own_cancellation(message, self._request_id)
+                if cancellation is not None:
+                    self.cancelled = True
+                    reason = cancellation.get("reason")
+                    self.cancel_reason = reason if isinstance(reason, str) else None
+                    raise StopAsyncIteration
                 meta = params.get("_meta") if isinstance(params, Mapping) else None
                 subscription_id = (
                     meta.get(SUBSCRIPTION_ID_META_KEY)
@@ -4716,6 +4746,16 @@ class MCPClient:
             name="zerodep-mcp", version=__version__
         )
         self._capabilities = capabilities or ClientCapabilities()
+        unsupported = [
+            name
+            for name in ("roots", "sampling", "elicitation")
+            if getattr(self._capabilities, name) is not None
+        ]
+        if unsupported:
+            raise ValueError(
+                "MCPClient cannot answer server-initiated requests for "
+                f"{', '.join(unsupported)}; remove them from ClientCapabilities"
+            )
         self._offered_version = protocol_version
         self._allow_legacy = allow_legacy
         self._modern = False

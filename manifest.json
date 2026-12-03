@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-03T05:44:04.339754+00:00",
+  "generated": "2026-12-03T05:36:21.885539+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -8,14 +8,14 @@
         "a2a/a2a.py"
       ],
       "primary_file": "a2a/a2a.py",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "deps": [
         "jsonrpc"
       ],
       "tier": "subsystem",
       "category": "protocol",
       "last_updated": "2026-10-24T11:36:28-05:00",
-      "content_hash": "85f5813abe9829621cd44071f47035425e0b7e197ad9bcdac34bac7b3c3c66e8"
+      "content_hash": "cb3342b621ec72ab8dbdba10b1d97320411574e2bb14c42b49569dc791c6b67d"
     },
     "acp": {
       "description": "ACP (Agent Client Protocol) -- Zero-dependency Python implementation",
@@ -215,12 +215,12 @@
         "jsonrpc/jsonrpc.py"
       ],
       "primary_file": "jsonrpc/jsonrpc.py",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "deps": [],
       "tier": "medium",
       "category": "protocol",
       "last_updated": "2026-10-24T14:41:31-05:00",
-      "content_hash": "55c81cdfe08177a5c61e2505a1ce8c9248842f8fc36089a2e81c80491cf6be5b"
+      "content_hash": "4111e685a0428acfe644215b7b4b7fd55730e6714bac43a40953ee771a5be1c5"
     },
     "jsonschema": {
       "description": "JSON Schema flattening, sanitization & validation — zero dependencies, stdlib only",
@@ -254,12 +254,12 @@
         "jwt/jwt.py"
       ],
       "primary_file": "jwt/jwt.py",
-      "version": "0.2.2",
+      "version": "0.2.0",
       "deps": [],
       "tier": "medium",
       "category": "crypto",
-      "last_updated": "2026-12-02T22:45:05-06:00",
-      "content_hash": "deb2c9124cdd44fc931e6c85950fb1cd2beb02f6ec92a71d2310ba0c3503b8ad"
+      "last_updated": "2026-11-11T00:41:48-06:00",
+      "content_hash": "083c050aadc48c481b10bfa66c1b75ffc3d37e03c4ada7366a23f833c929b18f"
     },
     "llmstxt": {
       "description": "llms.txt parser — zero dependencies, stdlib only, Python 3.10+",

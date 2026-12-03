@@ -25,6 +25,17 @@ repos:
         pass_filenames: false
         require_serial: true
 
+      - id: dunder-version-check
+        name: dunder version check
+        description: >-
+          Fail when a module's __version__ constant disagrees with its
+          frontmatter version (zerodep bump keeps both in sync going
+          forward; this only fires after a hand edit).
+        entry: python zerodep.py version-check --dunder
+        language: system
+        pass_filenames: false
+        require_serial: true
+
   - repo: https://github.com/rohaquinlop/complexipy-pre-commit
     rev: v5.1.0
     hooks:

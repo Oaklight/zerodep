@@ -12,7 +12,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 
 | Module | Version | Last Updated |
 |--------|---------|--------------|
-| [a2a](a2a.md) | 0.4.0 | 2026-10-24 |
+| [a2a](a2a.md) | 0.4.1 | 2026-10-24 |
 | [acp](acp.md) | 0.3.7 | 2026-10-31 |
 | [aes](aes.md) | 0.5.0 | 2026-04-20 |
 | [aiosqlite](aiosqlite.md) | 0.1.0 | 2026-09-27 |
@@ -25,15 +25,15 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [dotenv](dotenv.md) | 0.3.1 | 2026-04-27 |
 | [filelock](filelock.md) | 0.3.0 | 2026-04-27 |
 | [frontmatter](frontmatter.md) | 0.3.1 | 2026-11-22 |
-| [httpclient](httpclient.md) | 0.7.4 | 2026-11-11 |
-| [httpserver](httpserver.md) | 0.8.0 | 2026-11-11 |
-| [jsonrpc](jsonrpc.md) | 0.4.0 | 2026-10-24 |
+| [httpclient](httpclient.md) | 0.8.0 | 2026-12-02 |
+| [httpserver](httpserver.md) | 0.9.1 | 2026-12-02 |
+| [jsonrpc](jsonrpc.md) | 0.4.1 | 2026-10-24 |
 | [jsonschema](jsonschema.md) | 0.4.4 | 2026-11-07 |
 | [jsonx](jsonx.md) | 2.1.0 | 2026-11-28 |
 | [jwt](jwt.md) | 0.2.0 | 2026-11-11 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.1 | 2026-04-27 |
-| [mcp](mcp.md) | 0.4.3 | 2026-11-29 |
+| [mcp](mcp.md) | 0.4.4 | 2026-12-02 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |

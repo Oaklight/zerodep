@@ -1191,7 +1191,17 @@ async def _read_request_body(
     if length is not None:
         if length == 0:
             return b""
-        return await _read_exact_body(reader, length, state, timeout)
+        # The per-read timeout inside _iter_exact_body alone only bounds
+        # each individual read, not the whole body -- a trickle just under
+        # that budget per chunk could otherwise run for an unbounded total
+        # time. The buffered path keeps the original whole-body budget by
+        # also wrapping the full read here; the streaming path (built in
+        # _handle_connection) intentionally does not, since a handler is
+        # free to pause between chunks to do its own work without that
+        # time counting against the read budget.
+        return await asyncio.wait_for(
+            _read_exact_body(reader, length, state, timeout), timeout=timeout
+        )
     if headers.get("transfer-encoding", "").lower() == "chunked":
         return await _read_chunked_body(reader, timeout, max_body_size, state)
     return b""
@@ -1918,12 +1928,15 @@ class App:
             result = await _invoke(route.handler, request, **request.path_params)
             return _coerce_response(result)
         except asyncio.TimeoutError as exc:
-            if request._body_source is not None:
-                # The client stalled mid-stream while the handler was
+            if request._body_source is not None and not request._body_source.exhausted:
+                # The client stalled mid-stream while the handler was still
                 # draining request.body_stream() -- same 408 a stalled
                 # buffered body already gets from _reject_read, instead of
                 # the generic 500 below (that path never saw this request,
-                # since the handler had already started).
+                # since the handler had already started). Once the stream
+                # is exhausted the client sent its body correctly, so a
+                # later TimeoutError is the handler's own concern, not a
+                # client-stall signal -- fall through to the generic path.
                 return await self._handle_error(
                     request, HTTPException(408, "Request Timeout")
                 )

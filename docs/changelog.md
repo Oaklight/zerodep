@@ -13,6 +13,7 @@
 ### 问题修复
 
 - **mcp**（v0.4.3）：`MCPClient` 现在拒绝声明 `roots`、`sampling` 或 `elicitation` 的 `ClientCapabilities`。传输层原本除 `ping` 外对服务端发起的请求一律回 `-32601`，调用方因此可能声明客户端无法提供的能力；未知的额外能力仍然照常发送。服务端用 `notifications/cancelled` 结束 `subscriptions/listen` 流时，订阅现在会干净关闭并通过 `cancelled` / `cancel_reason` 暴露原因，而不是因为缺少 `io.modelcontextprotocol/subscriptionId` 抛出 `MCPSubscriptionError`。
+- **mcp**（v0.4.4）：0.4.3 的能力守卫检查的是 `ClientCapabilities` 的具名属性，但 `to_dict()` 会先铺开 `extra` 再叠加具名字段，所以 `extra={"sampling": {}}` 在 `.sampling is None` 的情况下仍会出现在握手里；现在改为检查 `to_dict()` 实际产出的键，并把 `tasks`（同样没有处理函数）也纳入守卫集合。`subscriptions/listen` 收到完全不带订阅 id 的通知（例如与该传输共用连接的服务端日志通知）时不再终止流，只有声明了别的订阅 id 的通知才会终止。取消匹配现在按值比较 `requestId`，兼容 JSON-RPC 合法的整数/字符串两种形式，不再因为服务端把客户端跟踪的整数 id 回显成字符串而匹配失败。针对普通请求（而非订阅）的 `notifications/cancelled` 现在会让该请求以 `MCPRequestCancelled` 失败，而不是让调用方一直等到自己的超时，stdio 与旧版 HTTP+SSE 传输均已覆盖。
 
 ### 基础设施
 

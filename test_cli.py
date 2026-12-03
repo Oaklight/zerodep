@@ -1260,6 +1260,73 @@ def test_installed_cli_uses_the_catalog_under_the_cwd(tmp_path: Path):
     assert r.stderr == ""
 
 
+# ── __version__ / frontmatter drift (version-check --dunder) ──
+
+
+def _run_cli(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(repo / "zerodep.py"), *args],
+        capture_output=True,
+        text=True,
+        cwd=repo,
+    )
+
+
+def test_dunder_check_passes_on_a_consistent_tree(tmp_path: Path):
+    repo = _make_release_repo(tmp_path)
+    r = _run_cli(repo, "version-check", "--dunder")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "no __version__/frontmatter drift" in r.stdout
+
+
+def test_dunder_check_catches_a_drifted_module(tmp_path: Path):
+    repo = _make_release_repo(tmp_path)
+    demo = repo / "demo" / "demo.py"
+    demo.write_text(
+        demo.read_text(encoding="utf-8") + '\n__version__ = "0.0.9"\n',
+        encoding="utf-8",
+    )
+    r = _run_cli(repo, "version-check", "--dunder")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "demo" in r.stdout
+    assert "0.1.0" in r.stdout
+    assert "0.0.9" in r.stdout
+
+
+def test_dunder_check_catches_a_drifted_cli(tmp_path: Path):
+    repo = _make_release_repo(tmp_path)
+    cli = repo / "zerodep.py"
+    text = cli.read_text(encoding="utf-8")
+    patched = re.sub(
+        r'^__version__ = "[^"]+"',
+        '__version__ = "0.0.1"',
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    cli.write_text(patched, encoding="utf-8")
+    r = _run_cli(repo, "version-check", "--dunder")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "zerodep.py" in r.stdout
+    assert "0.0.1" in r.stdout
+
+
+def test_bump_syncs_the_dunder_version_too(tmp_path: Path):
+    repo = _make_release_repo(tmp_path)
+    demo = repo / "demo" / "demo.py"
+    demo.write_text(
+        demo.read_text(encoding="utf-8") + '\n__version__ = "0.1.0"\n',
+        encoding="utf-8",
+    )
+    r = _run_cli(repo, "bump", "demo", "--patch")
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = demo.read_text(encoding="utf-8")
+    assert '# version = "0.1.1"' in text
+    assert '__version__ = "0.1.1"' in text
+    r = _run_cli(repo, "version-check", "--dunder")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def _write_old_style_catalog(root: Path, module: str = "demo") -> None:
     """A catalog as written before ``primary_file`` existed (v2026.10.23)."""
     (root / module).mkdir(parents=True)

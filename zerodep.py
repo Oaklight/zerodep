@@ -2709,8 +2709,30 @@ def _bump_frontmatter_version(filepath: Path, level: str) -> tuple[str, str]:
         f"{m.group(1)}{new_ver}{m.group(5)}",
         1,
     )
+    text = _sync_dunder_version(text, new_ver)
     filepath.write_text(text, encoding="utf-8")
     return old_ver, new_ver
+
+
+_DUNDER_VERSION_RE = re.compile(
+    r'^(__version__\s*=\s*")(\d+\.\d+\.\d+)(")', re.MULTILINE
+)
+
+
+def _sync_dunder_version(text: str, new_ver: str) -> str:
+    """Rewrite a module-level ``__version__ = "X.Y.Z"`` to match *new_ver*.
+
+    A handful of modules (``mcp``, ``a2a``, ``jsonrpc``, ...) also carry a
+    plain ``__version__`` constant for their own wire protocol, separate
+    from the frontmatter ``zerodep bump`` otherwise owns exclusively. Left
+    alone, it silently drifts from the frontmatter on every bump that
+    doesn't also hand-edit it -- which is exactly what happened to all
+    three. A module without this line is returned unchanged.
+    """
+    m = _DUNDER_VERSION_RE.search(text)
+    if m is None:
+        return text
+    return text[: m.start()] + f"{m.group(1)}{new_ver}{m.group(3)}" + text[m.end() :]
 
 
 def cmd_bump(args: argparse.Namespace) -> None:
@@ -3123,12 +3145,66 @@ def cmd_new(args: argparse.Namespace) -> None:
     cmd_manifest(args)
 
 
+def _dunder_version_drift(repo_root: Path, modules: dict) -> list[tuple[str, str, str]]:
+    """Return ``(module, frontmatter_version, dunder_version)`` for every
+    module whose ``__version__`` constant disagrees with its frontmatter.
+
+    Independent of git history, unlike :func:`_find_changed_modules`: a
+    module's own files are the only input, so this is cheap enough for a
+    pre-commit hook on every run, not just a release check.
+    """
+    drifted: list[tuple[str, str, str]] = []
+    for mod_name, mod in sorted(modules.items()):
+        primary = repo_root / mod.get("primary_file", mod["files"][0])
+        text = primary.read_text(encoding="utf-8")
+        m = _DUNDER_VERSION_RE.search(text)
+        if m is None:
+            continue
+        dunder_ver = m.group(2)
+        frontmatter_ver = mod["version"]
+        if dunder_ver != frontmatter_ver:
+            drifted.append((mod_name, frontmatter_ver, dunder_ver))
+    return drifted
+
+
 def cmd_version_check(args: argparse.Namespace) -> None:
     """Check which modules have been modified since their declared version."""
     repo_root = _require_source_tree("version-check")
     modules = _scan_modules(repo_root)
     if not modules:
         _die("no modules found")
+
+    if getattr(args, "dunder", False):
+        drifted = _dunder_version_drift(repo_root, modules)
+        cli_version = _read_declared_version(repo_root)
+        cli_file = repo_root / "zerodep.py"
+        if cli_version is not None and cli_file.exists():
+            m = _DUNDER_VERSION_RE.search(cli_file.read_text(encoding="utf-8"))
+            # zerodep.py has no frontmatter of its own -- the Release
+            # workflow sed's its __version__ to match the CalVer release
+            # tag directly, same source of truth as pyproject.toml's own
+            # `version = "..."`, so compare against that instead of a
+            # module frontmatter line.
+            if m is not None and m.group(2) != cli_version:
+                drifted.append(("zerodep.py (CLI)", cli_version, m.group(2)))
+        if not drifted:
+            _ok("no __version__/frontmatter drift")
+            return
+        headers = ("Module", "Declared", "__version__")
+        rows = [(name, fm, dv) for name, fm, dv in drifted]
+        widths = [max(len(headers[i]), *(len(r[i]) for r in rows)) for i in range(3)]
+        fmt = "  ".join(f"{{:<{w}}}" for w in widths)
+        print(fmt.format(*headers))
+        print(fmt.format(*("-" * w for w in widths)))
+        for row in rows:
+            print(fmt.format(*row))
+        _die(
+            f"{len(drifted)} module(s)/file(s) have a __version__ constant "
+            "that disagrees with its declared version (frontmatter for a "
+            "module, pyproject.toml for zerodep.py itself); `zerodep bump` "
+            "keeps a module's two fields in sync going forward, so this "
+            "should only happen after a hand edit"
+        )
 
     status_map = _find_changed_modules(repo_root, modules)
     display = {
@@ -4295,6 +4371,15 @@ def main(argv: list[str] | None = None) -> None:
         "--strict",
         action="store_true",
         help="exit with code 1 if any module needs a bump",
+    )
+    p_vcheck.add_argument(
+        "--dunder",
+        action="store_true",
+        help=(
+            "check only for __version__/frontmatter drift (fast, no git "
+            "history needed); ignores --strict and ignores the usual "
+            "needs-a-bump check"
+        ),
     )
 
     # release-check

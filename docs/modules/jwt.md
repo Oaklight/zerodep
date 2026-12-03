@@ -50,7 +50,7 @@ RSA/PS modular exponentiation and ECDSA verification have two implementations. `
 
 `BACKEND` is resolved on first access, so an HMAC-only process never pays the library load. The native backend is used when `libcrypto` loads and exports the symbols the module needs. It falls back silently, with identical verification results, when:
 
-- no candidate library is found -- distroless or minimal images, BoringSSL or LibreSSL with a different SONAME, or a Windows `libcrypto-*.dll` outside the loader search path;
+- no candidate library is found -- distroless or minimal images, BoringSSL or LibreSSL with a different SONAME, or a Windows `libcrypto-*.dll` outside the loader search path. Both a python.org build (`<base>\DLLs`) and a conda-forge Miniforge/Miniconda layout (`<base>\Library\bin`) are covered;
 - the build lacks `BN_mod_exp`, `EC_KEY_*` or `ECDSA_*`, for example OpenSSL configured with `no-deprecated`;
 - a native call fails at run time.
 

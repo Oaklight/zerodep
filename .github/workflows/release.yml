@@ -69,8 +69,13 @@ jobs:
               # publish for this release", not "cut a new one".
               REPUBLISH=true
               echo "Tag v${VER} already exists; publishing it to PyPI only"
-            elif [ "$SKIP" = "true" ]; then
+            elif [ "${{ github.event_name }}" = "schedule" ]; then
+              # A scheduled event is delivered late by GitHub (hours, and it
+              # can even be dropped), so by the time it runs the day's tag may
+              # already exist -- typically because a manual release cut it
+              # after the cron tick. That is not an error: skip the run.
               echo "Tag v${VER} already exists; the scheduled run has nothing to do"
+              SKIP=true
             else
               echo "::error::Tag v${VER} already exists (pass an explicit version to re-publish)"
               exit 1

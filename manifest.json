@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-03T05:36:21.885539+00:00",
+  "generated": "2026-12-03T06:04:02.688012+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -14,7 +14,7 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-10-24T11:36:28-05:00",
+      "last_updated": "2026-12-02T23:37:38-06:00",
       "content_hash": "cb3342b621ec72ab8dbdba10b1d97320411574e2bb14c42b49569dc791c6b67d"
     },
     "acp": {
@@ -219,7 +219,7 @@
       "deps": [],
       "tier": "medium",
       "category": "protocol",
-      "last_updated": "2026-10-24T14:41:31-05:00",
+      "last_updated": "2026-12-02T23:37:38-06:00",
       "content_hash": "4111e685a0428acfe644215b7b4b7fd55730e6714bac43a40953ee771a5be1c5"
     },
     "jsonschema": {
@@ -254,12 +254,12 @@
         "jwt/jwt.py"
       ],
       "primary_file": "jwt/jwt.py",
-      "version": "0.2.0",
+      "version": "0.2.2",
       "deps": [],
       "tier": "medium",
       "category": "crypto",
-      "last_updated": "2026-11-11T00:41:48-06:00",
-      "content_hash": "083c050aadc48c481b10bfa66c1b75ffc3d37e03c4ada7366a23f833c929b18f"
+      "last_updated": "2026-12-02T22:45:05-06:00",
+      "content_hash": "deb2c9124cdd44fc931e6c85950fb1cd2beb02f6ec92a71d2310ba0c3503b8ad"
     },
     "llmstxt": {
       "description": "llms.txt parser — zero dependencies, stdlib only, Python 3.10+",

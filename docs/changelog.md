@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Infrastructure
+
+- **ci**: a scheduled release whose day already has a tag now skips instead of failing. GitHub delivers scheduled events hours late (and can drop them), so the 09:17 UTC run often executes after a manual release cut that day's tag; the no-change guard did not cover the case because a commit had landed since the tag, so run 46292373344 (2026-11-29) died on the tag collision. A schedule run is best-effort, so an existing tag is now a no-op; manual dispatch without an explicit version still errors and an explicit version still re-publishes.
+
 ## [2026.12.3] - 2026-12-03
 
 ### Features

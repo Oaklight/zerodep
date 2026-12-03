@@ -209,3 +209,63 @@ class TestStreamBodyStallAnswers408:
         status_line = response.split(b"\r\n", 1)[0]
         assert b" 408 " in status_line
         assert b" 500 " not in status_line
+
+
+class TestBufferedBodyWholeRequestTimeoutBudget:
+    """Regression for PR #346 review (round 2): the per-read timeout added
+    to _iter_exact_body must not replace the buffered path's whole-body
+    budget -- a slow trickle, each read under the budget, must still time
+    out if the total exceeds it, exactly as before this feature existed."""
+
+    def test_trickled_buffered_body_still_times_out(self):
+        app = _build_app(read_timeout=0.5)
+
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=10)
+            try:
+                sock.sendall(
+                    b"POST /buffered-echo HTTP/1.1\r\n"
+                    b"Host: x\r\nContent-Length: 4\r\n\r\n"
+                )
+                # Each byte arrives well inside the 0.5s per-read budget,
+                # but the four of them take 1.2s in total -- the server
+                # closes mid-trickle, so later sends may hit a broken pipe.
+                import time
+
+                try:
+                    for byte in b"abcd":
+                        sock.sendall(bytes([byte]))
+                        time.sleep(0.3)
+                except OSError:
+                    pass
+                data = sock.recv(4096)
+            finally:
+                sock.close()
+        assert b" 408 " in data.split(b"\r\n", 1)[0]
+
+
+class TestStreamBodyTimeoutOnlyWhileUnexhausted:
+    """Regression for PR #346 review (round 2): once request.body_stream()
+    is fully drained, a later TimeoutError is the handler's own concern,
+    not a client-stall signal, and must not be mapped to 408."""
+
+    def test_handlers_own_timeout_after_full_drain_stays_500(self):
+        import asyncio
+
+        app = App(read_timeout=5)
+
+        @app.post("/slow-after-drain", stream_body=True)
+        async def slow_after_drain(request):
+            async for _chunk in request.body_stream():
+                pass
+            await asyncio.wait_for(asyncio.sleep(1), timeout=0.1)
+            return JSONResponse({"ok": True})
+
+        with _live(app):
+            response = _exchange(
+                b"POST /slow-after-drain HTTP/1.1\r\n"
+                b"Host: x\r\nContent-Length: 5\r\n\r\nhello",
+                app.host,
+                app.port,
+            )
+        assert b" 500 " in response.split(b"\r\n", 1)[0]

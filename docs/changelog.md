@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Features
+
+- **httpserver** (v0.9.0), **httpclient** (v0.8.0): opt-in streaming request bodies, so a large upload no longer has to be buffered whole on either side. `@app.route(..., stream_body=True)` (and the `get`/`post`/`put`/`delete`/`patch` shorthands) skips the framework's eager body read; the handler drains `request.body_stream()` itself instead of reading `request.body`. A handler that returns without draining it gets a best-effort drain up to the existing rejection budget, then the connection closes, mirroring the rule an outbound `StreamingResponse` already follows. A chunked body that exceeds `max_body_size` mid-stream still raises the same `HTTPException(413)` through the normal handler/hook path. `httpclient`'s `data=` now also accepts a file-like object or a sync/async iterable of `bytes`: a known length is sent as `Content-Length`, otherwise as `Transfer-Encoding: chunked`. A redirect or a stale-connection retry replays a seekable source by rewinding it; a one-shot, non-seekable source now raises `HttpBodyNotReplayableError` instead of silently resending an empty body. Benchmarked at 128 MiB: streaming keeps peak RSS flat on both sides instead of growing with the body size.
+
 ### Bug Fixes
 
 - **mcp** (v0.4.3): `MCPClient` now refuses a `ClientCapabilities` that advertises `roots`, `sampling` or `elicitation`. The transport already answered every server-initiated request except `ping` with `-32601`, so a caller could declare a capability the client cannot serve; unknown extra capabilities are still sent through. A server that ends a `subscriptions/listen` stream with `notifications/cancelled` now closes the subscription cleanly and exposes `cancelled` / `cancel_reason`, instead of raising `MCPSubscriptionError` for a missing `io.modelcontextprotocol/subscriptionId`.

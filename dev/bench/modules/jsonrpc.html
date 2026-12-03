@@ -125,29 +125,29 @@ td { white-space: nowrap; }
 <h1>jsonrpc</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 2d93d76 | Commit: 2d93d769 | 2026-11-30T23:03:44.634047+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-30T23:03:44.634047+00:00"></span></p>
+<p class="meta">Version: 48dacc7 | Commit: 48dacc71 | 2026-12-03T07:27:01.322563+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-03T07:27:01.322563+00:00"></span></p>
 <h2>jsonrpc</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Dispatch Batch</td><td>zerodep</td><td>jsonrpcserver</td><td>143.0 µs</td><td>2.73 ms</td><td>7.0K</td><td>366.9</td><td title="CV=5.5% | rounds=5383">138.6 µs</td><td title="CV=5.5% | rounds=5383">281.9 µs</td><td title="CV=5.5% | rounds=5383">7.9 µs</td><td title="CV=5.5% | rounds=5383">153.1 µs</td><td title="CV=2.8% | rounds=324">2.64 ms</td><td title="CV=2.8% | rounds=324">3.52 ms</td><td title="CV=2.8% | rounds=324">77.4 µs</td><td title="CV=2.8% | rounds=324">2.85 ms</td><td class="ratio-cell faster">19.1x faster</td></tr>
-<tr><td>Dispatch Error</td><td>zerodep</td><td>jsonrpcserver</td><td>10.3 µs</td><td>130.6 µs</td><td>97.3K</td><td>7.7K</td><td title="CV=918.1% | rounds=18419">8.8 µs</td><td title="CV=918.1% | rounds=18419">12.81 ms</td><td title="CV=918.1% | rounds=18419">94.3 µs</td><td title="CV=918.1% | rounds=18419">10.1 µs</td><td title="CV=7.0% | rounds=3293">123.7 µs</td><td title="CV=7.0% | rounds=3293">247.9 µs</td><td title="CV=7.0% | rounds=3293">9.2 µs</td><td title="CV=7.0% | rounds=3293">146.8 µs</td><td class="ratio-cell faster">12.7x faster</td></tr>
-<tr><td>Dispatch Not Found</td><td>zerodep</td><td>jsonrpcserver</td><td>7.7 µs</td><td>106.1 µs</td><td>129.4K</td><td>9.4K</td><td title="CV=14.4% | rounds=32135">7.3 µs</td><td title="CV=14.4% | rounds=32135">48.8 µs</td><td title="CV=14.4% | rounds=32135">1.1 µs</td><td title="CV=14.4% | rounds=32135">7.8 µs</td><td title="CV=13.1% | rounds=4047">96.8 µs</td><td title="CV=13.1% | rounds=4047">243.0 µs</td><td title="CV=13.1% | rounds=4047">13.9 µs</td><td title="CV=13.1% | rounds=4047">140.2 µs</td><td class="ratio-cell faster">13.7x faster</td></tr>
-<tr><td>Dispatch Success</td><td>zerodep</td><td>jsonrpcserver</td><td>7.5 µs</td><td>138.3 µs</td><td>133.2K</td><td>7.2K</td><td title="CV=15.5% | rounds=11193">7.1 µs</td><td title="CV=15.5% | rounds=11193">46.5 µs</td><td title="CV=15.5% | rounds=11193">1.2 µs</td><td title="CV=15.5% | rounds=11193">7.6 µs</td><td title="CV=6.7% | rounds=1160">131.1 µs</td><td title="CV=6.7% | rounds=1160">215.0 µs</td><td title="CV=6.7% | rounds=1160">9.2 µs</td><td title="CV=6.7% | rounds=1160">156.2 µs</td><td class="ratio-cell faster">18.4x faster</td></tr>
+<tr><td>Dispatch Batch</td><td>zerodep</td><td>jsonrpcserver</td><td>139.9 µs</td><td>2.74 ms</td><td>7.1K</td><td>365.5</td><td title="CV=5.6% | rounds=4354">135.4 µs</td><td title="CV=5.6% | rounds=4354">260.9 µs</td><td title="CV=5.6% | rounds=4354">7.8 µs</td><td title="CV=5.6% | rounds=4354">150.1 µs</td><td title="CV=5.2% | rounds=319">2.62 ms</td><td title="CV=5.2% | rounds=319">4.06 ms</td><td title="CV=5.2% | rounds=319">142.0 µs</td><td title="CV=5.2% | rounds=319">2.89 ms</td><td class="ratio-cell faster">19.6x faster</td></tr>
+<tr><td>Dispatch Error</td><td>zerodep</td><td>jsonrpcserver</td><td>9.4 µs</td><td>131.1 µs</td><td>106.9K</td><td>7.6K</td><td title="CV=17.5% | rounds=15411">8.9 µs</td><td title="CV=17.5% | rounds=15411">52.1 µs</td><td title="CV=17.5% | rounds=15411">1.6 µs</td><td title="CV=17.5% | rounds=15411">9.6 µs</td><td title="CV=7.5% | rounds=3255">123.6 µs</td><td title="CV=7.5% | rounds=3255">243.5 µs</td><td title="CV=7.5% | rounds=3255">9.9 µs</td><td title="CV=7.5% | rounds=3255">148.8 µs</td><td class="ratio-cell faster">14.0x faster</td></tr>
+<tr><td>Dispatch Not Found</td><td>zerodep</td><td>jsonrpcserver</td><td>7.7 µs</td><td>104.0 µs</td><td>130.6K</td><td>9.6K</td><td title="CV=19.0% | rounds=23788">7.3 µs</td><td title="CV=19.0% | rounds=23788">82.8 µs</td><td title="CV=19.0% | rounds=23788">1.5 µs</td><td title="CV=19.0% | rounds=23788">7.7 µs</td><td title="CV=10.4% | rounds=4047">96.5 µs</td><td title="CV=10.4% | rounds=4047">270.1 µs</td><td title="CV=10.4% | rounds=4047">10.8 µs</td><td title="CV=10.4% | rounds=4047">122.8 µs</td><td class="ratio-cell faster">13.6x faster</td></tr>
+<tr><td>Dispatch Success</td><td>zerodep</td><td>jsonrpcserver</td><td>8.1 µs</td><td>138.3 µs</td><td>124.2K</td><td>7.2K</td><td title="CV=612.0% | rounds=9003">6.9 µs</td><td title="CV=612.0% | rounds=9003">4.68 ms</td><td title="CV=612.0% | rounds=9003">49.3 µs</td><td title="CV=612.0% | rounds=9003">7.7 µs</td><td title="CV=7.1% | rounds=1191">130.8 µs</td><td title="CV=7.1% | rounds=1191">211.6 µs</td><td title="CV=7.1% | rounds=1191">9.9 µs</td><td title="CV=7.1% | rounds=1191">156.6 µs</td><td class="ratio-cell faster">17.2x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Deserialize From Dict</td><td>request_from_dict</td><td>913.4 ns</td><td>1.09M</td><td title="CV=31.7% | rounds=173281">861.0 ns</td><td title="CV=31.7% | rounds=173281">19.2 µs</td><td title="CV=31.7% | rounds=173281">289.7 ns</td><td title="CV=31.7% | rounds=173281">931.0 ns</td></tr>
-<tr><td>Deserialize From Dict</td><td>response_from_dict</td><td>920.9 ns</td><td>1.09M</td><td title="CV=36.8% | rounds=121419">861.0 ns</td><td title="CV=36.8% | rounds=121419">37.6 µs</td><td title="CV=36.8% | rounds=121419">338.8 ns</td><td title="CV=36.8% | rounds=121419">932.0 ns</td></tr>
-<tr><td>Id Generation</td><td>next_id</td><td>102.0 ns</td><td>9.80M</td><td title="CV=13.7% | rounds=58470">94.8 ns</td><td title="CV=13.7% | rounds=58470">482.3 ns</td><td title="CV=13.7% | rounds=58470">13.9 ns</td><td title="CV=13.7% | rounds=58470">104.1 ns</td></tr>
-<tr><td>Json Round Trip</td><td>json_round_trip</td><td>6.5 µs</td><td>153.1K</td><td title="CV=18.0% | rounds=28300">6.2 µs</td><td title="CV=18.0% | rounds=28300">50.9 µs</td><td title="CV=18.0% | rounds=28300">1.2 µs</td><td title="CV=18.0% | rounds=28300">6.5 µs</td></tr>
-<tr><td>Serialize To Dict</td><td>request_to_dict</td><td>363.3 ns</td><td>2.75M</td><td title="CV=17.3% | rounds=187970">339.2 ns</td><td title="CV=17.3% | rounds=187970">3.8 µs</td><td title="CV=17.3% | rounds=187970">63.0 ns</td><td title="CV=17.3% | rounds=187970">370.0 ns</td></tr>
-<tr><td>Serialize To Dict</td><td>response_to_dict</td><td>296.1 ns</td><td>3.38M</td><td title="CV=15.3% | rounds=164963">282.0 ns</td><td title="CV=15.3% | rounds=164963">4.2 µs</td><td title="CV=15.3% | rounds=164963">45.3 ns</td><td title="CV=15.3% | rounds=164963">297.6 ns</td></tr>
+<tr><td>Deserialize From Dict</td><td>request_from_dict</td><td>921.5 ns</td><td>1.09M</td><td title="CV=38.4% | rounds=163908">851.0 ns</td><td title="CV=38.4% | rounds=163908">56.5 µs</td><td title="CV=38.4% | rounds=163908">353.7 ns</td><td title="CV=38.4% | rounds=163908">942.0 ns</td></tr>
+<tr><td>Deserialize From Dict</td><td>response_from_dict</td><td>924.2 ns</td><td>1.08M</td><td title="CV=32.5% | rounds=88091">871.0 ns</td><td title="CV=32.5% | rounds=88091">20.8 µs</td><td title="CV=32.5% | rounds=88091">300.3 ns</td><td title="CV=32.5% | rounds=88091">942.0 ns</td></tr>
+<tr><td>Id Generation</td><td>next_id</td><td>100.4 ns</td><td>9.96M</td><td title="CV=12.7% | rounds=58303">95.1 ns</td><td title="CV=12.7% | rounds=58303">383.8 ns</td><td title="CV=12.7% | rounds=58303">12.8 ns</td><td title="CV=12.7% | rounds=58303">103.1 ns</td></tr>
+<tr><td>Json Round Trip</td><td>json_round_trip</td><td>6.5 µs</td><td>154.4K</td><td title="CV=18.3% | rounds=26164">6.2 µs</td><td title="CV=18.3% | rounds=26164">55.0 µs</td><td title="CV=18.3% | rounds=26164">1.2 µs</td><td title="CV=18.3% | rounds=26164">6.5 µs</td></tr>
+<tr><td>Serialize To Dict</td><td>request_to_dict</td><td>494.3 ns</td><td>2.02M</td><td title="CV=39.2% | rounds=199204">460.0 ns</td><td title="CV=39.2% | rounds=199204">18.6 µs</td><td title="CV=39.2% | rounds=199204">193.6 ns</td><td title="CV=39.2% | rounds=199204">511.0 ns</td></tr>
+<tr><td>Serialize To Dict</td><td>response_to_dict</td><td>432.8 ns</td><td>2.31M</td><td title="CV=56.2% | rounds=191571">370.0 ns</td><td title="CV=56.2% | rounds=191571">30.6 µs</td><td title="CV=56.2% | rounds=191571">243.1 ns</td><td title="CV=56.2% | rounds=191571">701.0 ns</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -218,13 +218,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [6991.520903523513, 97317.82736670332, 129388.21635823461, 133205.48082248511],
+        data: [7145.771592125866, 106861.4354054086, 130581.98531891993, 124177.46395641493],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "jsonrpcserver" + ' (ops/s)',
-        data: [366.9317833366786, 7656.393663452451, 9423.605792106295, 7232.15470367189],
+        data: [365.4846908569685, 7626.085265876421, 9618.881312226778, 7231.294038794159],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

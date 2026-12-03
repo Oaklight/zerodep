@@ -125,16 +125,16 @@ td { white-space: nowrap; }
 <h1>retry</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 2d93d76 | Commit: 2d93d769 | 2026-11-30T23:03:44.634047+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-11-30T23:03:44.634047+00:00"></span></p>
+<p class="meta">Version: 48dacc7 | Commit: 48dacc71 | 2026-12-03T07:27:01.322563+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-03T07:27:01.322563+00:00"></span></p>
 <h2>retry</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Backoff Calculation</td><td>zerodep</td><td>tenacity</td><td>3.7 µs</td><td>14.2 µs</td><td>271.3K</td><td>70.3K</td><td title="CV=20.5% | rounds=92937">3.5 µs</td><td title="CV=20.5% | rounds=92937">66.4 µs</td><td title="CV=20.5% | rounds=92937">754.8 ns</td><td title="CV=20.5% | rounds=92937">3.8 µs</td><td title="CV=11.6% | rounds=35879">13.7 µs</td><td title="CV=11.6% | rounds=35879">89.9 µs</td><td title="CV=11.6% | rounds=35879">1.7 µs</td><td title="CV=11.6% | rounds=35879">14.2 µs</td><td class="ratio-cell faster">3.9x faster</td></tr>
-<tr><td>Decorator Overhead</td><td>zerodep</td><td>tenacity</td><td>257.5 ns</td><td>20.1 µs</td><td>3.88M</td><td>49.7K</td><td title="CV=17.2% | rounds=185529">245.9 ns</td><td title="CV=17.2% | rounds=185529">3.4 µs</td><td title="CV=17.2% | rounds=185529">44.4 ns</td><td title="CV=17.2% | rounds=185529">258.4 ns</td><td title="CV=92.9% | rounds=10622">16.1 µs</td><td title="CV=92.9% | rounds=10622">1.12 ms</td><td title="CV=92.9% | rounds=10622">18.7 µs</td><td title="CV=92.9% | rounds=10622">28.0 µs</td><td class="ratio-cell faster">78.1x faster</td></tr>
-<tr><td>Retry With Failures</td><td>zerodep</td><td>tenacity</td><td>124.6 µs</td><td>194.8 µs</td><td>8.0K</td><td>5.1K</td><td title="CV=6.8% | rounds=6220">68.3 µs</td><td title="CV=6.8% | rounds=6220">163.6 µs</td><td title="CV=6.8% | rounds=6220">8.4 µs</td><td title="CV=6.8% | rounds=6220">128.8 µs</td><td title="CV=10.3% | rounds=3410">141.0 µs</td><td title="CV=10.3% | rounds=3410">430.8 µs</td><td title="CV=10.3% | rounds=3410">20.1 µs</td><td title="CV=10.3% | rounds=3410">214.9 µs</td><td class="ratio-cell faster">1.6x faster</td></tr>
+<tr><td>Backoff Calculation</td><td>zerodep</td><td>tenacity</td><td>3.6 µs</td><td>14.3 µs</td><td>277.6K</td><td>69.9K</td><td title="CV=18.4% | rounds=87781">3.4 µs</td><td title="CV=18.4% | rounds=87781">66.8 µs</td><td title="CV=18.4% | rounds=87781">661.9 ns</td><td title="CV=18.4% | rounds=87781">3.7 µs</td><td title="CV=11.5% | rounds=36996">13.8 µs</td><td title="CV=11.5% | rounds=36996">94.8 µs</td><td title="CV=11.5% | rounds=36996">1.6 µs</td><td title="CV=11.5% | rounds=36996">14.3 µs</td><td class="ratio-cell faster">4.0x faster</td></tr>
+<tr><td>Decorator Overhead</td><td>zerodep</td><td>tenacity</td><td>259.1 ns</td><td>19.7 µs</td><td>3.86M</td><td>50.8K</td><td title="CV=16.6% | rounds=187970">247.5 ns</td><td title="CV=16.6% | rounds=187970">4.9 µs</td><td title="CV=16.6% | rounds=187970">43.0 ns</td><td title="CV=16.6% | rounds=187970">258.5 ns</td><td title="CV=114.8% | rounds=9973">16.0 µs</td><td title="CV=114.8% | rounds=9973">1.38 ms</td><td title="CV=114.8% | rounds=9973">22.6 µs</td><td title="CV=114.8% | rounds=9973">27.1 µs</td><td class="ratio-cell faster">75.9x faster</td></tr>
+<tr><td>Retry With Failures</td><td>zerodep</td><td>tenacity</td><td>124.4 µs</td><td>190.5 µs</td><td>8.0K</td><td>5.2K</td><td title="CV=5.7% | rounds=6053">81.3 µs</td><td title="CV=5.7% | rounds=6053">170.7 µs</td><td title="CV=5.7% | rounds=6053">7.1 µs</td><td title="CV=5.7% | rounds=6053">128.2 µs</td><td title="CV=10.8% | rounds=3399">136.6 µs</td><td title="CV=10.8% | rounds=3399">477.6 µs</td><td title="CV=10.8% | rounds=3399">20.6 µs</td><td title="CV=10.8% | rounds=3399">213.1 µs</td><td class="ratio-cell faster">1.5x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -206,13 +206,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [271277.55792220077, 3882948.40529484, 8026.219786417996],
+        data: [277628.0916456119, 3859990.4834608417, 8037.456389838862],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "tenacity" + ' (ops/s)',
-        data: [70283.04851864491, 49722.48491821356, 5132.546500706386],
+        data: [69917.25430259279, 50849.971837235375, 5249.908892314519],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

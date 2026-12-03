@@ -179,3 +179,33 @@ class TestBodyStreamMisuse:
             )
         assert b" 500 " in response.split(b"\r\n", 1)[0]
         assert errors and "stream_body=True" in errors[0]
+
+
+class TestStreamBodyStallAnswers408:
+    """Regression for PR #346 review: a client that stalls mid-stream must
+    get the same 408 a stalled buffered body already gets, not an
+    unbounded hang (Content-Length) or a generic 500 (chunked)."""
+
+    def test_stalled_content_length_body_answers_408(self):
+        app = _build_app(read_timeout=0.3)
+        with _live(app):
+            response = _exchange(
+                b"POST /stream-echo HTTP/1.1\r\n"
+                b"Host: x\r\nContent-Length: 100\r\n\r\nhi",
+                app.host,
+                app.port,
+            )
+        assert b" 408 " in response.split(b"\r\n", 1)[0]
+
+    def test_stalled_chunked_body_answers_408_not_500(self):
+        app = _build_app(read_timeout=0.3)
+        with _live(app):
+            response = _exchange(
+                b"POST /stream-echo HTTP/1.1\r\n"
+                b"Host: x\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n",
+                app.host,
+                app.port,
+            )
+        status_line = response.split(b"\r\n", 1)[0]
+        assert b" 408 " in status_line
+        assert b" 500 " not in status_line

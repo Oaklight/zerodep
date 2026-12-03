@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-03T01:34:39.314214+00:00",
+  "generated": "2026-12-03T03:48:21.661125+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -193,8 +193,8 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-11-11T06:04:21-06:00",
-      "content_hash": "435d5f372964ecc0f07e05bfd2f46d9c7cda57ff25c0d3b3b9fbde24f6de4e92"
+      "last_updated": "2026-12-02T20:57:34-06:00",
+      "content_hash": "a2c34895b77fe4c4e157d76b86193e819a8300f6158357e275fa3c7b4eacd9d8"
     },
     "httpserver": {
       "description": "Zero-dependency async HTTP server with decorator-based routing",
@@ -206,8 +206,8 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-11-11T05:32:51-06:00",
-      "content_hash": "fc68ed33feca7a1842cebea83d6ef25142aec4b8338de72cc17491c5e77a4553"
+      "last_updated": "2026-12-02T20:57:34-06:00",
+      "content_hash": "7669122482a1900838cd0adecccedb1e32e415907353d6bfeb677980f0f19b02"
     },
     "jsonrpc": {
       "description": "JSON-RPC 2.0 -- Zero-dependency Python implementation",

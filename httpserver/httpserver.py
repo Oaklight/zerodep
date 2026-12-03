@@ -1191,9 +1191,7 @@ async def _read_request_body(
     if length is not None:
         if length == 0:
             return b""
-        return await asyncio.wait_for(
-            _read_exact_body(reader, length, state), timeout=timeout
-        )
+        return await _read_exact_body(reader, length, state, timeout)
     if headers.get("transfer-encoding", "").lower() == "chunked":
         return await _read_chunked_body(reader, timeout, max_body_size, state)
     return b""
@@ -1236,6 +1234,7 @@ async def _iter_exact_body(
     reader: asyncio.StreamReader,
     length: int,
     state: _ReadState | None,
+    timeout: float | None = None,
 ) -> AsyncGenerator[bytes, None]:
     """Yield *length* body bytes as they arrive, counting them in *state*.
 
@@ -1243,13 +1242,21 @@ async def _iter_exact_body(
     cancels the read on a timeout, and lets a caller consume the body one
     chunk at a time instead of buffering it whole.
 
+    Each individual read is bounded by *timeout*, the same per-operation
+    budget :func:`_iter_chunked_body` already applies -- a streaming
+    consumer that pauses between chunks to do its own work does not have
+    that time count against the budget, but a client that stalls mid-read
+    still times out instead of parking the handler forever.
+
     Raises:
         asyncio.IncompleteReadError: If the stream ends first.
+        asyncio.TimeoutError: If a single read exceeds *timeout*.
     """
     received: list[bytes] = []
     remaining = length
     while remaining:
-        chunk = await reader.read(min(remaining, 65536))
+        read = reader.read(min(remaining, 65536))
+        chunk = await (asyncio.wait_for(read, timeout=timeout) if timeout else read)
         if not chunk:
             raise asyncio.IncompleteReadError(b"".join(received), length)
         received.append(chunk)
@@ -1263,9 +1270,12 @@ async def _read_exact_body(
     reader: asyncio.StreamReader,
     length: int,
     state: _ReadState | None,
+    timeout: float | None = None,
 ) -> bytes:
     """Read *length* body bytes into one buffer. See :func:`_iter_exact_body`."""
-    return b"".join([chunk async for chunk in _iter_exact_body(reader, length, state)])
+    return b"".join(
+        [chunk async for chunk in _iter_exact_body(reader, length, state, timeout)]
+    )
 
 
 async def _iter_chunked_body(
@@ -1907,6 +1917,21 @@ class App:
         try:
             result = await _invoke(route.handler, request, **request.path_params)
             return _coerce_response(result)
+        except asyncio.TimeoutError as exc:
+            if request._body_source is not None:
+                # The client stalled mid-stream while the handler was
+                # draining request.body_stream() -- same 408 a stalled
+                # buffered body already gets from _reject_read, instead of
+                # the generic 500 below (that path never saw this request,
+                # since the handler had already started).
+                return await self._handle_error(
+                    request, HTTPException(408, "Request Timeout")
+                )
+            logger.exception(
+                "Unhandled exception in handler %s",
+                getattr(route.handler, "__name__", repr(route.handler)),
+            )
+            return await self._handle_error(request, exc)
         except HTTPException as exc:
             return await self._handle_error(request, exc)
         except Exception as exc:
@@ -2245,7 +2270,9 @@ class App:
                             headers, self.max_body_size, read_state
                         )
                         if length is not None:
-                            gen = _iter_exact_body(reader, length, read_state)
+                            gen = _iter_exact_body(
+                                reader, length, read_state, self.read_timeout
+                            )
                         elif headers.get("transfer-encoding", "").lower() == "chunked":
                             gen = _iter_chunked_body(
                                 reader,

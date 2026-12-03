@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- **mcp** (v0.4.3): `MCPClient` now refuses a `ClientCapabilities` that advertises `roots`, `sampling` or `elicitation`. The transport already answered every server-initiated request except `ping` with `-32601`, so a caller could declare a capability the client cannot serve; unknown extra capabilities are still sent through. A server that ends a `subscriptions/listen` stream with `notifications/cancelled` now closes the subscription cleanly and exposes `cancelled` / `cancel_reason`, instead of raising `MCPSubscriptionError` for a missing `io.modelcontextprotocol/subscriptionId`.
+
 ### Infrastructure
 
 - **docs**: the Read the Docs builds failed to collect `aiosqlite`, `profiler` and `s3` because the mkdocstrings `paths` list in `mkdocs.yml` was maintained by hand. `generate_module_index.py --mkdocs` now rewrites that block from `manifest.json`, and the make targets plus `zerodep release-check` use it, so adding a module no longer breaks the docs build.

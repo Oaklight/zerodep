@@ -84,6 +84,7 @@ import os
 import select
 import socket
 import ssl
+import stat
 import struct
 import threading
 import time
@@ -3158,7 +3159,25 @@ def _sync_request(
 
             try:
                 try:
-                    conn.request(method, request_path, body=body, headers=req_headers)
+                    chunked = (
+                        req_headers.get("transfer-encoding", "").lower() == "chunked"
+                    )
+                    if not chunked and (
+                        body is not None
+                        and not isinstance(body, bytes)
+                        and "content-length" not in req_headers
+                    ):
+                        chunked = True
+                        _headers_set_default(
+                            req_headers, "Transfer-Encoding", "chunked"
+                        )
+                    conn.request(
+                        method,
+                        request_path,
+                        body=body,
+                        headers=req_headers,
+                        encode_chunked=chunked,
+                    )
                     resp = conn.getresponse()
                     resp_version = resp.version
                     _emit_timing(on_timing, timing_start, "headers_received")
@@ -3978,12 +3997,13 @@ async def _async_request(
         resp_headers: dict[str, str] = {}
         try:
             try:
-                chunked = (
+                chunked = req_headers.get("transfer-encoding", "").lower() == "chunked"
+                if not chunked and (
                     body is not None
                     and not isinstance(body, bytes)
                     and "content-length" not in req_headers
-                )
-                if chunked:
+                ):
+                    chunked = True
                     _headers_set_default(req_headers, "Transfer-Encoding", "chunked")
                 raw_request = _build_raw_http_request(
                     method,
@@ -4164,11 +4184,12 @@ def _prepare_body(
     as text parts in the multipart body. When data is a dict without files,
     it is URL-encoded as application/x-www-form-urlencoded.
 
-    A file-like object (anything with ``.read``) or an iterable/async
-    iterable of ``bytes`` (excluding ``bytes``, ``str``, ``dict`` and plain
-    ``list``, which already have dedicated branches above) passes through
+    A file-like object (anything with ``.read``) or a sync/async iterable of
+    ``bytes`` chunks (a list or tuple of chunks included) passes through
     unread: the caller gets to stream a large upload without this module
-    materializing it into one ``bytes`` object first.
+    materializing it into one ``bytes`` object first. ``bytes``, ``str``,
+    ``dict``, ``bytearray`` and ``memoryview`` all have dedicated branches
+    above and never reach the generic iterable branch.
 
     Returns:
         (body, content_type) tuple.  ``body`` is the stream source itself
@@ -4194,32 +4215,47 @@ def _prepare_body(
         return data.encode("utf-8"), "application/x-www-form-urlencoded"
     if isinstance(data, bytes):
         return data, "application/octet-stream"
+    if isinstance(data, (bytearray, memoryview)):
+        # Already fully in memory, unlike a lazy stream source -- send it
+        # the same way a bytes body is sent, with a correct byte-length
+        # Content-Length, instead of letting it fall into the chunk-iterable
+        # branch below where iterating yields ints, not bytes.
+        return bytes(data), "application/octet-stream"
     if data is not None and hasattr(data, "read"):
         return data, "application/octet-stream"
-    if isinstance(
-        data, (AsyncIterator, AsyncIterable, Iterator, Iterable)
-    ) and not isinstance(data, list):
+    if isinstance(data, (AsyncIterator, AsyncIterable, Iterator, Iterable)):
         return data, "application/octet-stream"
     return None, None
 
 
 def _known_stream_length(body: _StreamBody) -> int | None:
-    """Best-effort byte length of a streaming body, or ``None`` when unknowable.
+    """Best-effort byte length of a seekable body, or ``None`` when unknowable.
 
-    Tries a real file's size minus its current position first (works for
-    any seekable file object, not only ones opened by this module), then
-    falls back to ``len()`` for a sized iterable. ``body`` is duck-typed
-    here, not one of the concrete protocols in ``_StreamBody``, so this
-    goes through ``Any`` on purpose.
+    Only a real byte buffer's remaining size is meaningful here: ``len()``
+    on a chunk iterable (e.g. a ``list``/``tuple`` of ``bytes`` pieces or a
+    generator) counts items, not bytes, so it is never used as a fallback --
+    doing so previously sent a wrong ``Content-Length`` and silently
+    truncated the body. Tries a real file's size minus its current position
+    first (guarded to a regular file, since a pipe/socket/character device
+    reports a ``st_size`` that is not the remaining byte count), then a
+    ``seek(0, 2)``/``tell()`` probe for a seekable non-file buffer such as
+    ``io.BytesIO``, restoring the original position afterward. ``body`` is
+    duck-typed here, not one of the concrete protocols in ``_StreamBody``,
+    so this goes through ``Any`` on purpose.
     """
     dynamic: Any = body
     try:
-        return os.fstat(dynamic.fileno()).st_size - dynamic.tell()
+        st = os.fstat(dynamic.fileno())
+        if stat.S_ISREG(st.st_mode):
+            return st.st_size - dynamic.tell()
     except (OSError, AttributeError, io.UnsupportedOperation, ValueError):
         pass
     try:
-        return len(dynamic)
-    except TypeError:
+        pos = dynamic.tell()
+        end = dynamic.seek(0, 2)
+        dynamic.seek(pos)
+        return end - pos
+    except (OSError, AttributeError, io.UnsupportedOperation, ValueError):
         return None
 
 

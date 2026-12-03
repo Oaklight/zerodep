@@ -54,7 +54,10 @@ bench-qr = [
     "Pillow==12.3.0; python_version < '3.11'",
 ]
 bench-http = [
-    "httpx==0.28.1",
+    # [socks] pulls in socksio: the SOCKS5 proxy benchmark rows in
+    # httpclient/test_httpclient_benchmark.py raise ImportError without it
+    # (#328).
+    "httpx[socks]==0.28.1",
 ]
 bench-dotenv = [
     "python-dotenv==1.2.2",

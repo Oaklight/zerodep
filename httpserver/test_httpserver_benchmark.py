@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import threading
 
@@ -339,3 +340,89 @@ class TestLargePayload:
 
     def test_bottle(self, benchmark, bottle_url):
         benchmark(post, f"{bottle_url}/echo", json=LARGE_PAYLOAD)
+
+
+# ── Streaming upload memory (zerodep#343) ──
+
+# ``ru_maxrss`` is a process-wide, monotonic peak that never drops back
+# down, and this harness runs server and client in one process (threads,
+# like the rest of this file), so a same-process before/after would just
+# report whichever route ran first. Each variant below instead runs in its
+# own fresh child process via ``_measure_upload_peak_rss``, so the two
+# numbers are independent peaks for the same 128 MiB upload.
+
+_STREAMING_UPLOAD_SIZE = 128 * 1024 * 1024
+
+_MEASURE_UPLOAD_PEAK_RSS_SCRIPT = """
+import asyncio, os, resource, sys, threading
+sys.path.insert(0, {httpserver_dir!r})
+sys.path.insert(0, {httpclient_dir!r})
+from httpserver import App, JSONResponse
+from httpclient import post
+
+app = App(max_body_size=256 * 1024 * 1024)
+
+@app.post("/upload", stream_body={stream_body})
+async def upload(request):
+    if {stream_body}:
+        total = 0
+        async for chunk in request.body_stream():
+            total += len(chunk)
+    else:
+        total = len(request.body)
+    return JSONResponse({{"total": total}})
+
+ready = threading.Event()
+
+def _run():
+    async def _start():
+        app._shutdown_event = asyncio.Event()
+        server = await asyncio.start_server(app._handle_connection, "127.0.0.1", 0)
+        app._server = server
+        addrs = server.sockets[0].getsockname()
+        app.host, app.port = addrs[0], addrs[1]
+        ready.set()
+        async with server:
+            await app._shutdown_event.wait()
+
+    asyncio.run(_start())
+
+threading.Thread(target=_run, daemon=True).start()
+ready.wait(timeout=5)
+
+body = os.urandom({size})
+response = post(f"http://127.0.0.1:{{app.port}}/upload", data=body)
+assert response.json()["total"] == {size}
+print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+"""
+
+
+def _measure_upload_peak_rss(
+    *, stream_body: bool, size: int = _STREAMING_UPLOAD_SIZE
+) -> int:
+    """Run one upload in a fresh process; return its peak RSS in KiB."""
+    script = _MEASURE_UPLOAD_PEAK_RSS_SCRIPT.format(
+        httpserver_dir=os.path.dirname(__file__),
+        httpclient_dir=os.path.join(os.path.dirname(__file__), "..", "httpclient"),
+        stream_body=stream_body,
+        size=size,
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stderr
+    return int(result.stdout.strip())
+
+
+class TestStreamingUploadMemory:
+    """Peak RSS for a 128 MiB upload: ``stream_body=True`` vs buffered."""
+
+    def test_streamed_and_buffered_peak_rss(self):
+        streamed_kib = _measure_upload_peak_rss(stream_body=True)
+        buffered_kib = _measure_upload_peak_rss(stream_body=False)
+        print(
+            f"\n128 MiB upload peak RSS: streamed={streamed_kib} KiB "
+            f"buffered={buffered_kib} KiB "
+            f"(buffered - streamed = {buffered_kib - streamed_kib} KiB)"
+        )
+        assert buffered_kib > streamed_kib

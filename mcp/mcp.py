@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.3"
+# version = "0.4.4"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -67,7 +67,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
-__version__ = "0.4.0"
+__version__ = "0.4.4"
 
 logger = logging.getLogger("mcp")
 
@@ -247,6 +247,14 @@ LOG_LEVELS = (
 )
 LOG_LEVEL_META_KEY = "io.modelcontextprotocol/logLevel"
 SUBSCRIPTION_ID_META_KEY = "io.modelcontextprotocol/subscriptionId"
+
+# _reply_for_server_request answers every server-initiated request with
+# -32601 except ping, so advertising any of these leaves the server
+# waiting on a method MCPClient will never actually serve.
+# experimental/extensions/extra are excluded: unlike these four, they
+# are open-ended namespaces this client cannot know in advance require
+# a server callback.
+_UNSERVED_CAPABILITIES = frozenset({"roots", "sampling", "elicitation", "tasks"})
 
 _JSON_CONTENT_TYPE = "application/json"
 _SSE_CONTENT_TYPE = "text/event-stream"
@@ -2536,6 +2544,22 @@ class MCPTimeoutError(MCPTransportError):
     """A request exceeded its total timeout."""
 
 
+class MCPRequestCancelled(MCPError):
+    """The server cancelled an in-flight request before answering it.
+
+    Attributes:
+        reason: The server-supplied cancellation reason, or ``None``.
+    """
+
+    def __init__(self, reason: str | None) -> None:
+        self.reason = reason
+        super().__init__(
+            f"server cancelled the request: {reason}"
+            if reason
+            else "server cancelled the request"
+        )
+
+
 class MCPResponseTooLargeError(MCPError):
     """A response body or SSE stream exceeded the configured size cap."""
 
@@ -2755,9 +2779,47 @@ def _own_cancellation(
     if message.get("method") != "notifications/cancelled":
         return None
     params = message.get("params")
-    if isinstance(params, Mapping) and params.get("requestId") == request_id:
+    if isinstance(params, Mapping) and str(params.get("requestId")) == str(request_id):
         return params
     return None
+
+
+def _cancelled_pending_id(
+    message: Mapping[str, Any], pending: Mapping[Any, Any]
+) -> Any | None:
+    """Return the key of *pending* a ``notifications/cancelled`` addresses.
+
+    JSON-RPC ids may legally be an int or a string, and a server's echo of
+    one does not always match the client's own type for the same logical
+    id, so this compares by value (``str(a) == str(b)``) against every
+    pending key rather than a direct ``in`` lookup.
+    """
+    if message.get("method") != "notifications/cancelled":
+        return None
+    params = message.get("params")
+    if not isinstance(params, Mapping):
+        return None
+    cancelled_id = params.get("requestId")
+    for pending_id in pending:
+        if str(pending_id) == str(cancelled_id):
+            return pending_id
+    return None
+
+
+def _message_subscription_id(message: Mapping[str, Any]) -> Any | None:
+    """Return the subscription id a notification's ``params._meta`` carries.
+
+    ``None`` means no ``_meta``, no ``params``, or no subscription-id key --
+    callers that see ``None`` treat it as "not addressed to any
+    subscription" rather than a malformed message.
+    """
+    params = message.get("params")
+    if not isinstance(params, Mapping):
+        return None
+    meta = params.get("_meta")
+    if not isinstance(meta, Mapping):
+        return None
+    return meta.get(SUBSCRIPTION_ID_META_KEY)
 
 
 def _reply_for_server_request(
@@ -2906,12 +2968,9 @@ class Subscription:
                     reason = cancellation.get("reason")
                     self.cancel_reason = reason if isinstance(reason, str) else None
                     raise StopAsyncIteration
-                meta = params.get("_meta") if isinstance(params, Mapping) else None
-                subscription_id = (
-                    meta.get(SUBSCRIPTION_ID_META_KEY)
-                    if isinstance(meta, Mapping)
-                    else None
-                )
+                subscription_id = _message_subscription_id(message)
+                if subscription_id is None:
+                    continue
                 if subscription_id != self._request_id:
                     raise MCPSubscriptionError(
                         "subscription notification has the wrong subscription id"
@@ -3185,6 +3244,15 @@ class _LegacySession:
                 future.set_result(message)
             else:
                 logger.debug("ignoring a legacy response for an unknown request id")
+            return
+        cancelled_id = _cancelled_pending_id(message, self._pending)
+        if cancelled_id is not None:
+            future = self._pending.pop(cancelled_id, None)
+            if future is not None and not future.done():
+                reason = message.get("params", {}).get("reason")
+                future.set_exception(
+                    MCPRequestCancelled(reason if isinstance(reason, str) else None)
+                )
             return
         reply = _reply_for_server_request(message)
         if reply is not None:
@@ -3613,6 +3681,15 @@ class StdioTransport:
                 future.set_result(message)
             else:
                 logger.debug("ignoring a stdio response for an unknown request id")
+            return
+        cancelled_id = _cancelled_pending_id(message, self._pending)
+        if cancelled_id is not None:
+            future = self._pending.pop(cancelled_id, None)
+            if future is not None and not future.done():
+                reason = message.get("params", {}).get("reason")
+                future.set_exception(
+                    MCPRequestCancelled(reason if isinstance(reason, str) else None)
+                )
             return
         reply = _reply_for_server_request(message)
         if reply is not None:
@@ -4746,11 +4823,14 @@ class MCPClient:
             name="zerodep-mcp", version=__version__
         )
         self._capabilities = capabilities or ClientCapabilities()
-        unsupported = [
-            name
-            for name in ("roots", "sampling", "elicitation")
-            if getattr(self._capabilities, name) is not None
-        ]
+        # Checked against to_dict()'s wire payload, not the named
+        # attributes directly: extra={"sampling": {...}} has
+        # capabilities.sampling is None (passes an attribute check) but
+        # to_dict() still merges it onto the wire, since extra is laid
+        # down first and a None-valued named field never overwrites it.
+        unsupported = sorted(
+            _UNSERVED_CAPABILITIES & self._capabilities.to_dict().keys()
+        )
         if unsupported:
             raise ValueError(
                 "MCPClient cannot answer server-initiated requests for "

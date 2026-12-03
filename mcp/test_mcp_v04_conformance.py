@@ -196,7 +196,42 @@ class V04Server:
                 "params": {"_meta": meta},
             },
         )
-        if self.cancel_mode == "reason":
+        if self.cancel_mode == "untagged_then_reason":
+            # A notification sharing this transport but addressed to no
+            # subscription at all (e.g. server-side logging) -- must not
+            # kill the stream before the real cancellation arrives.
+            self.sse_event(
+                handler,
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/message",
+                    "params": {"level": "info", "data": "unrelated log line"},
+                },
+            )
+            self.sse_event(
+                handler,
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/cancelled",
+                    "params": {
+                        "requestId": request_id,
+                        "reason": "server shutting down",
+                    },
+                },
+            )
+        elif self.cancel_mode == "reason_as_string_id":
+            self.sse_event(
+                handler,
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/cancelled",
+                    "params": {
+                        "requestId": str(request_id),
+                        "reason": "server shutting down",
+                    },
+                },
+            )
+        elif self.cancel_mode == "reason":
             self.sse_event(
                 handler,
                 {
@@ -385,3 +420,132 @@ def test_subscription_cancel_other_request_id(server: V04Server) -> None:
     assert len(subscriptions) == 1
     assert subscriptions[0].cancelled is False
     assert subscriptions[0].cancel_reason is None
+
+
+# ── capability guard: extra= bypass and the tasks capability (PR #346-area
+# post-merge review, fixed without a separate issue filed) ──
+
+
+def test_capability_guard_rejects_tasks() -> None:
+    """Rule MCP-CAP-GUARD-TASKS: nothing serves tasks/get|result|cancel."""
+    capabilities = zd.ClientCapabilities(tasks={})
+    with pytest.raises(ValueError, match="tasks"):
+        zd.MCPClient("http://127.0.0.1:1/mcp", capabilities=capabilities)
+
+
+@pytest.mark.parametrize("capability", ["roots", "sampling", "elicitation", "tasks"])
+def test_capability_guard_rejects_unserved_smuggled_via_extra(capability: str) -> None:
+    """Rule MCP-CAP-GUARD-EXTRA: extra= cannot smuggle a guarded capability.
+
+    ``to_dict()`` lays ``extra`` down first and only overwrites a key with a
+    named attribute when that attribute is not ``None`` -- so
+    ``extra={"sampling": {}}`` has ``capabilities.sampling is None`` (passes
+    an attribute-only check) while the capability still reaches the wire.
+    """
+    capabilities = zd.ClientCapabilities(extra={capability: {}})
+    assert getattr(capabilities, capability) is None
+    assert capability in capabilities.to_dict()
+    with pytest.raises(ValueError, match=capability):
+        zd.MCPClient("http://127.0.0.1:1/mcp", capabilities=capabilities)
+
+
+def test_capability_extra_unguarded_field_still_allowed() -> None:
+    """Rule MCP-CAP-GUARD-EXTRA-SAFE: an unguarded extra field is unaffected."""
+    capabilities = zd.ClientCapabilities(extra={"x-demo": {}})
+    zd.MCPClient("http://127.0.0.1:1/mcp", capabilities=capabilities)  # no raise
+
+
+# ── subscription notifications with no subscription id, and requestId
+# type mismatches on cancellation (post-merge review) ──
+
+
+def test_subscription_tolerates_untagged_notification(server: V04Server) -> None:
+    """Rule MCP-SUB-UNTAGGED: a notification with no subscription id at all
+    (e.g. server-side logging sharing this transport) is skipped, not fatal.
+    """
+    server.cancel_mode = "untagged_then_reason"
+    events: list[str] = []
+
+    async def body():
+        async with _client(server) as client:
+            sub = await client.subscribe({"toolsListChanged": True})
+            async with sub:
+                async for message in sub:
+                    events.append(message["method"])
+            return sub.cancelled, sub.cancel_reason
+
+    cancelled, reason = run(body())
+    assert events == ["notifications/tools/list_changed"]
+    assert cancelled is True
+    assert reason == "server shutting down"
+
+
+def test_subscription_cancel_matches_string_request_id(server: V04Server) -> None:
+    """Rule MCP-SUB-CANCEL-IDTYPE: a server's string echo of an int id still
+    matches -- JSON-RPC ids may legally be either form.
+    """
+    server.cancel_mode = "reason_as_string_id"
+    events: list[str] = []
+
+    async def body():
+        async with _client(server) as client:
+            sub = await client.subscribe({"toolsListChanged": True})
+            async with sub:
+                async for message in sub:
+                    events.append(message["method"])
+            return sub.cancelled, sub.cancel_reason
+
+    cancelled, reason = run(body())
+    assert events == ["notifications/tools/list_changed"]
+    assert cancelled is True
+    assert reason == "server shutting down"
+
+
+# ── server-initiated cancellation of a plain (non-subscription) request ──
+
+
+def test_dispatch_cancels_pending_plain_request() -> None:
+    """Rule MCP-REQ-CANCEL: notifications/cancelled for a plain in-flight
+    request fails its future with MCPRequestCancelled instead of leaving
+    it pending until the caller's own timeout.
+    """
+    transport = zd.StdioTransport("python", ["-c", "pass"])
+    loop = asyncio.new_event_loop()
+    try:
+        future = loop.create_future()
+        transport._pending[3] = future
+        transport._dispatch(
+            {
+                "jsonrpc": "2.0",
+                "method": "notifications/cancelled",
+                "params": {"requestId": "3", "reason": "shutting down"},
+            }
+        )
+        assert 3 not in transport._pending
+        assert future.done()
+        with pytest.raises(zd.MCPRequestCancelled, match="shutting down"):
+            future.result()
+    finally:
+        loop.close()
+
+
+def test_dispatch_ignores_cancellation_for_unknown_request_id() -> None:
+    """A cancellation for a request id this transport has no record of is a
+    no-op, not an error -- it may belong to a request that already
+    completed or to a different client entirely."""
+    transport = zd.StdioTransport("python", ["-c", "pass"])
+    loop = asyncio.new_event_loop()
+    try:
+        future = loop.create_future()
+        transport._pending[3] = future
+        transport._dispatch(
+            {
+                "jsonrpc": "2.0",
+                "method": "notifications/cancelled",
+                "params": {"requestId": 99, "reason": "not yours"},
+            }
+        )
+        assert 3 in transport._pending
+        assert not future.done()
+    finally:
+        loop.close()

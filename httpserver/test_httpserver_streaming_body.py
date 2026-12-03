@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import socket
+import tracemalloc
 
+import pytest
 from test_httpserver_keepalive import _live
 
 from httpserver import App, JSONResponse
@@ -123,6 +126,155 @@ class TestStreamBodyOverLimit:
             response = _exchange(request, app.host, app.port)
         assert b" 413 " in response.split(b"\r\n", 1)[0]
         assert hook_calls == [("/stream-echo", 413)]
+
+
+class TestStreamBodyMemoryIsBounded:
+    """Regression: the streaming iterator must not retain the bytes it has
+    already handed over.  Before this fix ``_iter_exact_body`` appended every
+    chunk to a list for ``IncompleteReadError.partial``, so a ``stream_body``
+    route's peak memory still followed the upload's size -- defeating the
+    reason the route streams (zerodep#343's acceptance clause: peak memory
+    independent of body size)."""
+
+    def _stream_upload(self, app: App, *, size: int, chunked: bool) -> bytes:
+        """Send a 64 KiB-at-a-time upload; the client never holds the body."""
+        sock = socket.create_connection((app.host, app.port), timeout=10)
+        try:
+            headers = ["POST /stream-echo HTTP/1.1", "Host: x", "Connection: close"]
+            if chunked:
+                headers.append("Transfer-Encoding: chunked")
+            else:
+                headers.append(f"Content-Length: {size}")
+            sock.sendall(("\r\n".join(headers) + "\r\n\r\n").encode("latin-1"))
+            block = b"x" * 65536
+            sent = 0
+            while sent < size:
+                piece = block[: min(len(block), size - sent)]
+                if chunked:
+                    sock.sendall(
+                        f"{len(piece):x}\r\n".encode("latin-1") + piece + b"\r\n"
+                    )
+                else:
+                    sock.sendall(piece)
+                sent += len(piece)
+            if chunked:
+                sock.sendall(b"0\r\n\r\n")
+            data = b""
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    return data
+                data += chunk
+        finally:
+            sock.close()
+
+    @pytest.mark.parametrize("chunked", [False, True], ids=["length", "chunked"])
+    def test_peak_memory_does_not_follow_the_body(self, chunked):
+        size = 8 * 1024 * 1024
+        app = _build_app(max_body_size=16 * 1024 * 1024)
+
+        with _live(app):
+            tracemalloc.start()
+            try:
+                response = self._stream_upload(app, size=size, chunked=chunked)
+                peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+
+        assert b" 200 " in response.split(b"\r\n", 1)[0]
+        assert f'"total": {size}'.encode() in response
+        assert peak < size // 2, f"peak {peak} bytes for a {size} byte upload"
+
+
+class TestStreamedBodyPartialNotRetained:
+    def test_a_short_content_length_body_reports_no_partial(self):
+        app = App()
+
+        @app.post("/short", stream_body=True)
+        async def short(request):
+            try:
+                async for _chunk in request.body_stream():
+                    pass
+            except asyncio.IncompleteReadError as exc:
+                return JSONResponse(
+                    {"partial": len(exc.partial), "expected": exc.expected}
+                )
+            return JSONResponse({"error": "no error"}, status_code=500)
+
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=5)
+            try:
+                sock.sendall(
+                    b"POST /short HTTP/1.1\r\nHost: x\r\n"
+                    b"Content-Length: 100\r\nConnection: close\r\n\r\nhi"
+                )
+                sock.shutdown(socket.SHUT_WR)
+                data = b""
+                while True:
+                    chunk = sock.recv(4096)
+                    if not chunk:
+                        break
+                    data += chunk
+            finally:
+                sock.close()
+
+        assert b" 200 " in data.split(b"\r\n", 1)[0]
+        assert b'"partial": 0' in data
+        assert b'"expected": 100' in data
+
+    def test_the_buffered_path_still_reports_what_arrived(self):
+        """The buffered reader joins every chunk anyway; its rejection record
+        must keep the exact byte count."""
+        app = App()
+        seen: list[tuple[int, int]] = []
+
+        @app.on_request_rejected
+        async def record(rejection):
+            seen.append((rejection.status_code, rejection.bytes_received))
+
+        @app.post("/plain")
+        async def plain(request):
+            return JSONResponse({"ok": True})
+
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=5)
+            try:
+                sock.sendall(
+                    b"POST /plain HTTP/1.1\r\nHost: x\r\n"
+                    b"Content-Length: 100\r\nConnection: close\r\n\r\nhi"
+                )
+                sock.shutdown(socket.SHUT_WR)
+                while sock.recv(4096):
+                    pass
+            finally:
+                sock.close()
+
+        assert seen == [(400, 2)]
+
+
+class TestStreamedBodyOverLimitKeeps413:
+    def test_a_declared_body_over_max_body_size_is_413_with_no_partial(self):
+        app = App(max_body_size=1024)
+        seen: list[tuple[int, int]] = []
+
+        @app.on_request_rejected
+        async def record(rejection):
+            seen.append((rejection.status_code, rejection.bytes_received))
+
+        @app.post("/stream", stream_body=True)
+        async def stream(request):
+            return JSONResponse({"ok": True})
+
+        with _live(app):
+            response = _exchange(
+                b"POST /stream HTTP/1.1\r\nHost: x\r\n"
+                b"Content-Length: 5000\r\nConnection: close\r\n\r\n",
+                app.host,
+                app.port,
+            )
+
+        assert b" 413 " in response.split(b"\r\n", 1)[0]
+        assert seen == [(413, 0)]
 
 
 class TestStreamBodyUndrained:

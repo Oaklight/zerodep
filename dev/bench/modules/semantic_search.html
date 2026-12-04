@@ -125,20 +125,20 @@ td { white-space: nowrap; }
 <h1>semantic_search</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 48dacc7 | Commit: 48dacc71 | 2026-12-03T07:27:01.322563+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-03T07:27:01.322563+00:00"></span></p>
+<p class="meta">Version: bf98fae | Commit: bf98fae2 | 2026-12-04T18:26:47.653162+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-04T18:26:47.653162+00:00"></span></p>
 <h2>semantic_search</h2>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Build Performance</td><td>ivf_build_500</td><td>351.33 ms</td><td>2.8</td><td title="CV=1.4% | rounds=5">345.40 ms</td><td title="CV=1.4% | rounds=5">357.93 ms</td><td title="CV=1.4% | rounds=5">4.92 ms</td><td title="CV=1.4% | rounds=5">357.93 ms</td></tr>
-<tr><td>Flat Search Performance</td><td>our_flat</td><td>2.42 ms</td><td>413.0</td><td title="CV=8.6% | rounds=367">2.26 ms</td><td title="CV=8.6% | rounds=367">4.15 ms</td><td title="CV=8.6% | rounds=367">207.9 µs</td><td title="CV=8.6% | rounds=367">2.48 ms</td></tr>
-<tr><td>Flat Search Performance</td><td>faiss_flat</td><td>8.6 µs</td><td>116.3K</td><td title="CV=13.6% | rounds=16032">8.3 µs</td><td title="CV=13.6% | rounds=16032">34.6 µs</td><td title="CV=13.6% | rounds=16032">1.2 µs</td><td title="CV=13.6% | rounds=16032">8.6 µs</td></tr>
-<tr><td>HNSWBuild Performance</td><td>our_ivf_build</td><td>11.445 s</td><td>0.1</td><td title="CV=0.7% | rounds=5">11.363 s</td><td title="CV=0.7% | rounds=5">11.541 s</td><td title="CV=0.7% | rounds=5">79.39 ms</td><td title="CV=0.7% | rounds=5">11.541 s</td></tr>
-<tr><td>HNSWBuild Performance</td><td>hnswlib</td><td>72.70 ms</td><td>13.8</td><td title="CV=0.7% | rounds=9">71.73 ms</td><td title="CV=0.7% | rounds=9">73.67 ms</td><td title="CV=0.7% | rounds=9">520.1 µs</td><td title="CV=0.7% | rounds=9">73.67 ms</td></tr>
-<tr><td>HNSWSearch Performance</td><td>our_ivf</td><td>4.41 ms</td><td>226.8</td><td title="CV=2.0% | rounds=193">4.26 ms</td><td title="CV=2.0% | rounds=193">4.98 ms</td><td title="CV=2.0% | rounds=193">89.0 µs</td><td title="CV=2.0% | rounds=193">4.52 ms</td></tr>
-<tr><td>HNSWSearch Performance</td><td>hnswlib</td><td>33.2 µs</td><td>30.1K</td><td title="CV=9.5% | rounds=12045">31.3 µs</td><td title="CV=9.5% | rounds=12045">101.9 µs</td><td title="CV=9.5% | rounds=12045">3.2 µs</td><td title="CV=9.5% | rounds=12045">41.2 µs</td></tr>
-<tr><td>IVFSearch Performance</td><td>our_ivf</td><td>4.51 ms</td><td>221.9</td><td title="CV=2.1% | rounds=203">4.33 ms</td><td title="CV=2.1% | rounds=203">5.33 ms</td><td title="CV=2.1% | rounds=203">95.4 µs</td><td title="CV=2.1% | rounds=203">4.62 ms</td></tr>
+<tr><td>Build Performance</td><td>ivf_build_500</td><td>289.30 ms</td><td>3.5</td><td title="CV=0.1% | rounds=5">288.87 ms</td><td title="CV=0.1% | rounds=5">289.52 ms</td><td title="CV=0.1% | rounds=5">260.4 µs</td><td title="CV=0.1% | rounds=5">289.52 ms</td></tr>
+<tr><td>Flat Search Performance</td><td>our_flat</td><td>2.05 ms</td><td>487.2</td><td title="CV=1.6% | rounds=413">1.98 ms</td><td title="CV=1.6% | rounds=413">2.50 ms</td><td title="CV=1.6% | rounds=413">32.6 µs</td><td title="CV=1.6% | rounds=413">2.09 ms</td></tr>
+<tr><td>Flat Search Performance</td><td>faiss_flat</td><td>7.8 µs</td><td>127.8K</td><td title="CV=19.2% | rounds=17356">7.2 µs</td><td title="CV=19.2% | rounds=17356">85.3 µs</td><td title="CV=19.2% | rounds=17356">1.5 µs</td><td title="CV=19.2% | rounds=17356">9.8 µs</td></tr>
+<tr><td>HNSWBuild Performance</td><td>our_ivf_build</td><td>9.610 s</td><td>0.1</td><td title="CV=0.1% | rounds=5">9.592 s</td><td title="CV=0.1% | rounds=5">9.625 s</td><td title="CV=0.1% | rounds=5">12.47 ms</td><td title="CV=0.1% | rounds=5">9.625 s</td></tr>
+<tr><td>HNSWBuild Performance</td><td>hnswlib</td><td>77.28 ms</td><td>12.9</td><td title="CV=2.3% | rounds=13">76.10 ms</td><td title="CV=2.3% | rounds=13">83.01 ms</td><td title="CV=2.3% | rounds=13">1.78 ms</td><td title="CV=2.3% | rounds=13">83.01 ms</td></tr>
+<tr><td>HNSWSearch Performance</td><td>our_ivf</td><td>4.09 ms</td><td>244.3</td><td title="CV=3.5% | rounds=235">3.97 ms</td><td title="CV=3.5% | rounds=235">5.44 ms</td><td title="CV=3.5% | rounds=235">141.6 µs</td><td title="CV=3.5% | rounds=235">4.17 ms</td></tr>
+<tr><td>HNSWSearch Performance</td><td>hnswlib</td><td>18.7 µs</td><td>53.5K</td><td title="CV=11.5% | rounds=13475">17.7 µs</td><td title="CV=11.5% | rounds=13475">86.6 µs</td><td title="CV=11.5% | rounds=13475">2.2 µs</td><td title="CV=11.5% | rounds=13475">19.6 µs</td></tr>
+<tr><td>IVFSearch Performance</td><td>our_ivf</td><td>4.06 ms</td><td>246.2</td><td title="CV=4.3% | rounds=235">3.95 ms</td><td title="CV=4.3% | rounds=235">5.55 ms</td><td title="CV=4.3% | rounds=235">175.6 µs</td><td title="CV=4.3% | rounds=235">4.14 ms</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">

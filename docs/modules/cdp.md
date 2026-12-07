@@ -147,6 +147,45 @@ with CDPClient("ws://localhost:9222") as client:
     text = client.get_rendered_text("https://example.com")
 ```
 
+### Attach to a provisioned remote browser
+
+If a remote browser is already running and you have been issued an authorized
+browser-level WebSocket URL with a non-root path, pass the complete endpoint
+instead of the host-only shorthand. The client preserves an explicit path
+and query string rather than trying local `/json/version` discovery.
+
+For example, do a small smoke test on a dedicated throwaway browser with a
+locally generated page (no website account or outbound requests needed):
+
+```python
+import os
+from cdp import CDPClient
+
+with CDPClient(os.environ["CDP_ENDPOINT"], timeout=20) as client:
+    target_id = client.create_target("about:blank")
+    try:
+        client.navigate(
+            target_id,
+            "data:text/html,%3Ctitle%3EZeroDep%20fixture%3C/title%3E%3Ch1%3ELocal%20fixture%3C/h1%3E",
+        )
+        assert client.evaluate(target_id, "document.title") == "ZeroDep fixture"
+        assert client.evaluate(
+            target_id, "document.querySelector('h1').textContent"
+        ) == "Local fixture"
+    finally:
+        client.close_target(target_id)
+```
+
+Both synchronous and asynchronous clients were checked against a dedicated
+hosted Chrome using zerodep 2026.12.3; the original tab remained open after
+closing the test tab. One example of obtaining an authorized endpoint is
+[Cloudbrowser's connection guide](https://cloudbrowser.tv/docs/connections).
+A local throwaway Chrome works as well. The endpoint is a control credential;
+do not put it in source code, logs, or shared examples. Closing only a test
+tab or client connection does not end a provider-managed browser's lifecycle;
+release the temporary browser and its access grant according to the provider's
+instructions.
+
 ## API Reference
 
 ### `CDPClient(url, *, timeout=30.0)`

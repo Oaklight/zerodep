@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-08T10:21:56.623691+00:00",
+  "generated": "2026-12-08T10:39:48.519060+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -676,7 +676,7 @@
       "deps": [],
       "tier": "medium",
       "category": "network",
-      "last_updated": "2026-05-02T17:34:53+08:00",
+      "last_updated": "2026-12-08T04:21:57-06:00",
       "content_hash": "e9d94fb0dd6f402be5af0229f59fc07841053f9037e62b71b92112aa183953b8"
     },
     "xml": {

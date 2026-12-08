@@ -191,6 +191,22 @@ class TestSyncAuthHeaders:
                 pass
 
 
+class TestSyncHeaderValidation:
+    """Test validation of custom handshake headers."""
+
+    def test_rejects_crlf_in_value(self):
+        with pytest.raises(ValueError, match="header value"):
+            CDPClient("ws://127.0.0.1:1", headers={"X-Test": "a\r\nInjected: yes"})
+
+    def test_rejects_invalid_name(self):
+        with pytest.raises(ValueError, match="header name"):
+            CDPClient("ws://127.0.0.1:1", headers={"X Test": "value"})
+
+    def test_rejects_reserved_header(self):
+        with pytest.raises(ValueError, match="reserved"):
+            CDPClient("ws://127.0.0.1:1", headers={"Host": "example.com"})
+
+
 # ── Async Tests ────────────────────────────────────────────────────────────
 
 
@@ -339,3 +355,12 @@ class TestAsyncAuthHeaders:
         with pytest.raises(CDPConnectionError):
             async with AsyncCDPClient(cdp_auth_url):
                 pass
+
+
+class TestAsyncHeaderValidation:
+    """Test validation of custom handshake headers."""
+
+    @pytest.mark.asyncio
+    async def test_rejects_crlf_in_value(self):
+        with pytest.raises(ValueError, match="header value"):
+            AsyncCDPClient("ws://127.0.0.1:1", headers={"X-Test": "a\r\nb"})

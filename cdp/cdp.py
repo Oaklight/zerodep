@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.2.0"
+# version = "0.3.0"
 # deps = ["websocket"]
 # tier = "medium"
 # category = "protocol"
@@ -150,10 +150,16 @@ class CDPClient:
             the browser's debugger WebSocket URL via the ``/json/version``
             endpoint.
         timeout: Default timeout for CDP commands in seconds.
+        headers: Extra headers for the WebSocket upgrade request, such as
+            ``{"Authorization": "Bearer <token>"}``. Sent only in the
+            handshake, not in ``/json/version`` discovery.
 
     Example::
 
-        with CDPClient("ws://localhost:9222") as client:
+        with CDPClient(
+            "wss://example.com/cdp",
+            headers={"Authorization": f"Bearer {token}"},
+        ) as client:
             text = client.get_rendered_text("https://example.com")
             print(text)
     """
@@ -163,9 +169,11 @@ class CDPClient:
         url: str,
         *,
         timeout: float = DEFAULT_TIMEOUT,
+        headers: dict[str, str] | None = None,
     ) -> None:
         self._url = url
         self._timeout = timeout
+        self._headers = dict(headers) if headers else None
         self._ws: _WebSocketClient | None = None
         self._cmd_id = itertools.count(1)
         self._targets: dict[str, str] = {}  # target_id -> session_id
@@ -194,7 +202,7 @@ class CDPClient:
         ws_url = self._resolve_ws_url(self._url, timeout=timeout or self._timeout)
 
         try:
-            ws = _WebSocketClient(ws_url)
+            ws = _WebSocketClient(ws_url, headers=self._headers)
             ws.connect(timeout=timeout or self._timeout)
             self._ws = ws
         except _WebSocketConnectionError as exc:
@@ -594,10 +602,16 @@ class AsyncCDPClient:
     Args:
         url: CDP WebSocket endpoint URL (e.g. ``ws://localhost:9222``).
         timeout: Default timeout for CDP commands in seconds.
+        headers: Extra headers for the WebSocket upgrade request, such as
+            ``{"Authorization": "Bearer <token>"}``. Sent only in the
+            handshake, not in ``/json/version`` discovery.
 
     Example::
 
-        async with AsyncCDPClient("ws://localhost:9222") as client:
+        async with AsyncCDPClient(
+            "wss://example.com/cdp",
+            headers={"Authorization": f"Bearer {token}"},
+        ) as client:
             text = await client.get_rendered_text("https://example.com")
             print(text)
     """
@@ -607,9 +621,11 @@ class AsyncCDPClient:
         url: str,
         *,
         timeout: float = DEFAULT_TIMEOUT,
+        headers: dict[str, str] | None = None,
     ) -> None:
         self._url = url
         self._timeout = timeout
+        self._headers = dict(headers) if headers else None
         self._ws: _AsyncWebSocketClient | None = None
         self._cmd_id = itertools.count(1)
         self._targets: dict[str, str] = {}
@@ -637,7 +653,7 @@ class AsyncCDPClient:
         ws_url = self._resolve_ws_url(self._url, timeout=timeout or self._timeout)
 
         try:
-            ws = _AsyncWebSocketClient(ws_url)
+            ws = _AsyncWebSocketClient(ws_url, headers=self._headers)
             await ws.connect(timeout=timeout or self._timeout)
             self._ws = ws
         except _WebSocketConnectionError as exc:

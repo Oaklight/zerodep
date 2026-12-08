@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-03T06:04:02.688012+00:00",
+  "generated": "2026-12-08T09:23:42.709918+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -90,14 +90,14 @@
         "cdp/cdp.py"
       ],
       "primary_file": "cdp/cdp.py",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "deps": [
         "websocket"
       ],
       "tier": "medium",
       "category": "protocol",
       "last_updated": "2026-10-24T11:26:07-05:00",
-      "content_hash": "c8a22905efe350dbe6d4afe4ab5ceb46cd66d720754b842f8260a2b62ae417bb"
+      "content_hash": "3f62dd4d265a670357c80d4a26f7cd38931e85e1c311915b709b6f56f9daa672"
     },
     "config": {
       "description": "Unified configuration loader — zero dependencies, stdlib only, Python 3.10+",

@@ -183,8 +183,15 @@ class _MockCDPHandler:
 # ── Stdlib WebSocket server helpers ──────────────────────────────────────
 
 
-async def _ws_accept(reader, writer):
-    """Perform server-side WebSocket handshake."""
+async def _ws_accept(reader, writer, *, required_auth: str | None = None):
+    """Perform server-side WebSocket handshake.
+
+    Args:
+        reader: Client stream reader.
+        writer: Client stream writer.
+        required_auth: If set, require this exact ``Authorization`` header
+            value; otherwise reply 401 and refuse the connection.
+    """
     request = b""
     while b"\r\n\r\n" not in request:
         chunk = await reader.read(4096)
@@ -193,11 +200,19 @@ async def _ws_accept(reader, writer):
             return False
         request += chunk
 
-    key = None
+    headers: dict[str, str] = {}
     for line in request.decode(errors="replace").split("\r\n"):
-        if line.lower().startswith("sec-websocket-key:"):
-            key = line.split(":", 1)[1].strip()
-            break
+        if ":" in line:
+            name, _, value = line.partition(":")
+            headers[name.strip().lower()] = value.strip()
+
+    if required_auth is not None and headers.get("authorization") != required_auth:
+        writer.write(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n")
+        await writer.drain()
+        writer.close()
+        return False
+
+    key = headers.get("sec-websocket-key")
 
     if not key:
         writer.close()
@@ -247,13 +262,20 @@ async def _ws_send(writer, opcode: int, payload: bytes):
 # ── Fixtures ─────────────────────────────────────────────────────────────
 
 
-@pytest.fixture(scope="session")
-def cdp_mock_url():
-    """Start a mock CDP server and yield its WebSocket URL."""
+def _start_mock_cdp(*, required_auth: str | None = None):
+    """Start a mock CDP WebSocket server in a background thread.
+
+    Args:
+        required_auth: If set, require this exact ``Authorization`` header
+            value during the WebSocket handshake.
+
+    Returns:
+        Tuple of (url, loop).
+    """
     handler = _MockCDPHandler()
 
     async def ws_handler(reader, writer):
-        if not await _ws_accept(reader, writer):
+        if not await _ws_accept(reader, writer, required_auth=required_auth):
             return
         try:
             while True:
@@ -279,21 +301,57 @@ def cdp_mock_url():
     loop = asyncio.new_event_loop()
     started = threading.Event()
     port_holder: list[int] = []
+    server_holder: list = []
 
-    async def run_server():
+    async def start_server():
         server = await asyncio.start_server(ws_handler, "127.0.0.1", 0)
+        server_holder.append(server)
         port_holder.append(server.sockets[0].getsockname()[1])
         started.set()
-        async with server:
-            await server.serve_forever()
 
-    thread = threading.Thread(
-        target=loop.run_until_complete, args=(run_server(),), daemon=True
-    )
+    def run_loop():
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(start_server())
+        loop.run_forever()
+        loop.close()
+
+    thread = threading.Thread(target=run_loop, daemon=True)
     thread.start()
     started.wait(timeout=10)
-    yield f"ws://127.0.0.1:{port_holder[0]}/devtools/browser/mock"
+    return (
+        f"ws://127.0.0.1:{port_holder[0]}/devtools/browser/mock",
+        loop,
+        server_holder[0],
+        thread,
+    )
+
+
+def _stop_mock_cdp(loop, server, thread):
+    """Close a mock CDP server started by :func:`_start_mock_cdp`."""
+
+    async def shutdown():
+        server.close()
+        await server.wait_closed()
+
+    asyncio.run_coroutine_threadsafe(shutdown(), loop).result(timeout=10)
     loop.call_soon_threadsafe(loop.stop)
+    thread.join(timeout=10)
+
+
+@pytest.fixture(scope="session")
+def cdp_mock_url():
+    """Start a mock CDP server and yield its WebSocket URL."""
+    url, loop, server, thread = _start_mock_cdp()
+    yield url
+    _stop_mock_cdp(loop, server, thread)
+
+
+@pytest.fixture(scope="session")
+def cdp_auth_url():
+    """Mock CDP server that requires ``Authorization: Bearer test-token``."""
+    url, loop, server, thread = _start_mock_cdp(required_auth="Bearer test-token")
+    yield url
+    _stop_mock_cdp(loop, server, thread)
 
 
 @pytest.fixture(scope="session")
@@ -303,51 +361,8 @@ def cdp_json_version_url():
     Returns just the host:port URL without path, so the client must
     auto-discover via /json/version.
     """
-    handler = _MockCDPHandler()
-
-    # Start WS server
-    async def ws_handler(reader, writer):
-        if not await _ws_accept(reader, writer):
-            return
-        try:
-            while True:
-                result = await _ws_read_frame(reader)
-                if result is None:
-                    break
-                opcode, payload = result
-
-                if opcode == _OPCODE_TEXT:
-                    responses = handler.handle_message(payload.decode())
-                    for resp in responses:
-                        await _ws_send(writer, _OPCODE_TEXT, resp.encode())
-                elif opcode == _OPCODE_PING:
-                    await _ws_send(writer, _OPCODE_PONG, payload)
-                elif opcode == _OPCODE_CLOSE:
-                    await _ws_send(writer, _OPCODE_CLOSE, payload)
-                    break
-        except (asyncio.IncompleteReadError, ConnectionError, OSError):
-            pass
-        finally:
-            writer.close()
-
-    ws_loop = asyncio.new_event_loop()
-    ws_started = threading.Event()
-    ws_port_holder: list[int] = []
-
-    async def run_ws_server():
-        server = await asyncio.start_server(ws_handler, "127.0.0.1", 0)
-        ws_port_holder.append(server.sockets[0].getsockname()[1])
-        ws_started.set()
-        async with server:
-            await server.serve_forever()
-
-    ws_thread = threading.Thread(
-        target=ws_loop.run_until_complete,
-        args=(run_ws_server(),),
-        daemon=True,
-    )
-    ws_thread.start()
-    ws_started.wait(timeout=10)
+    ws_url, ws_loop, ws_server, ws_thread = _start_mock_cdp()
+    ws_port = int(ws_url.rsplit(":", 1)[1].split("/")[0])
 
     # Start HTTP server for /json/version
     class JsonVersionHandler(http.server.BaseHTTPRequestHandler):
@@ -356,11 +371,11 @@ def cdp_json_version_url():
 
         def do_GET(self):
             if self.path == "/json/version":
-                ws_url = f"ws://127.0.0.1:{ws_port_holder[0]}/devtools/browser/auto"
+                debugger_url = f"ws://127.0.0.1:{ws_port}/devtools/browser/auto"
                 data = json.dumps(
                     {
                         "Browser": "Mock/1.0",
-                        "webSocketDebuggerUrl": ws_url,
+                        "webSocketDebuggerUrl": debugger_url,
                     }
                 )
                 self.send_response(200)
@@ -378,4 +393,5 @@ def cdp_json_version_url():
 
     yield f"ws://127.0.0.1:{http_port}"
     http_server.shutdown()
-    ws_loop.call_soon_threadsafe(ws_loop.stop)
+    http_thread.join(timeout=5)
+    _stop_mock_cdp(ws_loop, ws_server, ws_thread)

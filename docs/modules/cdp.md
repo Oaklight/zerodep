@@ -147,9 +147,52 @@ with CDPClient("ws://localhost:9222") as client:
     text = client.get_rendered_text("https://example.com")
 ```
 
+### 接入已预置的远端浏览器
+
+有些部署——例如托管浏览器服务，或放在 Chrome 前面的反向代理——会提供带非根路径和查询字符串的浏览器级 WebSocket URL，例如：
+
+```text
+wss://browser.example.com/chromium?token=...
+wss://gateway.example.com/cdp?token=...
+```
+
+Chrome 自身使用的 `/devtools/browser/...` 形式也遵循同样的规则。这时传入完整端点，不要用只含主机和端口的简写。URL 带非根路径时，客户端会原样使用：路径和查询字符串都会保留，也不会尝试本地 `/json/version` 发现。
+
+下面的冒烟测试使用本地生成的页面，不需要网站账号，也不发起外部请求：
+
+```python
+import os
+from cdp import CDPClient
+
+with CDPClient(os.environ["CDP_ENDPOINT"], timeout=20) as client:
+    target_id = client.create_target("about:blank")
+    try:
+        client.navigate(
+            target_id,
+            "data:text/html,%3Ctitle%3EZeroDep%20fixture%3C/title%3E%3Ch1%3ELocal%20fixture%3C/h1%3E",
+        )
+        assert client.evaluate(target_id, "document.title") == "ZeroDep fixture"
+        assert client.evaluate(
+            target_id, "document.querySelector('h1').textContent"
+        ) == "Local fixture"
+    finally:
+        client.close_target(target_id)
+```
+
+`AsyncCDPClient` 接受相同的端点和查询字符串。使用请求头鉴权的端点可以直接传入：
+
+```python
+with CDPClient(url, headers={"Authorization": f"Bearer {token}"}) as client:
+    ...
+```
+
+把端点当作控制凭据：不要写进源码、日志或共享示例。关闭测试标签页或客户端连接，不会结束托管的浏览器；请按服务方的说明释放浏览器和访问授权。
+
+只有不带路径的 `ws://host:port` 才会走 `/json/version` 发现。只有查询字符串、路径为根路径的 URL 也按仅主机处理；服务方提供非根路径形式时，请使用非根路径。
+
 ## API 参考
 
-### `CDPClient(url, *, timeout=30.0)`
+### `CDPClient(url, *, timeout=30.0, headers=None)`
 
 同步 Chrome DevTools Protocol 客户端。
 
@@ -157,6 +200,7 @@ with CDPClient("ws://localhost:9222") as client:
 |------|------|--------|------|
 | `url` | `str` | -- | CDP WebSocket 端点 URL（如 `ws://localhost:9222`） |
 | `timeout` | `float` | `30.0` | CDP 命令的默认超时时间 |
+| `headers` | `dict[str, str] \| None` | `None` | WebSocket 升级请求的额外头（如 `Authorization`）。非法或保留头名会抛出 `ValueError` |
 
 **连接方法：**
 
@@ -191,7 +235,7 @@ with CDPClient("ws://localhost:9222") as client:
 
 ---
 
-### `AsyncCDPClient(url, *, timeout=30.0)`
+### `AsyncCDPClient(url, *, timeout=30.0, headers=None)`
 
 异步 Chrome DevTools Protocol 客户端。构造参数与 `CDPClient` 相同。所有方法均为 `async`。
 

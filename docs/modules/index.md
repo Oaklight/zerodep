@@ -18,7 +18,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [aiosqlite](aiosqlite.md) | 0.1.0 | 2026-09-27 |
 | [ansi](ansi.md) | 0.3.0 | 2026-04-11 |
 | [cache](cache.md) | 0.2.4 | 2026-04-27 |
-| [cdp](cdp.md) | 0.2.0 | 2026-10-24 |
+| [cdp](cdp.md) | 0.3.1 | 2026-12-08 |
 | [config](config.md) | 0.3.2 | 2026-08-25 |
 | [depdetect](depdetect.md) | 0.4.3 | 2026-04-15 |
 | [diff](diff.md) | 0.3.1 | 2026-04-15 |
@@ -61,7 +61,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [useragent](useragent.md) | 0.1.0 | 2026-05-02 |
 | [validate](validate.md) | 0.7.1 | 2026-09-06 |
 | [vcs](vcs.md) | 0.3.1 | 2026-08-25 |
-| [websocket](websocket.md) | 0.1.0 | 2026-05-02 |
+| [websocket](websocket.md) | 0.1.1 | 2026-12-08 |
 | [xml](xml.md) | 0.3.1 | 2026-04-27 |
 | [yaml](yaml.md) | 0.4.0 | 2026-11-19 |
 

@@ -176,6 +176,21 @@ class TestSyncUserAgent:
             client.close_target(target_id)
 
 
+class TestSyncAuthHeaders:
+    """Test sync request headers on the WebSocket handshake."""
+
+    def test_authorization_header(self, cdp_auth_url):
+        with CDPClient(
+            cdp_auth_url, headers={"Authorization": "Bearer test-token"}
+        ) as client:
+            assert client.create_target()
+
+    def test_missing_authorization_header(self, cdp_auth_url):
+        with pytest.raises(CDPConnectionError):
+            with CDPClient(cdp_auth_url):
+                pass
+
+
 # ── Async Tests ────────────────────────────────────────────────────────────
 
 
@@ -307,3 +322,20 @@ class TestAsyncHighLevel:
             targets_before = len(client._targets)
             await client.get_rendered_text("https://example.com")
             assert len(client._targets) == targets_before
+
+
+class TestAsyncAuthHeaders:
+    """Test async request headers on the WebSocket handshake."""
+
+    @pytest.mark.asyncio
+    async def test_authorization_header(self, cdp_auth_url):
+        async with AsyncCDPClient(
+            cdp_auth_url, headers={"Authorization": "Bearer test-token"}
+        ) as client:
+            assert await client.create_target()
+
+    @pytest.mark.asyncio
+    async def test_missing_authorization_header(self, cdp_auth_url):
+        with pytest.raises(CDPConnectionError):
+            async with AsyncCDPClient(cdp_auth_url):
+                pass

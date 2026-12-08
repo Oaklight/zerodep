@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.0"
+# version = "0.3.1"
 # deps = ["websocket"]
 # tier = "medium"
 # category = "protocol"
@@ -48,6 +48,7 @@ import itertools
 import json
 import logging
 import os
+import re
 import sys
 import time
 
@@ -97,6 +98,55 @@ except (ImportError, AttributeError):
 
 DEFAULT_TIMEOUT: float = 30.0
 DEFAULT_PAGE_LOAD_TIMEOUT: float = 30.0
+
+
+# ── Header validation ─────────────────────────────────────────────────────
+
+# Handshake headers the client sets itself. A caller-supplied copy would add
+# a duplicate line, so reject them instead of forwarding.
+_RESERVED_HANDSHAKE_HEADERS = frozenset(
+    {
+        "connection",
+        "host",
+        "sec-websocket-accept",
+        "sec-websocket-extensions",
+        "sec-websocket-key",
+        "sec-websocket-protocol",
+        "sec-websocket-version",
+        "upgrade",
+    }
+)
+
+_HEADER_NAME_RE = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
+
+
+def _validate_headers(headers: dict[str, str]) -> dict[str, str]:
+    """Validate custom handshake headers and return a copy.
+
+    Args:
+        headers: Header names and values to send with the WebSocket upgrade.
+
+    Returns:
+        A shallow copy of ``headers``.
+
+    Raises:
+        TypeError: If a name or value is not a string.
+        ValueError: If a name is not a valid HTTP token, a name or value
+            contains CR, LF, or NUL, or the name is a reserved WebSocket
+            handshake header.
+    """
+    validated: dict[str, str] = {}
+    for name, value in headers.items():
+        if not isinstance(name, str) or not isinstance(value, str):
+            raise TypeError("header names and values must be strings")
+        if not _HEADER_NAME_RE.fullmatch(name):
+            raise ValueError(f"invalid header name: {name!r}")
+        if any(ch in value for ch in ("\r", "\n", "\x00")):
+            raise ValueError(f"invalid header value for {name!r}")
+        if name.lower() in _RESERVED_HANDSHAKE_HEADERS:
+            raise ValueError(f"reserved WebSocket handshake header: {name!r}")
+        validated[name] = value
+    return validated
 
 
 # ── Exceptions ─────────────────────────────────────────────────────────────
@@ -152,7 +202,8 @@ class CDPClient:
         timeout: Default timeout for CDP commands in seconds.
         headers: Extra headers for the WebSocket upgrade request, such as
             ``{"Authorization": "Bearer <token>"}``. Sent only in the
-            handshake, not in ``/json/version`` discovery.
+            handshake, not in ``/json/version`` discovery. Invalid or
+            reserved names and values raise ``ValueError``.
 
     Example::
 
@@ -173,7 +224,7 @@ class CDPClient:
     ) -> None:
         self._url = url
         self._timeout = timeout
-        self._headers = dict(headers) if headers else None
+        self._headers = _validate_headers(headers) if headers else None
         self._ws: _WebSocketClient | None = None
         self._cmd_id = itertools.count(1)
         self._targets: dict[str, str] = {}  # target_id -> session_id
@@ -604,7 +655,8 @@ class AsyncCDPClient:
         timeout: Default timeout for CDP commands in seconds.
         headers: Extra headers for the WebSocket upgrade request, such as
             ``{"Authorization": "Bearer <token>"}``. Sent only in the
-            handshake, not in ``/json/version`` discovery.
+            handshake, not in ``/json/version`` discovery. Invalid or
+            reserved names and values raise ``ValueError``.
 
     Example::
 
@@ -625,7 +677,7 @@ class AsyncCDPClient:
     ) -> None:
         self._url = url
         self._timeout = timeout
-        self._headers = dict(headers) if headers else None
+        self._headers = _validate_headers(headers) if headers else None
         self._ws: _AsyncWebSocketClient | None = None
         self._cmd_id = itertools.count(1)
         self._targets: dict[str, str] = {}

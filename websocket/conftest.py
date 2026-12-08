@@ -151,6 +151,41 @@ async def _custom_handler(reader: asyncio.StreamReader, writer: asyncio.StreamWr
         writer.close()
 
 
+async def _drop_close_handler(
+    reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+):
+    """Accept the upgrade, then drop TCP on the client's close frame.
+
+    The server never echoes the close frame, which some proxies and servers
+    do. Clients must treat the resulting EOF as a normal close.
+    """
+    if not await _ws_accept(reader, writer):
+        return
+    try:
+        while True:
+            result = await _ws_read_frame(reader)
+            if result is None:
+                break
+            opcode, payload = result
+            if opcode == _OPCODE_CLOSE:
+                break
+            if opcode == _OPCODE_PING:
+                await _ws_send(writer, _OPCODE_PONG, payload)
+    except (asyncio.IncompleteReadError, ConnectionError, OSError):
+        pass
+    finally:
+        writer.close()
+
+
+async def _drop_immediately_handler(
+    reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+):
+    """Accept the upgrade, then close TCP without sending any frame."""
+    if not await _ws_accept(reader, writer):
+        return
+    writer.close()
+
+
 def _start_ws_server(handler):
     """Start an async WebSocket server in a background thread, return its URL."""
     loop = asyncio.new_event_loop()
@@ -205,5 +240,21 @@ def ws_echo_url():
 def ws_custom_server_url():
     """Start a WebSocket server with custom behavior for testing."""
     url, loop, server, thread = _start_ws_server(_custom_handler)
+    yield url
+    _stop_ws_server(loop, server, thread)
+
+
+@pytest.fixture(scope="session")
+def ws_drop_close_url():
+    """Start a WebSocket server that drops TCP without echoing close."""
+    url, loop, server, thread = _start_ws_server(_drop_close_handler)
+    yield url
+    _stop_ws_server(loop, server, thread)
+
+
+@pytest.fixture(scope="session")
+def ws_drop_immediately_url():
+    """Start a WebSocket server that closes right after the handshake."""
+    url, loop, server, thread = _start_ws_server(_drop_immediately_handler)
     yield url
     _stop_ws_server(loop, server, thread)

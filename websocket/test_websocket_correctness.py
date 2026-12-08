@@ -132,6 +132,21 @@ class TestSyncCustomServer:
             with pytest.raises(WebSocketConnectionError, match="closed by server"):
                 ws.recv()
 
+    def test_close_when_server_drops_without_close_frame(self, ws_drop_close_url):
+        ws = WebSocketClient(ws_drop_close_url)
+        ws.connect()
+        ws.close()  # server drops TCP without echoing the close frame
+        assert not ws.connected
+
+    def test_recv_after_server_drops_connection(self, ws_drop_immediately_url):
+        ws = WebSocketClient(ws_drop_immediately_url)
+        ws.connect()
+        try:
+            with pytest.raises(WebSocketConnectionError):
+                ws.recv()
+        finally:
+            ws.close()
+
 
 class TestSyncHeaders:
     """Test sync custom headers."""
@@ -286,6 +301,23 @@ class TestAsyncCustomServer:
             await ws.send("close-me")
             with pytest.raises(WebSocketConnectionError, match="closed by server"):
                 await ws.recv()
+
+    @pytest.mark.asyncio
+    async def test_close_when_server_drops_without_close_frame(self, ws_drop_close_url):
+        ws = AsyncWebSocketClient(ws_drop_close_url)
+        await ws.connect()
+        await ws.close()  # must not raise on a bare TCP close
+        assert not ws.connected
+
+    @pytest.mark.asyncio
+    async def test_recv_after_server_drops_connection(self, ws_drop_immediately_url):
+        ws = AsyncWebSocketClient(ws_drop_immediately_url)
+        await ws.connect()
+        try:
+            with pytest.raises(WebSocketConnectionError):
+                await ws.recv()
+        finally:
+            await ws.close()
 
 
 # ── Reference comparison tests ─────────────────────────────────────────────

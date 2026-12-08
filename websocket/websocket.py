@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.1.0"
+# version = "0.1.1"
 # deps = []
 # tier = "medium"
 # category = "network"
@@ -721,6 +721,29 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
     return bytes(buf)
 
 
+async def _recv_exact_async(reader: asyncio.StreamReader, n: int) -> bytes:
+    """Read exactly *n* bytes from a stream, handling partial reads.
+
+    Args:
+        reader: Connected stream reader.
+        n: Number of bytes to read.
+
+    Returns:
+        Exactly *n* bytes.
+
+    Raises:
+        WebSocketConnectionError: If the stream closes before *n* bytes arrive.
+    """
+    if n == 0:
+        return b""
+    try:
+        return await reader.readexactly(n)
+    except asyncio.IncompleteReadError as exc:
+        raise WebSocketConnectionError(
+            f"connection closed: expected {n} bytes, got {len(exc.partial)}"
+        ) from exc
+
+
 # ── Async WebSocket Client ─────────────────────────────────────────────────
 
 
@@ -923,7 +946,15 @@ class AsyncWebSocketClient:
                         )
                         if opcode == _OPCODE_CLOSE:
                             break
-                except (asyncio.TimeoutError, WebSocketError, OSError):
+                # EOF here is a normal close: some servers drop the TCP
+                # connection without echoing our close frame. IncompleteReadError
+                # is an EOFError, not an OSError, so it needs its own entry.
+                except (
+                    asyncio.IncompleteReadError,
+                    asyncio.TimeoutError,
+                    WebSocketError,
+                    OSError,
+                ):
                     pass
         except OSError:
             pass
@@ -1013,15 +1044,15 @@ class AsyncWebSocketClient:
             Tuple of (opcode, payload, fin).
         """
         assert self._reader is not None
-        header = await self._reader.readexactly(2)
+        header = await _recv_exact_async(self._reader, 2)
         fin, opcode, is_masked, length = _parse_frame_header(header)
 
         # Extended payload length
         if length == 126:
-            ext = await self._reader.readexactly(2)
+            ext = await _recv_exact_async(self._reader, 2)
             length = struct.unpack(">H", ext)[0]
         elif length == 127:
-            ext = await self._reader.readexactly(8)
+            ext = await _recv_exact_async(self._reader, 8)
             length = struct.unpack(">Q", ext)[0]
 
         if length > _MAX_PAYLOAD_SIZE:
@@ -1032,10 +1063,10 @@ class AsyncWebSocketClient:
         # Mask key (server should not mask, but handle it)
         mask_key = None
         if is_masked:
-            mask_key = await self._reader.readexactly(4)
+            mask_key = await _recv_exact_async(self._reader, 4)
 
         # Payload
-        payload = await self._reader.readexactly(length) if length > 0 else b""
+        payload = await _recv_exact_async(self._reader, length) if length > 0 else b""
         if mask_key:
             payload = _mask_payload(mask_key, payload)
 

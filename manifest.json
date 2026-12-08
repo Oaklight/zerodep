@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-08T10:08:28.608681+00:00",
+  "generated": "2026-12-08T10:21:56.623691+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -96,7 +96,7 @@
       ],
       "tier": "medium",
       "category": "protocol",
-      "last_updated": "2026-12-08T03:55:48-06:00",
+      "last_updated": "2026-12-08T04:08:41-06:00",
       "content_hash": "d9a31cd3ca5aa36ae67aead9e30ee6351f4180de68c1ba9676a1e77c4b9994ad"
     },
     "config": {
@@ -672,12 +672,12 @@
         "websocket/websocket.py"
       ],
       "primary_file": "websocket/websocket.py",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "deps": [],
       "tier": "medium",
       "category": "network",
       "last_updated": "2026-05-02T17:34:53+08:00",
-      "content_hash": "4c95286e6bb0fcbbfa7bef5660be9b5e47a3c9c25a6a7247098cb48b2668c765"
+      "content_hash": "e9d94fb0dd6f402be5af0229f59fc07841053f9037e62b71b92112aa183953b8"
     },
     "xml": {
       "description": "XML ↔ dict converter with fault-tolerant LLM tag extraction — zero-dep, stdlib only, Python 3.10+",

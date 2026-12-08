@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [2026.12.8] - 2026-12-08
+
+### 新功能
+
+- **cdp**（v0.3.1）：`CDPClient` 与 `AsyncCDPClient` 新增可选的 `headers`，用于 WebSocket 升级请求。使用 `Authorization: Bearer` 鉴权的端点因此不再需要把 token 放进 URL。头只在握手时发送，`/json/version` 发现不带任何头。非法名称或值（CR、LF、NUL）、不符合 HTTP token 的名称，以及保留的握手指（`Host`、`Upgrade`、`Connection`、`Sec-WebSocket-*`）都会抛出 `ValueError`。
+
+### 问题修复
+
+- **websocket**（v0.1.1）：`AsyncWebSocketClient` 现在在 `close()` 和 `recv()` 中把裸 TCP 关闭都视为正常关闭。服务端不回 close 帧直接断开时，不再抛出 `asyncio.IncompleteReadError`；`recv()` 与同步客户端一样抛出 `WebSocketConnectionError`，`close()` 正常返回。
+
 ### 基础设施
 
 - **ci**：定时发版遇到当天 tag 已存在时改为跳过，不再失败。GitHub 的定时事件会延迟数小时送达（甚至丢失），因此 09:17 UTC 的运行常在当天手动发版之后才执行；此时 tag 之后已有提交，原有的空变更守卫不生效，运行 46292373344（2026-11-29）便死于 tag 冲突。定时运行本就是尽力而为，已存在的 tag 现在按空操作处理；不带显式版本的手动触发仍会报错，带显式版本仍会重新发布。

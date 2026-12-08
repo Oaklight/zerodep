@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.8] - 2026-12-08
+
+### Features
+
+- **cdp** (v0.3.1): `CDPClient` and `AsyncCDPClient` accept an optional `headers` mapping for the WebSocket upgrade, so endpoints that authenticate with `Authorization: Bearer` no longer need a token in the URL. Headers are sent only during the handshake; `/json/version` discovery stays header-free. Invalid names or values (CR, LF, NUL), names that are not HTTP tokens, and reserved handshake headers (`Host`, `Upgrade`, `Connection`, `Sec-WebSocket-*`) raise `ValueError`.
+
+### Bug Fixes
+
+- **websocket** (v0.1.1): `AsyncWebSocketClient` now treats a bare TCP close as a normal close in both `close()` and `recv()`. A server that drops the connection without echoing the close frame no longer surfaces `asyncio.IncompleteReadError`; `recv()` raises `WebSocketConnectionError` like the sync client, and `close()` returns cleanly.
+
 ### Infrastructure
 
 - **ci**: a scheduled release whose day already has a tag now skips instead of failing. GitHub delivers scheduled events hours late (and can drop them), so the 09:17 UTC run often executes after a manual release cut that day's tag; the no-change guard did not cover the case because a commit had landed since the tag, so run 46292373344 (2026-11-29) died on the tag collision. A schedule run is best-effort, so an existing tag is now a no-op; manual dispatch without an explicit version still errors and an explicit version still re-publishes.

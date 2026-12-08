@@ -147,9 +147,64 @@ with CDPClient("ws://localhost:9222") as client:
     text = client.get_rendered_text("https://example.com")
 ```
 
+### Attach to a provisioned remote endpoint
+
+Some deployments — a hosted browser provider, or a reverse proxy placed in
+front of Chrome — hand you a browser-level WebSocket URL with a non-root path
+and a query string, for example:
+
+```text
+wss://browser.example.com/chromium?token=...
+wss://gateway.example.com/cdp?token=...
+```
+
+The `/devtools/browser/...` form used by Chrome itself follows the same rule.
+Pass the complete endpoint instead of the host-only shorthand. When the URL
+has a non-root path, the client uses it as-is: the path and query string are
+preserved, and no local `/json/version` discovery is attempted.
+
+A smoke test against a throwaway browser can use a locally generated page. It
+needs no website account and makes no outbound requests:
+
+```python
+import os
+from cdp import CDPClient
+
+with CDPClient(os.environ["CDP_ENDPOINT"], timeout=20) as client:
+    target_id = client.create_target("about:blank")
+    try:
+        client.navigate(
+            target_id,
+            "data:text/html,%3Ctitle%3EZeroDep%20fixture%3C/title%3E%3Ch1%3ELocal%20fixture%3C/h1%3E",
+        )
+        assert client.evaluate(target_id, "document.title") == "ZeroDep fixture"
+        assert client.evaluate(
+            target_id, "document.querySelector('h1').textContent"
+        ) == "Local fixture"
+    finally:
+        client.close_target(target_id)
+```
+
+`AsyncCDPClient` accepts the same endpoint and query string. Endpoints that
+authenticate with a request header take it directly:
+
+```python
+with CDPClient(url, headers={"Authorization": f"Bearer {token}"}) as client:
+    ...
+```
+
+Treat the endpoint as a control credential: do not put it in source code,
+logs, or shared examples. Closing a test tab or the client connection does
+not end a provider-managed browser; release the browser and its access grant
+according to the provider's instructions.
+
+A host-only URL with no path still uses `/json/version` discovery. A URL with
+a root path and only a query string is also treated as host-only, so use a
+non-root path when the provider offers one.
+
 ## API Reference
 
-### `CDPClient(url, *, timeout=30.0)`
+### `CDPClient(url, *, timeout=30.0, headers=None)`
 
 Synchronous Chrome DevTools Protocol client.
 
@@ -157,6 +212,7 @@ Synchronous Chrome DevTools Protocol client.
 |-----------|------|---------|-------------|
 | `url` | `str` | -- | CDP WebSocket endpoint URL (e.g. `ws://localhost:9222`) |
 | `timeout` | `float` | `30.0` | Default timeout for CDP commands |
+| `headers` | `dict[str, str] \| None` | `None` | Extra headers for the WebSocket upgrade (e.g. `Authorization`). Invalid or reserved names raise `ValueError` |
 
 **Connection Methods:**
 
@@ -191,7 +247,7 @@ Synchronous Chrome DevTools Protocol client.
 
 ---
 
-### `AsyncCDPClient(url, *, timeout=30.0)`
+### `AsyncCDPClient(url, *, timeout=30.0, headers=None)`
 
 Asynchronous Chrome DevTools Protocol client. Same constructor parameters as `CDPClient`. All methods are `async`.
 

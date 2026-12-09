@@ -284,7 +284,9 @@ def git_changed_files(
 ) -> Optional[list[str]]:
     """Return changed paths for ``<base>...HEAD``; None means git failed."""
     runner = runner or run_git
-    command = ["git", "diff", "--name-only", "--diff-filter=ACMRT"]
+    # No --diff-filter: a deleted module or test file must still count as a
+    # change. Excluding deletions could narrow a run past the file that broke.
+    command = ["git", "diff", "--name-only"]
     command.append(base + "...HEAD")
     try:
         result = runner(command, repo_root)

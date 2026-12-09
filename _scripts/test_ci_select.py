@@ -244,6 +244,19 @@ def test_git_success_selects_changed_module(tmp_path):
     assert selection["extras"] == ["bench-mod"]
 
 
+def test_git_diff_includes_deleted_paths(tmp_path):
+    _write_repo(tmp_path)
+    calls = []
+
+    def runner(command, cwd):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "mod/mod.py\n", "")
+
+    ci_select.select(str(tmp_path), base="origin/master", runner=runner)
+
+    assert "--diff-filter" not in calls[0]
+
+
 def test_git_failure_fails_open_to_full(tmp_path, capsys):
     tests = _write_repo(tmp_path)
     calls = []

@@ -17,20 +17,14 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    # The reusable workflow only reads the repository; do not hand it (or
-    # the caller) write scopes.
+  preflight:
+    # Cheap decision job. It runs on every scheduled tick so a quiet day exits
+    # here, before the quality gate, rather than after paying for a full
+    # lint+test run that had nothing to release.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
-    uses: ./.github/workflows/lint-test.yml
-    with:
-      python-versions: '["3.12"]'
-
-  release:
-    needs: quality
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
       republish: ${{ steps.version.outputs.republish }}
@@ -39,10 +33,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
 
       - name: Determine version
         id: version
@@ -81,30 +71,74 @@ jobs:
               exit 1
             fi
           fi
-          echo "version=${VER}" >> "$GITHUB_OUTPUT"
-          echo "republish=${REPUBLISH}" >> "$GITHUB_OUTPUT"
-          echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=${VER}"
+            echo "republish=${REPUBLISH}"
+            echo "skip=${SKIP}"
+          } >> "$GITHUB_OUTPUT"
           echo "Release version: ${VER} (republish=${REPUBLISH}, skip=${SKIP})"
 
+  quality:
+    needs: preflight
+    # A skip has nothing to release. A republish publishes an existing tag
+    # whose tree was gated when it was cut, so re-running the gate proves
+    # nothing new.
+    if: >-
+      needs.preflight.outputs.skip != 'true'
+      && needs.preflight.outputs.republish != 'true'
+    # The reusable workflow only reads the repository; do not hand it (or
+    # the caller) write scopes.
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lint-test.yml
+    with:
+      python-versions: '["3.12"]'
+
+  release:
+    # `always()` is required: `quality` is skipped for a republish, and a
+    # skipped `needs` job would otherwise skip this one too.
+    needs: [preflight, quality]
+    if: >-
+      always()
+      && needs.preflight.result == 'success'
+      && needs.preflight.outputs.skip != 'true'
+      && (needs.quality.result == 'success' || needs.quality.result == 'skipped')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ needs.preflight.outputs.version }}
+      republish: ${{ needs.preflight.outputs.republish }}
+      skip: ${{ needs.preflight.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Release checks
-        if: steps.version.outputs.republish != 'true' && steps.version.outputs.skip != 'true'
+        if: needs.preflight.outputs.republish != 'true'
         run: |
           # Same code path maintainers run locally; a failing check here
           # means the tree is not taggable (unbumped module, stale manifest,
           # version mismatch, stale docs index, uncommitted changes).
-          python -m zerodep release-check --version "${{ steps.version.outputs.version }}"
+          python -m zerodep release-check --version "${{ needs.preflight.outputs.version }}"
 
       - name: Bump project version
-        if: steps.version.outputs.republish != 'true' && steps.version.outputs.skip != 'true'
+        if: needs.preflight.outputs.republish != 'true'
         run: |
-          VER="${{ steps.version.outputs.version }}"
+          VER="${{ needs.preflight.outputs.version }}"
           sed -i "s/^version = .*/version = \"${VER}\"/" pyproject.toml
           sed -i "s/^__version__ = .*/__version__ = \"${VER}\"/" zerodep.py
 
       - name: Commit and tag
-        if: steps.version.outputs.republish != 'true' && steps.version.outputs.skip != 'true'
+        if: needs.preflight.outputs.republish != 'true'
         run: |
-          VER="${{ steps.version.outputs.version }}"
+          VER="${{ needs.preflight.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
@@ -117,21 +151,27 @@ jobs:
           git push origin master --tags
 
       - name: Create GitHub Release
-        if: steps.version.outputs.republish != 'true' && steps.version.outputs.skip != 'true'
+        if: needs.preflight.outputs.republish != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VER="${{ steps.version.outputs.version }}"
+          VER="${{ needs.preflight.outputs.version }}"
           gh release create "v${VER}" \
             --title "v${VER}" \
             --generate-notes
 
   benchmark:
     needs: release
-    if: needs.release.outputs.republish != 'true' && needs.release.outputs.skip != 'true'
+    # `needs.release.result` is checked explicitly: a skipped release leaves
+    # its outputs empty, and '' != 'true' would otherwise let this run.
+    if: >-
+      needs.release.result == 'success'
+      && needs.release.outputs.republish != 'true'
+      && needs.release.outputs.skip != 'true'
     permissions:
       actions: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Trigger benchmark
         env:
@@ -147,11 +187,14 @@ jobs:
 
   pypi:
     needs: release
-    if: needs.release.outputs.skip != 'true'
+    if: >-
+      needs.release.result == 'success'
+      && needs.release.outputs.skip != 'true'
     permissions:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:

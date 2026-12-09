@@ -11,18 +11,28 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dev dependencies
-        run: pip install -e ".[dev]"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install the lint toolchain
+        # The hooks need no runtime dependency: `ty` is a local system hook,
+        # ruff and complexipy run in their own pre-commit environments, and
+        # the manifest/version hooks call stdlib-only zerodep.py. Installing
+        # the full `.[dev]` extra here pulled every bench reference library
+        # (numpy, faiss-cpu, boto3, Pillow, ...) and cost ~233 s per run.
+        # Keep this pin in sync with the `ty` pin in pyproject.toml.
+        run: pip install "ty==0.0.54"
       - name: Run pre-commit checks
         uses: pre-commit/action@v3.0.1
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +42,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements-bench-toon.txt
       - name: Install core test dependencies
         run: pip install pytest pytest-asyncio pytest-benchmark
       - name: Install reference libraries for cross-validation

@@ -12,12 +12,34 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Only the newest commit on a PR branch can still merge, so cancel superseded
+# PR runs. A master push gets a run_id-scoped group instead: without it a newer
+# push would cancel a queued run for an earlier commit, and that run's checks
+# would never report.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}-${{
+    github.event_name == 'push' && github.run_id || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
     uses: ./.github/workflows/lint-test.yml
+    with:
+      # A master push re-tests a tree a PR already covered on all four
+      # versions. Keep the full matrix on PRs and pay for one version after
+      # merge; the cross-version guarantee is unchanged where it gates a merge.
+      python-versions: >-
+        ${{ github.event_name == 'push'
+        && '["3.12"]'
+        || '["3.10", "3.11", "3.12", "3.13"]' }}
 
   release-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:

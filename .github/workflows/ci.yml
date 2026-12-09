@@ -26,16 +26,60 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Choose the Python matrix before the reusable workflow is called: a called
+  # workflow's `with` inputs are static expressions evaluated in the caller,
+  # so the choice cannot live there. A push re-tests a tree a PR already
+  # covered and pays for one version. A PR that touches only CI/tooling/docs
+  # cannot change module runtime behavior, so it keeps the oldest interpreter
+  # (3.10, which exercises the no-tomllib fallback) and the default (3.12).
+  # Every other PR keeps the full matrix; the selector fails open to it on an
+  # empty diff, a git failure, an unreadable manifest, or any mixed change.
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      python-versions: ${{ steps.matrix.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          # The selector diffs the PR head against its base commit, so the
+          # base must be present in the clone.
+          fetch-depth: 0
+      - name: Choose the Python matrix
+        id: matrix
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          FULL='["3.10","3.11","3.12","3.13"]'
+          if [ "$EVENT_NAME" = "push" ]; then
+            VERSIONS='["3.12"]'
+          elif [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
+            # The selector prints a compact JSON array. Fall back to the full
+            # matrix when it fails or prints nothing, so an unknown change
+            # never loses coverage.
+            VERSIONS=$(python _scripts/ci_select.py --base "$BASE_SHA" --mode matrix) \
+              || VERSIONS="$FULL"
+            [ -n "$VERSIONS" ] || VERSIONS="$FULL"
+          else
+            VERSIONS="$FULL"
+          fi
+          echo "versions=$VERSIONS" >> "$GITHUB_OUTPUT"
+
   ci:
+    needs: preflight
     uses: ./.github/workflows/lint-test.yml
     with:
       # A master push re-tests a tree a PR already covered on all four
-      # versions. Keep the full matrix on PRs and pay for one version after
-      # merge; the cross-version guarantee is unchanged where it gates a merge.
-      python-versions: >-
-        ${{ github.event_name == 'push'
-        && '["3.12"]'
-        || '["3.10", "3.11", "3.12", "3.13"]' }}
+      # versions, so it pays for one version after merge. On a PR, preflight
+      # picks 3.10 and 3.12 for a CI/tooling/docs change and the full matrix
+      # otherwise; the cross-version guarantee is unchanged where it gates a
+      # merge.
+      python-versions: ${{ needs.preflight.outputs.python-versions }}
 
   release-check:
     runs-on: ubuntu-latest

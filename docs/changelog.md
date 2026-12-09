@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 基础设施
+
+- **ci**：测试矩阵不再做可以跳过的功。lint 只安装 `ty`，不再安装整个 `[dev]` 额外依赖（每次运行 293 s → 21 s）；所有 `setup-python` 启用 pip 缓存；被新提交取代的 PR 运行会被取消；master push 只测一个 Python 版本，PR 保留 3.10–3.13 矩阵；定时发版先判断是否有内容可发，再启动质量门；所有任务都加了超时。PR 只运行改动模块目录及其传递下游的测试，只安装匹配的 `bench-*` 额外依赖，遇到共享文件改动则回退全量。pytest 使用 `pytest-xdist` 的 `--dist loadfile` 并行，并为无法并行的文件保留串行段。完整 PR 运行实测：24.3 → 10.2 job-min；3.12 测试段从 297 s 降到 109 s。（[#357](https://github.com/Oaklight/zerodep/issues/357)、[#358](https://github.com/Oaklight/zerodep/pull/358)、[#359](https://github.com/Oaklight/zerodep/pull/359)、[#360](https://github.com/Oaklight/zerodep/pull/360)、[#361](https://github.com/Oaklight/zerodep/pull/361)）
+
 ## [2026.12.8] - 2026-12-08
 
 ### 新功能

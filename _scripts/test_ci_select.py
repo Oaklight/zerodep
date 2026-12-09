@@ -285,3 +285,122 @@ def test_main_full_json(tmp_path, capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["full"] is True
     assert data["tests"] == tests
+
+
+# ---------------------------------------------------------------------------
+# Matrix selection (``--mode matrix``)
+# ---------------------------------------------------------------------------
+
+FULL_MATRIX = ["3.10", "3.11", "3.12", "3.13"]
+REDUCED_MATRIX = ["3.10", "3.12"]
+
+CI_ONLY_PATHS = [
+    "Makefile",
+    ".pre-commit-config.yaml",
+    "requirements-bench-toon.txt",
+    ".github/workflows/ci.yml",
+    "_scripts/ci_select.py",
+]
+
+NON_CI_PATHS = [
+    "mod/mod.py",
+    "pyproject.toml",
+    "zerodep.py",
+    "manifest.json",
+    "conftest.py",
+    "test_cli.py",
+]
+
+
+def _fixed_runner(stdout, returncode=0, stderr=""):
+    """Return a git runner that always reports *stdout*."""
+
+    def runner(command, cwd):
+        return subprocess.CompletedProcess(command, returncode, stdout, stderr)
+
+    return runner
+
+
+@pytest.mark.parametrize("path", CI_ONLY_PATHS)
+def test_ci_only_change_keeps_reduced_matrix(tmp_path, path):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(str(tmp_path), runner=_fixed_runner(path + "\n"))
+
+    assert matrix == REDUCED_MATRIX
+
+
+def test_docs_only_change_keeps_reduced_matrix(tmp_path):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(
+        str(tmp_path),
+        runner=_fixed_runner("docs_en/guide.md\ndocs_zh/guide.md\nREADME.md\n"),
+    )
+
+    assert matrix == REDUCED_MATRIX
+
+
+@pytest.mark.parametrize("path", NON_CI_PATHS)
+def test_non_ci_change_keeps_full_matrix(tmp_path, path):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(str(tmp_path), runner=_fixed_runner(path + "\n"))
+
+    assert matrix == FULL_MATRIX
+
+
+def test_mixed_ci_and_module_change_keeps_full_matrix(tmp_path):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(
+        str(tmp_path), runner=_fixed_runner("Makefile\nmod/mod.py\n")
+    )
+
+    assert matrix == FULL_MATRIX
+
+
+def test_empty_diff_keeps_full_matrix(tmp_path):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(str(tmp_path), runner=_fixed_runner(""))
+
+    assert matrix == FULL_MATRIX
+
+
+def test_git_failure_keeps_full_matrix(tmp_path, capsys):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(
+        str(tmp_path),
+        runner=_fixed_runner("", returncode=128, stderr="fatal: bad revision"),
+    )
+
+    assert matrix == FULL_MATRIX
+    assert "using the full suite" in capsys.readouterr().err
+
+
+def test_unreadable_manifest_keeps_full_matrix(tmp_path):
+    # No manifest.json: an unreadable manifest is ambiguous, so fail open.
+    matrix = ci_select.select_matrix(str(tmp_path), runner=_fixed_runner("Makefile\n"))
+
+    assert matrix == FULL_MATRIX
+
+
+def test_matrix_full_flag_returns_full_matrix(tmp_path):
+    _write_repo(tmp_path)
+
+    matrix = ci_select.select_matrix(
+        str(tmp_path), force_full=True, runner=_fixed_runner("Makefile\n")
+    )
+
+    assert matrix == FULL_MATRIX
+
+
+def test_main_matrix_output_is_json(tmp_path, capsys):
+    _write_repo(tmp_path)
+
+    code = ci_select.main(["--full", "--mode", "matrix", "--repo-root", str(tmp_path)])
+
+    assert code == 0
+    assert json.loads(capsys.readouterr().out) == FULL_MATRIX

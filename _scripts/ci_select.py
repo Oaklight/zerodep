@@ -39,6 +39,15 @@ SHARED_PREFIXES = (".github/workflows/", "_scripts/")
 DOCS_PREFIXES = ("docs_en/", "docs_zh/")
 DOCS_FILES = frozenset({"README.md", "LICENSE", ".gitignore"})
 
+# A pull request that touches only these paths cannot change module runtime
+# behavior, so it does not need every interpreter.  The oldest interpreter
+# (3.10) still runs so the no-tomllib fallback stays covered, and 3.12 is the
+# default.  Any other path keeps the full matrix.
+CI_ONLY_FILES = frozenset({"Makefile", ".pre-commit-config.yaml"})
+CI_ONLY_PREFIXES = (".github/workflows/", "_scripts/")
+FULL_MATRIX = ["3.10", "3.11", "3.12", "3.13"]
+CI_ONLY_MATRIX = ["3.10", "3.12"]
+
 # Modules whose reference extra is not named ``bench-<module>``.
 EXTRA_ALIASES = {
     "httpclient": "bench-http",
@@ -74,6 +83,37 @@ def is_docs_only(path: str) -> bool:
     if path.endswith(".md"):
         return True
     return path in DOCS_FILES
+
+
+def is_ci_only_path(path: str) -> bool:
+    """Return True when a change to *path* cannot alter module runtime behavior."""
+    if is_docs_only(path):
+        return True
+    if path in CI_ONLY_FILES:
+        return True
+    if path.startswith(CI_ONLY_PREFIXES):
+        return True
+    if "/" not in path and re.fullmatch(r"requirements.*\.txt", path):
+        return True
+    return False
+
+
+def is_ci_only(changed: Sequence[str]) -> bool:
+    """Return True only when every changed path is CI/tooling/docs.
+
+    An empty or blank diff is ambiguous, and any path outside the CI-only set
+    is enough to reject the result, so the caller keeps the full matrix when
+    in doubt.
+    """
+    saw_path = False
+    for raw in changed:
+        path = raw.strip().replace("\\", "/")
+        if not path:
+            continue
+        saw_path = True
+        if not is_ci_only_path(path):
+            return False
+    return saw_path
 
 
 def classify(changed: Sequence[str], module_names: set[str]) -> tuple[bool, set[str]]:
@@ -341,12 +381,42 @@ def select(
     )
 
 
+def select_matrix(
+    repo_root: str,
+    base: str = "origin/master",
+    force_full: bool = False,
+    runner: Optional[Callable] = None,
+) -> list[str]:
+    """Return the Python matrix a run needs.
+
+    A pull request that touches only CI/tooling/docs keeps the oldest and the
+    default interpreter (3.10 and 3.12).  Every other case -- an empty diff, a
+    git failure, an unreadable manifest, or any non-CI path -- keeps the full
+    matrix, because silently narrowing a run that can change module behavior
+    is worse than paying for two extra legs.
+    """
+    if force_full:
+        return list(FULL_MATRIX)
+    try:
+        load_modules(os.path.join(repo_root, "manifest.json"))
+    except (OSError, ValueError) as exc:
+        print(
+            "ci_select: cannot read manifest (%s); using the full matrix" % exc,
+            file=sys.stderr,
+        )
+        return list(FULL_MATRIX)
+    diff = git_changed_files(base, repo_root, runner=runner)
+    if diff is None or not is_ci_only(diff):
+        return list(FULL_MATRIX)
+    return list(CI_ONLY_MATRIX)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Parse arguments, print the selection, and exit 0."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=("files", "extras", "json"),
+        choices=("files", "extras", "json", "matrix"),
         default="files",
         help="output format (default: files, one test path per line)",
     )
@@ -367,6 +437,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     args = parser.parse_args(argv)
     root = args.repo_root or default_repo_root()
+    if args.mode == "matrix":
+        matrix = select_matrix(root, base=args.base, force_full=args.full)
+        print(json.dumps(matrix))
+        return 0
     selection = select(root, base=args.base, force_full=args.full)
     if args.mode == "json":
         print(json.dumps(selection))

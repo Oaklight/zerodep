@@ -1,0 +1,18 @@
+# Test files that cannot run under pytest-xdist (-n auto).
+#
+# One path per line; blank lines and # comments are ignored. A directory entry
+# ending in "/" quarantines every target below it. These files run in the
+# non-parallel pass (pytest -n 0). Add a file here when it fails or flakes
+# under parallelism; prefer the narrowest entry that fixes it.
+#
+# Built empirically on an 8-core host. The seed list of timing/socket/thread
+# modules (httpclient, httpserver, sse, websocket, cdp, mcp, ptyx, runner,
+# scheduler, retry, ratelimit, cache, s3, profiler, yaml, soup, jsonx, toon,
+# jwt, structlog) was run three times at -n 8 and three times at -n 4 with
+# --dist loadfile: all green. Same-file tests stay on one worker under
+# loadfile, so their intra-file ordering and state are preserved. Only the
+# file below has a hard parallelism failure, so only it stays serial.
+
+# aes: parametrize ids embed os.urandom IVs, so each worker collects different
+# node IDs and pytest-xdist aborts with "Different tests were collected".
+aes/test_aes_correctness.py

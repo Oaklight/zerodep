@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Infrastructure
+
+- **ci**: the test matrix no longer runs work it can skip. Lint installs only `ty` instead of the whole `[dev]` extra (293 s → 21 s per run); every `setup-python` caches pip; superseded PR runs are cancelled; master pushes test one Python version while PRs keep 3.10–3.13; the nightly release decides whether to run before starting the quality gate; and every job has a timeout. Pull requests run only the changed module directories and their transitive dependents, install only the matching `bench-*` extras, and fall back to the full suite on any shared-file change. pytest runs under `pytest-xdist` with `--dist loadfile`, plus a serial pass for files that cannot be parallelized. Measured on a full PR run: 24.3 → 10.2 job-min; the 3.12 test leg fell from 297 s to 109 s. ([#357](https://github.com/Oaklight/zerodep/issues/357), [#358](https://github.com/Oaklight/zerodep/pull/358), [#359](https://github.com/Oaklight/zerodep/pull/359), [#360](https://github.com/Oaklight/zerodep/pull/360), [#361](https://github.com/Oaklight/zerodep/pull/361))
+
 ## [2026.12.8] - 2026-12-08
 
 ### Features

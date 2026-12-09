@@ -39,6 +39,10 @@ jobs:
         python-version: ${{ fromJson(inputs.python-versions) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The PR selector diffs the PR head against its base commit, so the
+          # base must be present in the clone. A shallow clone has neither.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -48,14 +52,51 @@ jobs:
             requirements-bench-toon.txt
       - name: Install core test dependencies
         run: pip install pytest pytest-asyncio pytest-benchmark
-      - name: Install reference libraries for cross-validation
-        continue-on-error: true
+      - name: Select tests
+        id: select
+        # A pull request tests only the changed module directories and their
+        # transitive dependents. Every other event keeps the full suite, and
+        # the selector fails open to the full suite on any ambiguity (docs-only
+        # changes are the one intentional empty selection).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          # Dynamically extract all bench-* extras from pyproject.toml.
+          set -euo pipefail
+          SELECTION="$RUNNER_TEMP/selection.json"
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
+            python _scripts/ci_select.py --base "$BASE_SHA" --mode json > "$SELECTION"
+          else
+            python _scripts/ci_select.py --full --mode json > "$SELECTION"
+          fi
+          python - "$SELECTION" "$RUNNER_TEMP/targets.txt" >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              data = json.load(handle)
+          tests = data["tests"]
+          with open(sys.argv[2], "w", encoding="utf-8") as handle:
+              handle.write("\n".join(tests) + ("\n" if tests else ""))
+          print("full=" + ("true" if data["full"] else "false"))
+          print("selected=" + ("false" if not tests else "true"))
+          print("extras=" + ",".join(data["extras"]))
+          PY
+      - name: Install reference libraries for cross-validation
+        if: steps.select.outputs.selected != 'false'
+        continue-on-error: true
+        env:
+          FULL: ${{ steps.select.outputs.full }}
+          SELECTED_EXTRAS: ${{ steps.select.outputs.extras }}
+        run: |
+          # A full run installs every bench-* extra from pyproject.toml. A
+          # narrowed run installs only the extras the selector returned, which
+          # is the bulk of a short leg's install time.
           # The TOON reference is not an extra (PyPI forbids the direct URL
           # in published metadata); it is installed in its own required step.
-          pip install tomli
-          BENCH_EXTRAS=$(python -c "
+          if [ "$FULL" = "true" ]; then
+            pip install tomli
+            BENCH_EXTRAS=$(python -c "
           try:
               import tomllib
           except ModuleNotFoundError:
@@ -68,7 +109,14 @@ jobs:
                     if k.startswith('bench-')]
           print(','.join(extras))
           ")
+          else
+            BENCH_EXTRAS="$SELECTED_EXTRAS"
+          fi
           echo "Bench extras: $(echo "$BENCH_EXTRAS" | tr ',' ' ')"
+          if [ -z "$BENCH_EXTRAS" ]; then
+            echo "No reference extra needed for this change"
+            exit 0
+          fi
           # Resolve every extra in one call. If that fails on some interpreter,
           # fall back to one extra per pip call so a single conflicting or
           # unavailable pin cannot leave the job with no reference library at
@@ -80,6 +128,7 @@ jobs:
             done
           }
       - name: Install the TOON reference at its pinned commit
+        if: steps.select.outputs.selected != 'false'
         # Required, not best-effort: with toon_format absent the toon
         # comparisons skip and the job reports success having compared nothing
         # (issue #183). The pin lives in requirements-bench-toon.txt, not in a
@@ -89,4 +138,9 @@ jobs:
           pip install -r requirements-bench-toon.txt
           python -c "import toon_format; print('toon_format', toon_format.__version__)"
       - name: Run correctness tests
-        run: pytest --ignore-glob="*/test_*_benchmark.py" -v -rs
+        if: steps.select.outputs.selected != 'false'
+        run: |
+          # Intentional word splitting: targets.txt holds one test path per line.
+          # shellcheck disable=SC2046
+          pytest $(cat "$RUNNER_TEMP/targets.txt") \
+            --ignore-glob="*/test_*_benchmark.py" -v -rs

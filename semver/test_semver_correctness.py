@@ -6,6 +6,8 @@ pre × post × dev × local) instead of a hand-written list, so parity is
 checked over every combination in the grammar rather than selected samples.
 """
 
+# CI validation probe for the narrowed-selection path (this PR is closed, not
+# merged). It changes no behavior; it only gives the selector a module-only diff.
 from __future__ import annotations
 
 import itertools

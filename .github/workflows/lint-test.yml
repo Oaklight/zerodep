@@ -51,7 +51,7 @@ jobs:
             pyproject.toml
             requirements-bench-toon.txt
       - name: Install core test dependencies
-        run: pip install pytest pytest-asyncio pytest-benchmark
+        run: pip install pytest pytest-asyncio pytest-benchmark pytest-xdist
       - name: Select tests
         id: select
         # A pull request tests only the changed module directories and their
@@ -82,6 +82,28 @@ jobs:
           print("selected=" + ("false" if not tests else "true"))
           print("extras=" + ",".join(data["extras"]))
           PY
+      - name: Split tests for xdist
+        id: split
+        if: steps.select.outputs.selected != 'false'
+        # A file that cannot run in parallel (here, a module whose parametrize
+        # ids are generated at import, so workers disagree on the test list) is
+        # moved to a separate serial pass. The splitter fails open: an
+        # unreadable quarantine list keeps every target in the parallel pass
+        # instead of dropping it.
+        run: |
+          set -euo pipefail
+          python _scripts/xdist_split.py \
+            --targets "$RUNNER_TEMP/targets.txt" \
+            --serial-list _scripts/xdist_serial.txt \
+            --parallel-out "$RUNNER_TEMP/parallel.txt" \
+            --serial-out "$RUNNER_TEMP/serial.txt"
+          for group in parallel serial; do
+            count=0
+            if [ -f "$RUNNER_TEMP/$group.txt" ]; then
+              count=$(wc -l < "$RUNNER_TEMP/$group.txt")
+            fi
+            echo "$group=$count" >> "$GITHUB_OUTPUT"
+          done
       - name: Install reference libraries for cross-validation
         if: steps.select.outputs.selected != 'false'
         continue-on-error: true
@@ -137,10 +159,32 @@ jobs:
         run: |
           pip install -r requirements-bench-toon.txt
           python -c "import toon_format; print('toon_format', toon_format.__version__)"
-      - name: Run correctness tests
+      - name: Run correctness tests (parallel)
         if: steps.select.outputs.selected != 'false'
         run: |
-          # Intentional word splitting: targets.txt holds one test path per line.
+          # An empty group must not fall through to pytest with no path: that
+          # would collect the whole tree. The split step only writes the file
+          # when there is something to put in it.
+          if [ ! -s "$RUNNER_TEMP/parallel.txt" ]; then
+            echo "No parallel tests"
+            exit 0
+          fi
+          # Intentional word splitting: parallel.txt holds one test path per line.
           # shellcheck disable=SC2046
-          pytest $(cat "$RUNNER_TEMP/targets.txt") \
-            --ignore-glob="*/test_*_benchmark.py" -v -rs
+          pytest $(cat "$RUNNER_TEMP/parallel.txt") \
+            --ignore-glob="*/test_*_benchmark.py" \
+            --dist loadfile -n auto -v -rs
+      - name: Run correctness tests (serial quarantine)
+        if: steps.select.outputs.selected != 'false'
+        run: |
+          # Files that cannot run in parallel (see _scripts/xdist_serial.txt)
+          # run without xdist. A failed parallel pass stops the job before this
+          # step, so this pass cannot mask it.
+          if [ ! -s "$RUNNER_TEMP/serial.txt" ]; then
+            echo "No quarantined tests"
+            exit 0
+          fi
+          # Intentional word splitting: serial.txt holds one test path per line.
+          # shellcheck disable=SC2046
+          pytest $(cat "$RUNNER_TEMP/serial.txt") \
+            --ignore-glob="*/test_*_benchmark.py" -n 0 -v -rs

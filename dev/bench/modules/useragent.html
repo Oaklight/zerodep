@@ -125,17 +125,17 @@ td { white-space: nowrap; }
 <h1>useragent</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 393b55c | Commit: 393b55c4 | 2026-12-10T00:30:20.244769+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-10T00:30:20.244769+00:00"></span></p>
+<p class="meta">Version: b4ee1be | Commit: b4ee1be2 | 2026-12-11T03:00:55.112548+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-11T03:00:55.112548+00:00"></span></p>
 <h2>useragent</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Generate Chrome Desktop</td><td>zerodep</td><td>ua-generator</td><td>4.5 µs</td><td>10.5 µs</td><td>222.1K</td><td>95.1K</td><td title="CV=529.8% | rounds=40274">3.4 µs</td><td title="CV=529.8% | rounds=40274">4.67 ms</td><td title="CV=529.8% | rounds=40274">23.9 µs</td><td title="CV=529.8% | rounds=40274">4.6 µs</td><td title="CV=14.0% | rounds=19009">8.9 µs</td><td title="CV=14.0% | rounds=19009">51.0 µs</td><td title="CV=14.0% | rounds=19009">1.5 µs</td><td title="CV=14.0% | rounds=19009">11.4 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
-<tr><td>Generate Default</td><td>zerodep</td><td>ua-generator</td><td>4.8 µs</td><td>11.3 µs</td><td>207.2K</td><td>88.7K</td><td title="CV=117.6% | rounds=17275">3.7 µs</td><td title="CV=117.6% | rounds=17275">259.8 µs</td><td title="CV=117.6% | rounds=17275">5.7 µs</td><td title="CV=117.6% | rounds=17275">5.0 µs</td><td title="CV=19.9% | rounds=7045">7.8 µs</td><td title="CV=19.9% | rounds=7045">36.1 µs</td><td title="CV=19.9% | rounds=7045">2.2 µs</td><td title="CV=19.9% | rounds=7045">14.9 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
-<tr><td>Generate Edge Mobile</td><td>zerodep</td><td>ua-generator</td><td>4.7 µs</td><td>12.3 µs</td><td>213.8K</td><td>81.5K</td><td title="CV=119.0% | rounds=38304">4.0 µs</td><td title="CV=119.0% | rounds=38304">318.5 µs</td><td title="CV=119.0% | rounds=38304">5.6 µs</td><td title="CV=119.0% | rounds=38304">4.5 µs</td><td title="CV=16.9% | rounds=17892">9.8 µs</td><td title="CV=16.9% | rounds=17892">86.2 µs</td><td title="CV=16.9% | rounds=17892">2.1 µs</td><td title="CV=16.9% | rounds=17892">14.3 µs</td><td class="ratio-cell faster">2.6x faster</td></tr>
-<tr><td>Headers Get</td><td>zerodep</td><td>ua-generator</td><td>6.7 µs</td><td>13.7 µs</td><td>148.8K</td><td>73.0K</td><td title="CV=96.3% | rounds=18729">5.6 µs</td><td title="CV=96.3% | rounds=18729">357.2 µs</td><td title="CV=96.3% | rounds=18729">6.5 µs</td><td title="CV=96.3% | rounds=18729">6.9 µs</td><td title="CV=13.7% | rounds=11146">11.6 µs</td><td title="CV=13.7% | rounds=11146">63.5 µs</td><td title="CV=13.7% | rounds=11146">1.9 µs</td><td title="CV=13.7% | rounds=11146">14.9 µs</td><td class="ratio-cell faster">2.0x faster</td></tr>
+<tr><td>Generate Chrome Desktop</td><td>zerodep</td><td>ua-generator</td><td>3.1 µs</td><td>7.2 µs</td><td>326.4K</td><td>139.3K</td><td title="CV=146.7% | rounds=52911">2.3 µs</td><td title="CV=146.7% | rounds=52911">181.3 µs</td><td title="CV=146.7% | rounds=52911">4.5 µs</td><td title="CV=146.7% | rounds=52911">3.2 µs</td><td title="CV=16.3% | rounds=22662">5.9 µs</td><td title="CV=16.3% | rounds=22662">74.2 µs</td><td title="CV=16.3% | rounds=22662">1.2 µs</td><td title="CV=16.3% | rounds=22662">7.9 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
+<tr><td>Generate Default</td><td>zerodep</td><td>ua-generator</td><td>3.3 µs</td><td>7.7 µs</td><td>299.7K</td><td>129.3K</td><td title="CV=142.6% | rounds=20489">2.5 µs</td><td title="CV=142.6% | rounds=20489">197.7 µs</td><td title="CV=142.6% | rounds=20489">4.8 µs</td><td title="CV=142.6% | rounds=20489">3.4 µs</td><td title="CV=22.0% | rounds=9772">5.0 µs</td><td title="CV=22.0% | rounds=9772">28.8 µs</td><td title="CV=22.0% | rounds=9772">1.7 µs</td><td title="CV=22.0% | rounds=9772">10.2 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
+<tr><td>Generate Edge Mobile</td><td>zerodep</td><td>ua-generator</td><td>3.2 µs</td><td>8.4 µs</td><td>312.3K</td><td>119.3K</td><td title="CV=143.9% | rounds=51568">2.6 µs</td><td title="CV=143.9% | rounds=51568">274.2 µs</td><td title="CV=143.9% | rounds=51568">4.6 µs</td><td title="CV=143.9% | rounds=51568">3.1 µs</td><td title="CV=18.4% | rounds=18454">6.6 µs</td><td title="CV=18.4% | rounds=18454">32.5 µs</td><td title="CV=18.4% | rounds=18454">1.5 µs</td><td title="CV=18.4% | rounds=18454">9.8 µs</td><td class="ratio-cell faster">2.6x faster</td></tr>
+<tr><td>Headers Get</td><td>zerodep</td><td>ua-generator</td><td>4.8 µs</td><td>9.2 µs</td><td>208.6K</td><td>108.7K</td><td title="CV=108.8% | rounds=28478">3.8 µs</td><td title="CV=108.8% | rounds=28478">283.4 µs</td><td title="CV=108.8% | rounds=28478">5.2 µs</td><td title="CV=108.8% | rounds=28478">4.9 µs</td><td title="CV=14.9% | rounds=13717">7.8 µs</td><td title="CV=14.9% | rounds=13717">73.1 µs</td><td title="CV=14.9% | rounds=13717">1.4 µs</td><td title="CV=14.9% | rounds=13717">10.0 µs</td><td class="ratio-cell faster">1.9x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -207,13 +207,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [222084.61486620252, 207196.17066882655, 213816.55280075964, 148848.16603486685],
+        data: [326430.5386086168, 299669.7841039822, 312318.4431258399, 208637.45893033693],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "ua-generator" + ' (ops/s)',
-        data: [95121.82324286897, 88741.64760181878, 81481.29089009768, 73043.77581375772],
+        data: [139265.94030748217, 129311.14278771584, 119338.86965559592, 108684.90136474492],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

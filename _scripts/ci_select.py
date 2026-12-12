@@ -39,12 +39,13 @@ SHARED_PREFIXES = (".github/workflows/", "_scripts/")
 DOCS_PREFIXES = ("docs_en/", "docs_zh/")
 DOCS_FILES = frozenset({"README.md", "LICENSE", ".gitignore"})
 
-# A pull request that touches only these paths cannot change module runtime
-# behavior, so it does not need every interpreter.  The oldest interpreter
-# (3.10) still runs so the no-tomllib fallback stays covered, and 3.12 is the
-# default.  Any other path keeps the full matrix.
-CI_ONLY_FILES = frozenset({"Makefile", ".pre-commit-config.yaml"})
-CI_ONLY_PREFIXES = (".github/workflows/", "_scripts/")
+# A pull request that touches only these paths cannot change how the suite
+# runs or what it tests, so it does not need every interpreter.  Kept minimal
+# on purpose: the test recipe, the test workflow, and the reference-library
+# pins all stay in the full set because a two-interpreter run cannot validate
+# them.  Any other path keeps the full matrix.
+CI_ONLY_FILES = frozenset({".github/workflows/ci.yml"})
+CI_ONLY_PREFIXES = ("_scripts/",)
 FULL_MATRIX = ["3.10", "3.11", "3.12", "3.13"]
 CI_ONLY_MATRIX = ["3.10", "3.12"]
 
@@ -92,8 +93,6 @@ def is_ci_only_path(path: str) -> bool:
     if path in CI_ONLY_FILES:
         return True
     if path.startswith(CI_ONLY_PREFIXES):
-        return True
-    if "/" not in path and re.fullmatch(r"requirements.*\.txt", path):
         return True
     return False
 
@@ -305,6 +304,8 @@ def load_modules(manifest_path: str) -> tuple[set[str], dict[str, list[str]]]:
     with open(manifest_path, encoding="utf-8") as handle:
         manifest = json.load(handle)
     entries = manifest.get("modules", {})
+    if not isinstance(entries, dict):
+        raise ValueError("manifest 'modules' is not an object")
     names = set(entries)
     deps = {name: list(entry.get("deps", [])) for name, entry in entries.items()}
     return names, deps
@@ -360,7 +361,7 @@ def select(
     """Read the repository and compute the selection."""
     try:
         modules, deps = load_modules(os.path.join(repo_root, "manifest.json"))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
         print(
             "ci_select: cannot read manifest (%s); using the full suite" % exc,
             file=sys.stderr,
@@ -399,7 +400,7 @@ def select_matrix(
         return list(FULL_MATRIX)
     try:
         load_modules(os.path.join(repo_root, "manifest.json"))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
         print(
             "ci_select: cannot read manifest (%s); using the full matrix" % exc,
             file=sys.stderr,

@@ -295,9 +295,6 @@ FULL_MATRIX = ["3.10", "3.11", "3.12", "3.13"]
 REDUCED_MATRIX = ["3.10", "3.12"]
 
 CI_ONLY_PATHS = [
-    "Makefile",
-    ".pre-commit-config.yaml",
-    "requirements-bench-toon.txt",
     ".github/workflows/ci.yml",
     "_scripts/ci_select.py",
 ]
@@ -309,6 +306,12 @@ NON_CI_PATHS = [
     "manifest.json",
     "conftest.py",
     "test_cli.py",
+    # These define how the suite runs or which reference library it pins:
+    # a reduced matrix cannot validate them.
+    "Makefile",
+    ".pre-commit-config.yaml",
+    "requirements-bench-toon.txt",
+    ".github/workflows/lint-test.yml",
 ]
 
 
@@ -404,3 +407,23 @@ def test_main_matrix_output_is_json(tmp_path, capsys):
 
     assert code == 0
     assert json.loads(capsys.readouterr().out) == FULL_MATRIX
+
+
+def test_malformed_modules_entry_falls_back_to_full_matrix(tmp_path):
+    _write_repo(tmp_path, modules=[])
+
+    matrix = ci_select.select_matrix(
+        str(tmp_path), runner=_fixed_runner("mcp/mcp.py\n")
+    )
+
+    assert matrix == FULL_MATRIX
+
+
+def test_malformed_module_entry_falls_back_to_full_matrix(tmp_path):
+    _write_repo(tmp_path, modules={"mcp": "not-a-dict"})
+
+    matrix = ci_select.select_matrix(
+        str(tmp_path), runner=_fixed_runner("mcp/mcp.py\n")
+    )
+
+    assert matrix == FULL_MATRIX

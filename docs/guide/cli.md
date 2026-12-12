@@ -586,12 +586,12 @@ published release, not the moving `master` branch) using a multi-source
 fallback chain:
 
 ```
-GitHub raw → jsDelivr CDN → Fastly CDN → local cache
+jsDelivr CDN → Fastly CDN → GitHub raw → local cache
 ```
 
-1. Try `raw.githubusercontent.com` first
-2. Fall back to `cdn.jsdelivr.net` mirror
-3. Fall back to `fastly.jsdelivr.net` mirror
+1. Try `cdn.jsdelivr.net` first
+2. Fall back to `fastly.jsdelivr.net` mirror
+3. Fall back to `raw.githubusercontent.com`
 4. If all fail, use locally cached copy (with a warning)
 5. With `--offline`, skip network entirely and use cache only
 

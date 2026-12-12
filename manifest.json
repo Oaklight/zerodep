@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-08T10:39:48.519060+00:00",
+  "generated": "2026-12-12T07:24:09.052503+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -538,12 +538,12 @@
         "soup/soup.py"
       ],
       "primary_file": "soup/soup.py",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "deps": [],
       "tier": "medium",
       "category": "text",
       "last_updated": "2026-10-13T10:51:13-05:00",
-      "content_hash": "8ac7c2ab8fd47210c5f889cbe9621af7c83d808f6888ccfcf99c73b22b54d001"
+      "content_hash": "231b1b9358007334445dd043d85e31a280a32e8b27bc671e4aaf9c39a9ecc372"
     },
     "sparse_search": {
       "description": "Zero-dependency sparse text search with BM25 family and TF-IDF ranking",

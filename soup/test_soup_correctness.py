@@ -685,7 +685,7 @@ class TestSelectAttributeOperators:
         assert soup.select('[type="abc-é"]') == []
 
     def test_legacy_case_fold_matches_beautifulsoup_for_type(self):
-        """Where soupsieve 2.10 also folds (``type`` alone) the counts agree."""
+        """Where soupsieve folds at least ``type`` the counts agree."""
         html = '<button type="Submit-Alpha"></button><button type="SUBMIT"></button>'
         ours = _ours(html)
         theirs = _theirs(html)
@@ -726,12 +726,13 @@ class TestSelectAttributeOperators:
             )
 
     @pytest.mark.parametrize("name", ["lang", "align"])
-    def test_reference_does_not_fold_the_legacy_set(self, name):
-        """Enforce the intentional divergence: we fold, soupsieve 2.10 does not.
+    def test_reference_legacy_set_boundary(self, name):
+        """Pin the reference side of the legacy fold, per soupsieve version.
 
-        Both halves are asserted, so a soupsieve bump that starts folding the
-        legacy set, or a frozenset that loses a name, trips here with the side
-        that broke named, rather than slipping through silently.
+        soupsieve < 4.0 folded only ``type``; 4.0 folds the full legacy set,
+        matching this module.  Both sides are asserted so a reference change
+        in either direction trips here with the side that moved named,
+        rather than slipping through silently.
         """
         html = f'<div {name}="AbCd"></div>'
         selector = f'[{name}="abcd"]'
@@ -741,11 +742,17 @@ class TestSelectAttributeOperators:
             f"[{name}=...]: our side of the boundary broke -- select() did "
             f"not fold ASCII case"
         )
-        assert not theirs, (
-            f"[{name}=...]: the reference side moved -- soupsieve now folds "
-            f"{name!r}, so the divergence is no longer intentional "
-            f"(re-check the HTML Standard before changing this test)"
-        )
+        if _soupsieve_at_least(4, 0):
+            assert theirs, (
+                f"[{name}=...]: the reference stopped folding {name!r}; "
+                f"expected soupsieve >= 4 to fold the legacy set"
+            )
+        else:
+            assert not theirs, (
+                f"[{name}=...]: the reference side moved -- soupsieve now "
+                f"folds {name!r}, so the divergence is gone "
+                f"(re-check the HTML Standard before changing this test)"
+            )
 
     @pytest.mark.parametrize(
         "selector",

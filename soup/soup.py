@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.9.0"
+# version = "0.9.1"
 # deps = []
 # tier = "medium"
 # category = "text"
@@ -32,8 +32,9 @@ raise here even where the reference accepts them.
 Attribute selectors accept the Selectors L4 case-sensitivity flags
 ``[a=v i]`` (force ASCII case-insensitive) and ``[a=v s]`` (force
 case-sensitive).  Without a flag, values of the HTML Standard's legacy
-attribute set match ASCII case-insensitively; soupsieve 2.10 folds only
-``type``, so the two intentionally diverge on the rest of that set.  Tag names
+attribute set match ASCII case-insensitively.  soupsieve before 4.0 folds
+only ``type`` (so the two diverged on the rest of that set); soupsieve 4.0
+and later folds the full legacy set, matching this module.  Tag names
 are matched case-sensitively as well, so ``P`` does not match ``<p>`` where
 the reference does.
 

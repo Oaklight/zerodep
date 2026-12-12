@@ -107,10 +107,6 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      version: ${{ needs.preflight.outputs.version }}
-      republish: ${{ needs.preflight.outputs.republish }}
-      skip: ${{ needs.preflight.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -161,13 +157,16 @@ jobs:
             --generate-notes
 
   benchmark:
-    needs: release
-    # `needs.release.result` is checked explicitly: a skipped release leaves
-    # its outputs empty, and '' != 'true' would otherwise let this run.
+    # Read the decision from preflight itself. Routing it through release's
+    # outputs made this skip even when they said republish=true, skip=false;
+    # `needs.preflight.outputs.*` is known-good (release gates on the same).
+    needs: [preflight, release]
     if: >-
-      needs.release.result == 'success'
-      && needs.release.outputs.republish != 'true'
-      && needs.release.outputs.skip != 'true'
+      always()
+      && needs.preflight.result == 'success'
+      && needs.release.result == 'success'
+      && needs.preflight.outputs.republish != 'true'
+      && needs.preflight.outputs.skip != 'true'
     permissions:
       actions: write
     runs-on: ubuntu-latest
@@ -177,7 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VER="${{ needs.release.outputs.version }}"
+          VER="${{ needs.preflight.outputs.version }}"
           # No fallback: the cascade used to fail silently on a missing
           # actions: write scope, so a red benchmark never appeared. Its own
           # job, so a transient API failure cannot skip the PyPI publish.
@@ -186,10 +185,12 @@ jobs:
           gh workflow run benchmark.yml --ref "v${VER}" -R "$GITHUB_REPOSITORY"
 
   pypi:
-    needs: release
+    needs: [preflight, release]
     if: >-
-      needs.release.result == 'success'
-      && needs.release.outputs.skip != 'true'
+      always()
+      && needs.preflight.result == 'success'
+      && needs.release.result == 'success'
+      && needs.preflight.outputs.skip != 'true'
     permissions:
       contents: read
       id-token: write
@@ -202,11 +203,11 @@ jobs:
           # Build the tree the release commit/tag points at. Without the ref,
           # checkout uses the dispatch SHA, so the artifact carries the
           # previous version.
-          ref: v${{ needs.release.outputs.version }}
+          ref: v${{ needs.preflight.outputs.version }}
 
       - name: Verify the tag matches the requested version
         run: |
-          VER="${{ needs.release.outputs.version }}"
+          VER="${{ needs.preflight.outputs.version }}"
           GOT=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           if [ "$GOT" != "$VER" ]; then
             echo "::error::Tag v${VER} contains project version ${GOT}"
@@ -216,7 +217,7 @@ jobs:
       - name: Check whether this version is already on PyPI
         id: pypi
         run: |
-          VER="${{ needs.release.outputs.version }}"
+          VER="${{ needs.preflight.outputs.version }}"
           # Only 404 means "not published". A 5xx or DNS blip must fail the
           # job, not send it down the upload path where PyPI rejects a
           # duplicate and turns a no-op re-run red.
@@ -252,14 +253,14 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${{ needs.release.outputs.republish }}" = "true" ]; then
+          if [ "${{ needs.preflight.outputs.republish }}" = "true" ]; then
             # An explicit re-publish request is authoritative: the version is
             # not on PyPI, so build it even when the diff heuristic would say
             # the CLI did not change.
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          CURRENT_TAG="v${{ needs.release.outputs.version }}"
+          CURRENT_TAG="v${{ needs.preflight.outputs.version }}"
           PREV_TAG=$(git tag -l 'v*' --sort=-v:refname | grep -v "^${CURRENT_TAG}$" | head -1)
 
           if [ -z "$PREV_TAG" ]; then

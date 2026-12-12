@@ -517,12 +517,12 @@ zerodep 2026.4.11
 CLI 从解析出的源版本（默认是最新 release，而不是会移动的 `master` 分支）使用多源回退链获取文件：
 
 ```
-GitHub raw → jsDelivr CDN → Fastly CDN → 本地缓存
+jsDelivr CDN → Fastly CDN → GitHub raw → 本地缓存
 ```
 
-1. 优先尝试 `raw.githubusercontent.com`
-2. 回退到 `cdn.jsdelivr.net` 镜像
-3. 回退到 `fastly.jsdelivr.net` 镜像
+1. 优先尝试 `cdn.jsdelivr.net`
+2. 回退到 `fastly.jsdelivr.net` 镜像
+3. 回退到 `raw.githubusercontent.com`
 4. 如果全部失败，使用本地缓存（会发出警告）
 5. 使用 `--offline` 时完全跳过网络，仅使用缓存
 

@@ -60,18 +60,25 @@ jobs:
             VERSIONS='["3.12"]'
           elif [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
             # The selector prints a compact JSON array. Fall back to the full
-            # matrix when it fails or prints nothing, so an unknown change
-            # never loses coverage.
+            # matrix when it fails, prints nothing, or prints something that
+            # is not a non-empty list of supported versions -- an empty or
+            # malformed list would silently schedule zero test jobs.
             VERSIONS=$(python _scripts/ci_select.py --base "$BASE_SHA" --mode matrix) \
-              || VERSIONS="$FULL"
-            [ -n "$VERSIONS" ] || VERSIONS="$FULL"
+              || VERSIONS=""
+            if ! python -c 'import json, sys; v = json.loads(sys.argv[1]); allowed = {"3.10", "3.11", "3.12", "3.13"}; assert isinstance(v, list) and v, "matrix list must be non-empty"; assert all(isinstance(x, str) and x in allowed for x in v), "matrix list contains an unknown version"' "$VERSIONS" 2>/dev/null; then
+              echo "::warning::python matrix selection failed or returned an invalid value; using the full matrix"
+              VERSIONS="$FULL"
+            fi
           else
             VERSIONS="$FULL"
           fi
           echo "versions=$VERSIONS" >> "$GITHUB_OUTPUT"
 
   ci:
+    # If preflight fails before writing its outputs, this job still runs with
+    # the full matrix rather than being skipped into a zero-test merge.
     needs: preflight
+    if: always() && needs.preflight.result != 'cancelled'
     uses: ./.github/workflows/lint-test.yml
     with:
       # A master push re-tests a tree a PR already covered on all four
@@ -79,7 +86,7 @@ jobs:
       # picks 3.10 and 3.12 for a CI/tooling/docs change and the full matrix
       # otherwise; the cross-version guarantee is unchanged where it gates a
       # merge.
-      python-versions: ${{ needs.preflight.outputs.python-versions }}
+      python-versions: ${{ needs.preflight.outputs.python-versions || '["3.10", "3.11", "3.12", "3.13"]' }}
 
   release-check:
     runs-on: ubuntu-latest

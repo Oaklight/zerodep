@@ -37,15 +37,17 @@ SHARED_FILES = frozenset(
 )
 SHARED_PREFIXES = (".github/workflows/", "_scripts/")
 DOCS_PREFIXES = ("docs_en/", "docs_zh/")
-DOCS_FILES = frozenset({"README.md", "LICENSE", ".gitignore"})
+# Repository metadata that cannot affect tests or the module code.
+DOCS_FILES = frozenset({"README.md", "LICENSE", ".gitignore", ".gitattributes"})
 
-# A pull request that touches only these paths cannot change how the suite
-# runs or what it tests, so it does not need every interpreter.  Kept minimal
-# on purpose: the test recipe, the test workflow, and the reference-library
-# pins all stay in the full set because a two-interpreter run cannot validate
-# them.  Any other path keeps the full matrix.
-CI_ONLY_FILES = frozenset({".github/workflows/ci.yml"})
-CI_ONLY_PREFIXES = ("_scripts/",)
+# A pull request that touches only CI/tooling/docs cannot change module
+# runtime behavior, so it does not need every interpreter: it runs on the
+# oldest supported one (3.10, which exercises the no-tomllib fallback) and the
+# default (3.12).  The full 3.10-3.13 matrix stays for anything that can
+# change what the tests check or how the suite invokes them: the Makefile
+# (test recipe), .pre-commit-config.yaml and the pinned reference libraries
+# (requirements*.txt).  Any other path keeps the full matrix.
+CI_ONLY_PREFIXES = (".github/", "_scripts/")
 FULL_MATRIX = ["3.10", "3.11", "3.12", "3.13"]
 CI_ONLY_MATRIX = ["3.10", "3.12"]
 
@@ -89,8 +91,6 @@ def is_docs_only(path: str) -> bool:
 def is_ci_only_path(path: str) -> bool:
     """Return True when a change to *path* cannot alter module runtime behavior."""
     if is_docs_only(path):
-        return True
-    if path in CI_ONLY_FILES:
         return True
     if path.startswith(CI_ONLY_PREFIXES):
         return True

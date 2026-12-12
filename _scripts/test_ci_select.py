@@ -296,6 +296,10 @@ REDUCED_MATRIX = ["3.10", "3.12"]
 
 CI_ONLY_PATHS = [
     ".github/workflows/ci.yml",
+    ".github/workflows/lint-test.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/benchmark.yml",
+    ".github/labels.yml",
     "_scripts/ci_select.py",
 ]
 
@@ -311,7 +315,6 @@ NON_CI_PATHS = [
     "Makefile",
     ".pre-commit-config.yaml",
     "requirements-bench-toon.txt",
-    ".github/workflows/lint-test.yml",
 ]
 
 

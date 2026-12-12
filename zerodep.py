@@ -55,9 +55,9 @@ LATEST_RELEASE_TTL = 3600  # seconds
 def _sources_for(ref: str) -> list[str]:
     """Return fetch URLs for *ref* (a tag, branch, or commit)."""
     return [
-        f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{ref}/{{path}}",
         f"https://cdn.jsdelivr.net/gh/{REPO_OWNER}/{REPO_NAME}@{ref}/{{path}}",
         f"https://fastly.jsdelivr.net/gh/{REPO_OWNER}/{REPO_NAME}@{ref}/{{path}}",
+        f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{ref}/{{path}}",
     ]
 
 

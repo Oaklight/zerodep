@@ -43,10 +43,14 @@ DOCS_FILES = frozenset({"README.md", "LICENSE", ".gitignore", ".gitattributes"})
 # A pull request that touches only CI/tooling/docs cannot change module
 # runtime behavior, so it does not need every interpreter: it runs on the
 # oldest supported one (3.10, which exercises the no-tomllib fallback) and the
-# default (3.12).  The full 3.10-3.13 matrix stays for anything that can
-# change what the tests check or how the suite invokes them: the Makefile
-# (test recipe), .pre-commit-config.yaml and the pinned reference libraries
-# (requirements*.txt).  Any other path keeps the full matrix.
+# default (3.12).  This deliberately includes .github/workflows/lint-test.yml:
+# a change there can only change how the suite is invoked, and the failure it
+# could hide (silently broken YAML) is caught by the 3.10 and 3.12 legs, which
+# is the accepted trade of the maintainer.  The full 3.10-3.13 matrix is
+# reserved for changes that can alter what the tests assert or which
+# reference library they compare against: the Makefile (test recipe), pinned
+# reference libraries (requirements*.txt) and the packaging metadata.
+# Any other path keeps the full matrix.
 CI_ONLY_PREFIXES = (".github/", "_scripts/")
 FULL_MATRIX = ["3.10", "3.11", "3.12", "3.13"]
 CI_ONLY_MATRIX = ["3.10", "3.12"]

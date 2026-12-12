@@ -85,11 +85,12 @@ bench-soup = [
     # soupsieve is what evaluates the selectors, so the parity baseline is only
     # as stable as this pin.  Not left to float: soup's tests compare against
     # soupsieve, and an unpinned one moves the baseline silently (the same
-    # failure mode as the toon reference in #183).  soupsieve 3.0.x requires
-    # >=3.11.5, which would drop it out of the 3.10 job entirely, so this is
-    # the newest release that installs across the whole matrix.  Raise it
-    # deliberately.
-    "soupsieve==2.10",
+    # failure mode as the toon reference in #183).  Raise it deliberately.
+    # soupsieve >= 3.0.2 (all fixes for the selector-DoS advisories) requires
+    # Python >= 3.11.5, so 3.10 is pinned to the last installable release;
+    # that pin stays vulnerable and bench-only (never shipped).
+    "soupsieve==4.1.4; python_version >= '3.11'",
+    "soupsieve==2.10; python_version < '3.11'",
 ]
 bench-validate = [
     "pydantic==2.13.0",

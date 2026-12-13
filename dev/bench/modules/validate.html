@@ -125,33 +125,33 @@ td { white-space: nowrap; }
 <h1>validate</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: b4ee1be | Commit: b4ee1be2 | 2026-12-11T03:00:55.112548+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-11T03:00:55.112548+00:00"></span></p>
+<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
 <h2>validate</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Benchmark Constrained</td><td>ours</td><td>pydantic</td><td>6.6 µs</td><td>865.2 ns</td><td>152.2K</td><td>1.16M</td><td title="CV=14.5% | rounds=8157">6.0 µs</td><td title="CV=14.5% | rounds=8157">25.3 µs</td><td title="CV=14.5% | rounds=8157">953.1 ns</td><td title="CV=14.5% | rounds=8157">6.8 µs</td><td title="CV=32.8% | rounds=48345">777.0 ns</td><td title="CV=32.8% | rounds=48345">11.5 µs</td><td title="CV=32.8% | rounds=48345">283.8 ns</td><td title="CV=32.8% | rounds=48345">927.0 ns</td><td class="ratio-cell slower">7.6x slower</td></tr>
-<tr><td>Benchmark Json Schema</td><td>ours</td><td>pydantic</td><td>6.3 µs</td><td>105.0 µs</td><td>159.6K</td><td>9.5K</td><td title="CV=13.8% | rounds=17000">5.7 µs</td><td title="CV=13.8% | rounds=17000">33.7 µs</td><td title="CV=13.8% | rounds=17000">863.8 ns</td><td title="CV=13.8% | rounds=17000">6.5 µs</td><td title="CV=55.3% | rounds=1771">90.8 µs</td><td title="CV=55.3% | rounds=1771">1.77 ms</td><td title="CV=55.3% | rounds=1771">58.0 µs</td><td title="CV=55.3% | rounds=1771">154.4 µs</td><td class="ratio-cell faster">16.8x faster</td></tr>
-<tr><td>Benchmark List Of Dicts</td><td>ours</td><td>pydantic</td><td>156.6 µs</td><td>20.4 µs</td><td>6.4K</td><td>49.1K</td><td title="CV=3.8% | rounds=4266">148.9 µs</td><td title="CV=3.8% | rounds=4266">353.5 µs</td><td title="CV=3.8% | rounds=4266">5.9 µs</td><td title="CV=3.8% | rounds=4266">165.7 µs</td><td title="CV=10.7% | rounds=20679">19.5 µs</td><td title="CV=10.7% | rounds=20679">244.3 µs</td><td title="CV=10.7% | rounds=20679">2.2 µs</td><td title="CV=10.7% | rounds=20679">21.0 µs</td><td class="ratio-cell slower">7.7x slower</td></tr>
-<tr><td>Benchmark Nested</td><td>ours</td><td>pydantic</td><td>7.0 µs</td><td>1.3 µs</td><td>143.6K</td><td>779.5K</td><td title="CV=13.1% | rounds=11880">6.5 µs</td><td title="CV=13.1% | rounds=11880">22.5 µs</td><td title="CV=13.1% | rounds=11880">910.1 ns</td><td title="CV=13.1% | rounds=11880">7.1 µs</td><td title="CV=28.7% | rounds=50186">1.2 µs</td><td title="CV=28.7% | rounds=50186">31.9 µs</td><td title="CV=28.7% | rounds=50186">368.7 ns</td><td title="CV=28.7% | rounds=50186">1.3 µs</td><td class="ratio-cell slower">5.4x slower</td></tr>
-<tr><td>Benchmark Simple</td><td>ours</td><td>pydantic</td><td>3.9 µs</td><td>860.4 ns</td><td>255.0K</td><td>1.16M</td><td title="CV=41.8% | rounds=13831">3.6 µs</td><td title="CV=41.8% | rounds=13831">157.7 µs</td><td title="CV=41.8% | rounds=13831">1.6 µs</td><td title="CV=41.8% | rounds=13831">4.0 µs</td><td title="CV=38.5% | rounds=56748">755.0 ns</td><td title="CV=38.5% | rounds=56748">22.0 µs</td><td title="CV=38.5% | rounds=56748">331.7 ns</td><td title="CV=38.5% | rounds=56748">1.1 µs</td><td class="ratio-cell slower">4.6x slower</td></tr>
+<tr><td>Benchmark Constrained</td><td>ours</td><td>pydantic</td><td>8.8 µs</td><td>1.2 µs</td><td>114.2K</td><td>825.6K</td><td title="CV=14.2% | rounds=7423">8.2 µs</td><td title="CV=14.2% | rounds=7423">63.0 µs</td><td title="CV=14.2% | rounds=7423">1.2 µs</td><td title="CV=14.2% | rounds=7423">8.9 µs</td><td title="CV=29.9% | rounds=54470">1.1 µs</td><td title="CV=29.9% | rounds=54470">32.1 µs</td><td title="CV=29.9% | rounds=54470">362.7 ns</td><td title="CV=29.9% | rounds=54470">1.3 µs</td><td class="ratio-cell slower">7.2x slower</td></tr>
+<tr><td>Benchmark Json Schema</td><td>ours</td><td>pydantic</td><td>8.8 µs</td><td>145.1 µs</td><td>114.0K</td><td>6.9K</td><td title="CV=19.2% | rounds=16802">8.0 µs</td><td title="CV=19.2% | rounds=16802">59.0 µs</td><td title="CV=19.2% | rounds=16802">1.7 µs</td><td title="CV=19.2% | rounds=16802">11.7 µs</td><td title="CV=52.1% | rounds=1490">125.6 µs</td><td title="CV=52.1% | rounds=1490">2.06 ms</td><td title="CV=52.1% | rounds=1490">75.6 µs</td><td title="CV=52.1% | rounds=1490">213.7 µs</td><td class="ratio-cell faster">16.5x faster</td></tr>
+<tr><td>Benchmark List Of Dicts</td><td>ours</td><td>pydantic</td><td>219.9 µs</td><td>29.0 µs</td><td>4.5K</td><td>34.5K</td><td title="CV=4.5% | rounds=3365">209.7 µs</td><td title="CV=4.5% | rounds=3365">405.9 µs</td><td title="CV=4.5% | rounds=3365">9.8 µs</td><td title="CV=4.5% | rounds=3365">234.0 µs</td><td title="CV=7.1% | rounds=16997">27.3 µs</td><td title="CV=7.1% | rounds=16997">103.4 µs</td><td title="CV=7.1% | rounds=16997">2.0 µs</td><td title="CV=7.1% | rounds=16997">29.4 µs</td><td class="ratio-cell slower">7.6x slower</td></tr>
+<tr><td>Benchmark Nested</td><td>ours</td><td>pydantic</td><td>9.6 µs</td><td>1.8 µs</td><td>104.1K</td><td>556.9K</td><td title="CV=13.5% | rounds=10416">9.0 µs</td><td title="CV=13.5% | rounds=10416">88.5 µs</td><td title="CV=13.5% | rounds=10416">1.3 µs</td><td title="CV=13.5% | rounds=10416">9.7 µs</td><td title="CV=34.2% | rounds=46986">1.7 µs</td><td title="CV=34.2% | rounds=46986">91.8 µs</td><td title="CV=34.2% | rounds=46986">613.9 ns</td><td title="CV=34.2% | rounds=46986">1.9 µs</td><td class="ratio-cell slower">5.4x slower</td></tr>
+<tr><td>Benchmark Simple</td><td>ours</td><td>pydantic</td><td>5.3 µs</td><td>1.2 µs</td><td>188.3K</td><td>855.8K</td><td title="CV=30.4% | rounds=11969">5.0 µs</td><td title="CV=30.4% | rounds=11969">149.6 µs</td><td title="CV=30.4% | rounds=11969">1.6 µs</td><td title="CV=30.4% | rounds=11969">5.4 µs</td><td title="CV=31.8% | rounds=55885">1.1 µs</td><td title="CV=31.8% | rounds=55885">32.2 µs</td><td title="CV=31.8% | rounds=55885">372.1 ns</td><td title="CV=31.8% | rounds=55885">1.2 µs</td><td class="ratio-cell slower">4.5x slower</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Benchmark Conversation (Large)</td><td>ours</td><td>27.45 ms</td><td>36.4</td><td title="CV=0.7% | rounds=36">27.22 ms</td><td title="CV=0.7% | rounds=36">28.16 ms</td><td title="CV=0.7% | rounds=36">181.6 µs</td><td title="CV=0.7% | rounds=36">27.80 ms</td></tr>
-<tr><td>Benchmark Conversation (Medium)</td><td>ours</td><td>5.44 ms</td><td>183.9</td><td title="CV=2.9% | rounds=178">5.34 ms</td><td title="CV=2.9% | rounds=178">7.27 ms</td><td title="CV=2.9% | rounds=178">157.4 µs</td><td title="CV=2.9% | rounds=178">5.50 ms</td></tr>
-<tr><td>Benchmark Conversation (Small)</td><td>ours</td><td>375.1 µs</td><td>2.7K</td><td title="CV=2.8% | rounds=2159">358.6 µs</td><td title="CV=2.8% | rounds=2159">589.7 µs</td><td title="CV=2.8% | rounds=2159">10.6 µs</td><td title="CV=2.8% | rounds=2159">388.4 µs</td></tr>
-<tr><td>Benchmark Disc Union Flat2000</td><td>ours</td><td>9.62 ms</td><td>103.9</td><td title="CV=0.8% | rounds=102">9.49 ms</td><td title="CV=0.8% | rounds=102">10.07 ms</td><td title="CV=0.8% | rounds=102">77.4 µs</td><td title="CV=0.8% | rounds=102">9.72 ms</td></tr>
-<tr><td>Benchmark Disc Union Flat50</td><td>ours</td><td>242.0 µs</td><td>4.1K</td><td title="CV=3.1% | rounds=2008">229.9 µs</td><td title="CV=3.1% | rounds=2008">404.9 µs</td><td title="CV=3.1% | rounds=2008">7.6 µs</td><td title="CV=3.1% | rounds=2008">252.9 µs</td></tr>
-<tr><td>Benchmark Disc Union Flat500</td><td>ours</td><td>2.41 ms</td><td>415.0</td><td title="CV=1.4% | rounds=410">2.33 ms</td><td title="CV=1.4% | rounds=410">2.77 ms</td><td title="CV=1.4% | rounds=410">33.4 µs</td><td title="CV=1.4% | rounds=410">2.46 ms</td></tr>
-<tr><td>Benchmark Tools10</td><td>ours</td><td>271.4 µs</td><td>3.7K</td><td title="CV=3.4% | rounds=2560">257.5 µs</td><td title="CV=3.4% | rounds=2560">512.6 µs</td><td title="CV=3.4% | rounds=2560">9.4 µs</td><td title="CV=3.4% | rounds=2560">283.3 µs</td></tr>
-<tr><td>Benchmark Tools200</td><td>ours</td><td>10.01 ms</td><td>99.9</td><td title="CV=0.8% | rounds=96">9.90 ms</td><td title="CV=0.8% | rounds=96">10.37 ms</td><td title="CV=0.8% | rounds=96">81.9 µs</td><td title="CV=0.8% | rounds=96">10.14 ms</td></tr>
-<tr><td>Benchmark Tools50</td><td>ours</td><td>2.04 ms</td><td>490.3</td><td title="CV=1.2% | rounds=469">1.98 ms</td><td title="CV=1.2% | rounds=469">2.19 ms</td><td title="CV=1.2% | rounds=469">25.2 µs</td><td title="CV=1.2% | rounds=469">2.08 ms</td></tr>
+<tr><td>Benchmark Conversation (Large)</td><td>ours</td><td>37.18 ms</td><td>26.9</td><td title="CV=0.4% | rounds=27">36.98 ms</td><td title="CV=0.4% | rounds=27">37.58 ms</td><td title="CV=0.4% | rounds=27">147.9 µs</td><td title="CV=0.4% | rounds=27">37.38 ms</td></tr>
+<tr><td>Benchmark Conversation (Medium)</td><td>ours</td><td>7.44 ms</td><td>134.5</td><td title="CV=1.2% | rounds=132">7.34 ms</td><td title="CV=1.2% | rounds=132">8.09 ms</td><td title="CV=1.2% | rounds=132">91.2 µs</td><td title="CV=1.2% | rounds=132">7.51 ms</td></tr>
+<tr><td>Benchmark Conversation (Small)</td><td>ours</td><td>511.7 µs</td><td>2.0K</td><td title="CV=2.1% | rounds=1600">492.9 µs</td><td title="CV=2.1% | rounds=1600">613.5 µs</td><td title="CV=2.1% | rounds=1600">10.9 µs</td><td title="CV=2.1% | rounds=1600">530.7 µs</td></tr>
+<tr><td>Benchmark Disc Union Flat2000</td><td>ours</td><td>13.27 ms</td><td>75.4</td><td title="CV=1.1% | rounds=75">13.15 ms</td><td title="CV=1.1% | rounds=75">14.35 ms</td><td title="CV=1.1% | rounds=75">146.0 µs</td><td title="CV=1.1% | rounds=75">13.41 ms</td></tr>
+<tr><td>Benchmark Disc Union Flat50</td><td>ours</td><td>337.0 µs</td><td>3.0K</td><td title="CV=6.3% | rounds=1606">318.4 µs</td><td title="CV=6.3% | rounds=1606">618.8 µs</td><td title="CV=6.3% | rounds=1606">21.2 µs</td><td title="CV=6.3% | rounds=1606">357.3 µs</td></tr>
+<tr><td>Benchmark Disc Union Flat500</td><td>ours</td><td>3.34 ms</td><td>299.6</td><td title="CV=1.7% | rounds=278">3.28 ms</td><td title="CV=1.7% | rounds=278">4.09 ms</td><td title="CV=1.7% | rounds=278">58.0 µs</td><td title="CV=1.7% | rounds=278">3.40 ms</td></tr>
+<tr><td>Benchmark Tools10</td><td>ours</td><td>377.9 µs</td><td>2.6K</td><td title="CV=3.2% | rounds=2097">357.3 µs</td><td title="CV=3.2% | rounds=2097">541.4 µs</td><td title="CV=3.2% | rounds=2097">12.0 µs</td><td title="CV=3.2% | rounds=2097">393.5 µs</td></tr>
+<tr><td>Benchmark Tools200</td><td>ours</td><td>13.87 ms</td><td>72.1</td><td title="CV=0.8% | rounds=72">13.73 ms</td><td title="CV=0.8% | rounds=72">14.61 ms</td><td title="CV=0.8% | rounds=72">117.8 µs</td><td title="CV=0.8% | rounds=72">14.07 ms</td></tr>
+<tr><td>Benchmark Tools50</td><td>ours</td><td>2.83 ms</td><td>353.8</td><td title="CV=1.2% | rounds=337">2.77 ms</td><td title="CV=1.2% | rounds=337">2.97 ms</td><td title="CV=1.2% | rounds=337">34.8 µs</td><td title="CV=1.2% | rounds=337">2.90 ms</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -222,13 +222,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [152212.01453704474, 159614.4406224844, 6386.688591125739, 143631.2420284557, 254963.94867571015],
+        data: [114211.56699291962, 113958.52946395148, 4548.097080180749, 104064.87014414143, 188256.2335817333],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "pydantic" + ' (ops/s)',
-        data: [1155751.9483596256, 9521.829630306067, 49089.372554877256, 779500.6701346829, 1162232.3638856143],
+        data: [825617.9538106136, 6889.818325899226, 34514.83016779048, 556867.745120629, 855848.7324722813],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

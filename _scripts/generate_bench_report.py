@@ -95,6 +95,85 @@ _AUTO_REFS = _load_ref_libs_from_pyproject()
 _ALL_REFS = {**_AUTO_REFS, **_REF_LIBS}
 
 # Class name pattern: TestFooBenchmarks → "foo" (ref library)
+
+# --- History-safe pairing (explicit pairing_id + alias table) ------------
+_ALIAS_FILE = Path(__file__).with_name("benchmark_aliases.yaml")
+_ALIAS_CACHE = None  # type: ignore
+
+
+def _load_aliases():
+    global _ALIAS_CACHE
+    if _ALIAS_CACHE is not None:
+        return _ALIAS_CACHE
+    _ALIAS_CACHE = {"modules": {}, "operations": {}, "param_suffixes": {}}
+    try:
+        text = _ALIAS_FILE.read_text(encoding="utf-8")
+    except OSError:
+        return _ALIAS_CACHE
+    # Prefer PyYAML if available; otherwise fall back to zerodep's own yaml shim.
+    data = {}
+    try:
+        import yaml as _yaml
+
+        data = _yaml.safe_load(text) or {}
+    except Exception:
+        try:
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location(
+                "bench_alias_yaml_loader",
+                Path(__file__).parent.parent / "yaml" / "yaml.py",
+            )
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                data = mod.load(text)
+            else:
+                raise ImportError
+        except Exception:
+            data = {}
+    for k in ("modules", "operations", "param_suffixes"):
+        if isinstance(data.get(k), dict):
+            _ALIAS_CACHE[k] = data[k]
+    return _ALIAS_CACHE
+
+
+def _resolve_module_alias(module):
+    aliases = _load_aliases().get("modules", {})
+    return aliases.get(module, module)
+
+
+def _resolve_operation_alias(module, operation):
+    ops = _load_aliases().get("operations", {})
+    # Direct canonical key lookup: "module:operation" -> {aliases: [...]}
+    # If current operation is listed as an alias of some canonical, map to canonical.
+    for key, val in ops.items():
+        if not isinstance(val, dict):
+            continue
+        aliases = val.get("aliases", [])
+        # key is like "sparse_search:index"
+        canon_mod, _, canon_op = key.partition(":")
+        if canon_mod == module and operation in aliases:
+            return canon_op
+        if canon_op == operation and module in aliases:
+            return canon_mod
+    return operation
+
+
+def _normalize_param_suffix(raw):
+    if not raw:
+        return ""
+    inner = raw.strip()
+    if inner.startswith("[") and inner.endswith("]"):
+        inner = inner[1:-1]
+    inner = inner.strip().lower()
+    # Resolve alias, e.g. [50nodes] -> [n=50]
+    aliases = _load_aliases().get("param_suffixes", {})
+    if inner in aliases:
+        inner = str(aliases[inner])
+    return "[" + inner + "]" if inner else ""
+
+
 _CLASS_RE = re.compile(r"Test(.+?)Benchmarks?$")
 
 
@@ -156,7 +235,7 @@ def _parse_benchmarks(data: dict) -> dict:
         fullname = b.get("fullname", b["name"])
         parts = fullname.split("::")
         file_part = parts[0]  # e.g. aes/test_aes_benchmark.py
-        module = file_part.split("/")[0]
+        module = _resolve_module_alias(file_part.split("/")[0])
 
         if len(parts) == 3:
             test_class = parts[1]
@@ -179,6 +258,7 @@ def _parse_benchmarks(data: dict) -> dict:
             test_class = None
             operation = test_method
 
+        operation = _resolve_operation_alias(module, operation)
         is_zd = _is_zerodep(test_method, test_class)
 
         # Calculate P95 from raw data if available
@@ -194,7 +274,11 @@ def _parse_benchmarks(data: dict) -> dict:
         stddev = b["stats"].get("stddev", 0)
         cv = (stddev / mean * 100) if mean > 0 else 0.0
 
+        _pid = _resolve_pairing_id(b)
+        _raw_suffix = _param_suffix(test_method)
         entry = {
+            "pairing_id": _pid or _pairing_key(test_method),
+            "param_suffix": _normalize_param_suffix(_raw_suffix),
             "method": test_method,
             "is_zerodep": is_zd,
             "label": "zerodep" if is_zd else _ref_display_name(test_method, test_class),
@@ -245,6 +329,13 @@ def _param_suffix(method: str) -> str:
     """
     m = _PARAM_SUFFIX_RE.search(method)
     return m.group(1) if m else ""
+
+
+def _resolve_pairing_id(entry):
+    for k in ("pairing_id", "pairingId", "pairingKey"):
+        if isinstance(entry.get("extra_info"), dict) and entry["extra_info"].get(k):
+            return str(entry["extra_info"][k])
+    return None
 
 
 def _pairing_key(method: str) -> str:
@@ -349,11 +440,11 @@ def _pair_op_entries(
     # pairs with encode_small_ref, NOT encode_large_ref).
     zd_by_key: dict[str, list] = defaultdict(list)
     for e in zd_entries:
-        zd_by_key[_pairing_key(e["method"])].append(e)
+        zd_by_key[e.get("pairing_id") or _pairing_key(e["method"])].append(e)
 
     ref_by_key: dict[str, list] = defaultdict(list)
     for e in ref_entries:
-        ref_by_key[_pairing_key(e["method"])].append(e)
+        ref_by_key[e.get("pairing_id") or _pairing_key(e["method"])].append(e)
 
     common_keys = set(zd_by_key) & set(ref_by_key)
 
@@ -365,12 +456,15 @@ def _pair_op_entries(
             matched_zd_keys.add(key)
             matched_ref_keys.add(key)
             for zd in zd_by_key[key]:
-                zd_suffix = _param_suffix(zd["method"])
+                zd_suffix = _normalize_param_suffix(_param_suffix(zd["method"]))
                 for ref in ref_by_key[key]:
                     # Only pair tests that share the same parametrize suffix
                     # (e.g. [50nodes]).  Tests without a suffix have suffix ""
                     # and are matched freely.
-                    if _param_suffix(ref["method"]) != zd_suffix:
+                    if (
+                        _normalize_param_suffix(_param_suffix(ref["method"]))
+                        != zd_suffix
+                    ):
                         continue
                     pairs.append(_make_pair(op_name, zd, ref))
 
@@ -414,9 +508,9 @@ def _pair_op_entries(
         # that scale-curve tests (e.g. [50nodes]) are never matched across
         # different parameter values.
         for zd in zd_entries:
-            zd_suffix = _param_suffix(zd["method"])
+            zd_suffix = _normalize_param_suffix(_param_suffix(zd["method"]))
             for ref in ref_entries:
-                if _param_suffix(ref["method"]) != zd_suffix:
+                if _normalize_param_suffix(_param_suffix(ref["method"])) != zd_suffix:
                     continue
                 pairs.append(_make_pair(op_name, zd, ref))
 

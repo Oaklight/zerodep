@@ -1,0 +1,18 @@
+# Benchmark alias table — history-safe pairing for renames.
+# Loaded by generate_bench_report.py before grouping. Add a line here
+# whenever a module, operation, or param ID is renamed; keep old
+# gh-pages data under old names as a JS redirect stub (see benchmark.yml).
+# See docs_en/docs/benchmarks/index.md (future) for contributor guide.
+
+modules:
+  jsonc: jsonx
+  http: httpclient
+  search: sparse_search
+
+operations:
+  # Placeholder — real operation/param aliases are added as they happen.
+  # Example shape (inactive until used):
+  # jsonx:decode: { aliases: [parse] }
+  # sparse_search:index: { aliases: [search_index] }
+
+param_suffixes: {}

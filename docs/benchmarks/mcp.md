@@ -44,15 +44,38 @@ zerodep MCP 与官方 [`mcp`](https://pypi.org/project/mcp/) Python SDK 的 MCP 
 - **初始化解析慢 1.7x** -- 客户端会立即构建嵌套能力与服务器信息对象。绝对开销不到 2 μs，且每个连接只发生一次。
 - **零依赖** -- 与参考库不同，本模块是单文件，只使用标准库和同级 zerodep 模块。
 
+## stdio 传输层对比
+
+除消息解析外，`mcp/test_mcp_stdio_benchmark.py` 还对比了 zerodep 的 stdio 传输与官方 `mcp` SDK（`mcp==2.3.0`）的端到端表现。所有用例都通过真实子进程和换行分隔的 JSON-RPC 通信（内置一个模拟的 echo 服务器）。
+
+| 测试 | 说明 |
+|------|------|
+| stdio round-trip | zerodep `StdioTransport` / SDK stdio 会话各一次 `tools/list` 往返 |
+| ping over transport | zerodep `StdioTransport` 上的一次原始请求/响应（`debug/ping`） |
+| throughput | 每次测量发出 8 个并发 `tools/list` 请求 |
+| initialize handshake | 启动子进程、initialize 握手、list tools、关闭（zerodep 与 SDK 各一例） |
+| tools/list encode/parse | 解码、校验并重新编码 50 个工具的列表（zerodep 与 SDK 各一例） |
+
+对应用例名：`test_bench_stdio_round_trip_zerodep`、`test_bench_stdio_round_trip_sdk`、`test_bench_stdio_transport_ping_zerodep`、`test_bench_stdio_throughput_zerodep`、`test_bench_stdio_start_initialize_shutdown_zerodep`、`test_bench_stdio_start_initialize_shutdown_sdk`、`test_bench_tools_list_encode_parse_zerodep`、`test_bench_tools_list_encode_parse_sdk`。另有 `test_stdio_round_trip_ratio_vs_sdk` 作为对比校验（zerodep 往返耗时须在 SDK 的 8 倍以内）。
+
 ## 自行运行
 
 ```bash
 pip install pytest pytest-benchmark mcp==2.3.0
 pytest mcp/test_mcp_benchmark.py --benchmark-only -v
+pytest mcp/test_mcp_stdio_benchmark.py --benchmark-only -v
 ```
 
 ---
 
 ## 最新 CI 结果
 
-基准测试工作流会在每次发布时公布当前结果。
+<iframe
+  src="https://oaklight.github.io/zerodep/dev/bench/modules/mcp.html"
+  width="100%" height="600" frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 8px;">
+</iframe>
+
+> 每次发版时通过 [Benchmark CI](https://github.com/Oaklight/zerodep/actions/workflows/benchmark.yml) 自动更新。
+
+该 iframe 同时涵盖消息解析基准（`test_mcp_benchmark.py`）与 stdio 传输基准（`test_mcp_stdio_benchmark.py`）。

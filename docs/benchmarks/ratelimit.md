@@ -21,6 +21,23 @@ zerodep ratelimit 与 [`limits`](https://pypi.org/project/limits/) / [`limiter`]
 
 单 key `acquire()` / `hit()` / `consume()` 吞吐量 — 纯内存计算，无 I/O。所有限流器配置为 rate=10000/s 以避免 benchmark 期间触发限制。
 
+## 测试场景
+
+| 场景 | 描述 |
+|------|------|
+| Token Bucket acquire | zerodep `TokenBucketLimiter.acquire()` |
+| Fixed Window acquire | zerodep `FixedWindowLimiter.acquire()` |
+| Sliding Window acquire | zerodep `SlidingWindowLimiter.acquire()` |
+| GCRA acquire | zerodep `GCRALimiter.acquire()` |
+| Token Bucket peek | zerodep 只读状态检查 |
+| Fixed Window peek | zerodep 只读状态检查 |
+| Fixed Window hit (limits) | `limits` FixedWindowRateLimiter + MemoryStorage |
+| Moving Window hit (limits) | `limits` MovingWindowRateLimiter + MemoryStorage |
+| Sliding Window hit (limits) | `limits` SlidingWindowCounterRateLimiter + MemoryStorage |
+| Fixed Window test (limits) | `limits` 只读检查 |
+| Token Bucket consume (limiter) | `limiter` 原生 token-bucket consume（C 级后端） |
+| Token Bucket decorator (limiter) | `limiter` 装饰器开销 |
+
 ## 结果
 
 ### zerodep vs limits（同算法对比）
@@ -68,4 +85,4 @@ zerodep ratelimit 与 [`limits`](https://pypi.org/project/limits/) / [`limiter`]
 
 ## CI Benchmark 看板
 
-<iframe src="https://oaklight.github.io/zerodep/dev/bench/" style="width:100%;height:400px;border:none;"></iframe>
+<iframe src="https://oaklight.github.io/zerodep/dev/bench/modules/ratelimit.html" style="width:100%;height:400px;border:none;"></iframe>

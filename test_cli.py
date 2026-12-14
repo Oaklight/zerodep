@@ -2029,3 +2029,62 @@ def test_manifest_check_fails_when_stale_and_does_not_rewrite(tmp_path):
     # Regenerating clears the failure.
     assert run_cli("manifest", cwd=tmp_path).returncode == 0
     assert run_cli("manifest", "--check", cwd=tmp_path).returncode == 0
+
+
+# ── genie subcommand ──
+
+FAKE_GENIE = """\
+import sys
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    print("fake-genie: " + " ".join(args))
+    if "--fail" in args:
+        sys.exit(3)
+"""
+
+
+def _fake_genie(tmp_path: Path) -> dict[str, str]:
+    script = tmp_path / "genie.py"
+    script.write_text(FAKE_GENIE, encoding="utf-8")
+    return {"ZERODEP_GENIE_PATH": str(script)}
+
+
+def test_genie_delegates_help(tmp_path: Path):
+    result = run_cli("genie", "--help", env=_fake_genie(tmp_path))
+    assert result.returncode == 0
+    assert "fake-genie: --help" in result.stdout
+
+
+def test_genie_forwards_args_after_global_flags(tmp_path: Path):
+    result = run_cli(
+        "--ref",
+        "master",
+        "genie",
+        "verify",
+        "--rule",
+        "fc-001",
+        env=_fake_genie(tmp_path),
+    )
+    assert result.returncode == 0
+    assert "fake-genie: verify --rule fc-001" in result.stdout
+
+
+def test_genie_propagates_exit_code(tmp_path: Path):
+    result = run_cli("genie", "--fail", env=_fake_genie(tmp_path))
+    assert result.returncode == 3
+
+
+def test_genie_missing_script_errors(tmp_path: Path):
+    env = {"ZERODEP_GENIE_PATH": str(tmp_path / "missing" / "genie.py")}
+    result = run_cli("genie", "--help", env=env)
+    assert result.returncode == 2
+    assert "zerodep-genie CLI not found" in result.stderr
+
+
+def test_main_help_does_not_require_genie(tmp_path: Path):
+    env = {"ZERODEP_GENIE_PATH": str(tmp_path / "missing" / "genie.py")}
+    result = run_cli("--help", env=env)
+    assert result.returncode == 0
+    assert "genie" in result.stdout

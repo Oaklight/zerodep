@@ -26,6 +26,7 @@ import difflib
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -36,6 +37,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from types import ModuleType
 
 # ── Constants ──
 
@@ -4086,11 +4088,105 @@ def cmd_version(args: argparse.Namespace) -> None:
     _ok(f"zerodep {__version__}")
 
 
+# ── Genie integration ──
+
+
+def _genie_script_path() -> Path | None:
+    """Locate genie.py without importing it.
+
+    ``ZERODEP_GENIE_PATH`` wins. Otherwise look for a sibling checkout, then
+    a checkout below the current directory.
+    """
+    override = os.environ.get("ZERODEP_GENIE_PATH")
+    if override:
+        path = Path(override).expanduser()
+        return path if path.is_file() else None
+    here = Path(__file__).resolve().parent
+    for candidate in (
+        here.parent / "zerodep-genie" / "genie.py",
+        here / "zerodep-genie" / "genie.py",
+        Path.cwd() / "zerodep-genie" / "genie.py",
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _load_genie_module(path: Path) -> ModuleType:
+    """Load genie.py from *path* with its repository root importable."""
+    root = str(path.parent)
+    added = root not in sys.path
+    if added:
+        sys.path.insert(0, root)
+    try:
+        spec = importlib.util.spec_from_file_location("_zerodep_genie", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot create a module spec for {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        if added:
+            try:
+                sys.path.remove(root)
+            except ValueError:
+                pass
+
+
+def _genie_remainder(raw: list[str]) -> list[str] | None:
+    """Return the args after a top-level ``genie`` command, if present.
+
+    Global zerodep options may precede it. returns None when the first
+    positional is some other command (or there is none).
+    """
+    index = 0
+    while index < len(raw):
+        token = raw[index]
+        if token == "--ref":
+            index += 2
+            continue
+        if token.startswith("-"):
+            index += 1
+            continue
+        if token == "genie":
+            return raw[index + 1 :]
+        return None
+    return None
+
+
+def cmd_genie(args: argparse.Namespace) -> None:
+    """Run the zerodep-genie CLI with the remaining arguments."""
+    path = _genie_script_path()
+    if path is None:
+        print(
+            "error: zerodep-genie CLI not found; set ZERODEP_GENIE_PATH "
+            "to its genie.py",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    try:
+        module = _load_genie_module(path)
+    except (ImportError, OSError) as exc:
+        print(f"error: cannot load {path}: {exc}", file=sys.stderr)
+        sys.exit(2)
+    main_fn = getattr(module, "main", None)
+    if not callable(main_fn):
+        print(f"error: {path} has no main()", file=sys.stderr)
+        sys.exit(2)
+    main_fn(args.genie_args)
+
+
 # ── CLI Entry Point ──
 
 
 def main(argv: list[str] | None = None) -> None:
     """CLI dispatcher."""
+    raw = list(sys.argv[1:] if argv is None else argv)
+    genie_args = _genie_remainder(raw)
+    if genie_args is not None:
+        cmd_genie(argparse.Namespace(genie_args=genie_args))
+        return
+
     parser = argparse.ArgumentParser(
         prog="zerodep",
         description="Copy zero-dependency Python modules into your project.",
@@ -4120,6 +4216,7 @@ def main(argv: list[str] | None = None) -> None:
               zerodep dep-graph yaml         Show dependencies for yaml module
               zerodep dep-check              Test changed modules + dependents
               zerodep dep-check yaml config  Test specific modules + dependents
+              zerodep genie --help          Run the zerodep-genie CLI
         """),
     )
     parser.add_argument(
@@ -4429,7 +4526,10 @@ def main(argv: list[str] | None = None) -> None:
     # version
     sub.add_parser("version", help="show version")
 
-    args = parser.parse_args(argv)
+    # genie
+    sub.add_parser("genie", help="run the zerodep-genie pipeline")
+
+    args = parser.parse_args(raw)
 
     if args.command is None:
         parser.print_help()

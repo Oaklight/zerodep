@@ -4584,6 +4584,11 @@ def main(argv: list[str] | None = None) -> None:
         parser.print_help()
         sys.exit(0)
 
+    # ``zerodep -- genie`` reaches argparse as a positional; reject it here
+    # instead of falling through to a missing dispatch entry.
+    if args.command == "genie":
+        parser.error("'genie' must appear before '--'")
+
     # Only commands that read the remote index need a resolvable ref; the
     # repo-maintenance commands must work offline and without network latency.
     if args.command in {

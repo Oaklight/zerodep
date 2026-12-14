@@ -2060,6 +2060,25 @@ def test_genie_delegates_help(tmp_path: Path):
     assert "fake-genie: --help" in result.stdout
 
 
+def test_genie_help_before_command_is_zerodep_help(tmp_path: Path):
+    result = run_cli("--help", "genie", env=_fake_genie(tmp_path))
+    assert result.returncode == 0
+    assert "fake-genie" not in result.stdout
+    assert "usage: zerodep" in result.stdout
+
+
+def test_genie_short_help_before_command_is_zerodep_help(tmp_path: Path):
+    result = run_cli("-h", "genie", env=_fake_genie(tmp_path))
+    assert result.returncode == 0
+    assert "fake-genie" not in result.stdout
+    assert "usage: zerodep" in result.stdout
+
+
+def test_genie_after_double_dash_does_not_dispatch(tmp_path: Path):
+    result = run_cli("--", "genie", env=_fake_genie(tmp_path))
+    assert "fake-genie" not in result.stdout
+
+
 def test_genie_forwards_args_after_global_flags(tmp_path: Path):
     result = run_cli(
         "--ref",

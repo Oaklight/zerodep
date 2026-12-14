@@ -4123,13 +4123,12 @@ def _genie_script_path() -> Path | None:
     """Locate a source checkout of genie.py without importing it.
 
     ``ZERODEP_GENIE_PATH`` is handled by the caller. Otherwise look for a
-    sibling checkout, then a checkout below the current directory.
+    sibling checkout.
     """
     here = Path(__file__).resolve().parent
     for candidate in (
         here.parent / "zerodep-genie" / "genie.py",
         here / "zerodep-genie" / "genie.py",
-        Path.cwd() / "zerodep-genie" / "genie.py",
     ):
         if candidate.is_file():
             return candidate
@@ -4160,12 +4159,15 @@ def _load_genie_module(path: Path) -> ModuleType:
 def _genie_remainder(raw: list[str]) -> list[str] | None:
     """Return the args after a top-level ``genie`` command, if present.
 
-    Global zerodep options may precede it. returns None when the first
-    positional is some other command (or there is none).
+    Global zerodep options may precede it. Returns None when the first
+    positional is some other command, when help is requested, or when ``--``
+    ends option parsing.
     """
     index = 0
     while index < len(raw):
         token = raw[index]
+        if token in ("-h", "--help", "--"):
+            return None
         if token == "--ref":
             index += 2
             continue

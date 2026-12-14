@@ -44,15 +44,39 @@ Apple-to-apple comparison of MCP message parsing between zerodep MCP and the off
 - **Initialize parsing is 1.7x slower** -- the client eagerly builds nested capability and server-info objects. The absolute cost is under 2 μs and happens once per connection.
 - **Zero dependencies** -- unlike the reference, the module is a single file that uses only the standard library plus sibling zerodep modules.
 
+## Stdio Transport Benchmark
+
+A second benchmark file, `mcp/test_mcp_stdio_benchmark.py`, compares zerodep's stdio transport against the official `mcp` SDK (pinned as `mcp==2.3.0`) over a real child-process, newline-delimited JSON-RPC channel. Every case spawns a local fake stdio server (`bench-stdio`); the zerodep cases run without the SDK, and the comparison cases skip when `mcp` is not importable.
+
+| Test | Description |
+|------|-------------|
+| `test_bench_stdio_round_trip_zerodep` | One `tools/list` round trip through zerodep `StdioTransport` |
+| `test_bench_stdio_round_trip_sdk` | One `tools/list` round trip through the official SDK stdio session |
+| `test_bench_stdio_transport_ping_zerodep` | One raw request/response (`debug/ping`) through zerodep `StdioTransport` |
+| `test_bench_stdio_throughput_zerodep` | Eight concurrent `tools/list` requests per measured round trip |
+| `test_bench_stdio_start_initialize_shutdown_zerodep` | Spawn, initialize, list tools and shut down with zerodep (cold start) |
+| `test_bench_stdio_start_initialize_shutdown_sdk` | Spawn, initialize, list tools and shut down with the SDK (cold start) |
+| `test_bench_tools_list_encode_parse_zerodep` | Decode, validate and re-encode a 50-tool list with zerodep |
+| `test_bench_tools_list_encode_parse_sdk` | Decode, validate and re-encode a 50-tool list with the SDK |
+
+The stdio benchmark also ships a non-benchmark guard, `test_stdio_round_trip_ratio_vs_sdk`, which asserts zerodep's round trip stays within a generous factor (8x) of the SDK's. The transport ping isolates raw request/response latency, the throughput case measures pipelined `tools/list` requests, the cold-start cases cover the full spawn → initialize → list → shutdown path, and the encode/parse cases compare `ListToolsResult` handling of a realistic 50-tool payload (zerodep `from_dict()`/`to_dict()` vs the SDK's Pydantic `model_validate()`/`model_dump()`).
+
 ## Run It Yourself
 
 ```bash
 pip install pytest pytest-benchmark mcp==2.3.0
 pytest mcp/test_mcp_benchmark.py --benchmark-only -v
+pytest mcp/test_mcp_stdio_benchmark.py --benchmark-only -v
 ```
 
 ---
 
 ## Latest CI Results
+
+<iframe
+  src="https://oaklight.github.io/zerodep/dev/bench/modules/mcp.html"
+  width="100%" height="600" frameborder="0"
+  style="border: 1px solid #dee2e6; border-radius: 8px;">
+</iframe>
 
 The benchmark workflow publishes the current run for every release.

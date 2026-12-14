@@ -358,11 +358,13 @@ nav:
           - readability / Article Extractor: benchmarks/readability.md
           - diff / Diff Tool: benchmarks/diff.md
           - sparse_search / Sparse Search: benchmarks/sparse_search.md
+          - semantic_search / Semantic Search: benchmarks/semantic_search.md
       - Configuration:
           - dotenv / Dotenv Loader: benchmarks/dotenv.md
           - config / Config Loader: benchmarks/config.md
       - CLI & Terminal:
           - ansi / ANSI Colors: benchmarks/ansi.md
+          - ptyx / PTY Transport: benchmarks/ptyx.md
           - tabulate / Table Formatter: benchmarks/tabulate.md
           - prompt / CLI Prompts: benchmarks/prompt.md
       - Security:

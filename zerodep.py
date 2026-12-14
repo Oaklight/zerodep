@@ -36,6 +36,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 from types import ModuleType
 
@@ -4091,16 +4092,39 @@ def cmd_version(args: argparse.Namespace) -> None:
 # ── Genie integration ──
 
 
-def _genie_script_path() -> Path | None:
-    """Locate genie.py without importing it.
+#: Entry-point group an installed package may declare for a zerodep command.
+_COMMAND_ENTRY_POINT_GROUP = "zerodep.commands"
 
-    ``ZERODEP_GENIE_PATH`` wins. Otherwise look for a sibling checkout, then
-    a checkout below the current directory.
+
+def _version_key(value: str) -> tuple[int, ...]:
+    """Turn a dotted numeric version into a comparable tuple."""
+    return tuple(int(part) for part in re.findall(r"\d+", value or ""))
+
+
+def _installed_genie_entry() -> metadata.EntryPoint | None:
+    """Return the newest installed ``genie`` command entry point, if any."""
+    try:
+        entries = metadata.entry_points(group=_COMMAND_ENTRY_POINT_GROUP)
+    except Exception:  # noqa: BLE001 - broken metadata must not stop the CLI
+        return None
+    newest: tuple[tuple[int, ...], metadata.EntryPoint] | None = None
+    for entry in entries:
+        if entry.name != "genie":
+            continue
+        dist = getattr(entry, "dist", None)
+        version = getattr(dist, "version", "") if dist is not None else ""
+        key = _version_key(version)
+        if newest is None or key > newest[0]:
+            newest = (key, entry)
+    return newest[1] if newest is not None else None
+
+
+def _genie_script_path() -> Path | None:
+    """Locate a source checkout of genie.py without importing it.
+
+    ``ZERODEP_GENIE_PATH`` is handled by the caller. Otherwise look for a
+    sibling checkout, then a checkout below the current directory.
     """
-    override = os.environ.get("ZERODEP_GENIE_PATH")
-    if override:
-        path = Path(override).expanduser()
-        return path if path.is_file() else None
     here = Path(__file__).resolve().parent
     for candidate in (
         here.parent / "zerodep-genie" / "genie.py",
@@ -4154,24 +4178,47 @@ def _genie_remainder(raw: list[str]) -> list[str] | None:
     return None
 
 
-def cmd_genie(args: argparse.Namespace) -> None:
-    """Run the zerodep-genie CLI with the remaining arguments."""
-    path = _genie_script_path()
-    if path is None:
-        print(
-            "error: zerodep-genie CLI not found; set ZERODEP_GENIE_PATH "
-            "to its genie.py",
-            file=sys.stderr,
-        )
+def _main_from_path(path: Path) -> object | None:
+    """Load ``main`` from a genie.py checkout, exiting on failure."""
+    if not path.is_file():
+        print(f"error: zerodep-genie CLI not found: {path}", file=sys.stderr)
         sys.exit(2)
     try:
         module = _load_genie_module(path)
     except (ImportError, OSError) as exc:
         print(f"error: cannot load {path}: {exc}", file=sys.stderr)
         sys.exit(2)
-    main_fn = getattr(module, "main", None)
+    return getattr(module, "main", None)
+
+
+def cmd_genie(args: argparse.Namespace) -> None:
+    """Run the newest installed genie, or a source checkout as a fallback."""
+    override = os.environ.get("ZERODEP_GENIE_PATH")
+    if override:
+        main_fn = _main_from_path(Path(override).expanduser())
+    else:
+        entry = _installed_genie_entry()
+        if entry is not None:
+            try:
+                main_fn = entry.load()
+            except Exception as exc:  # noqa: BLE001 - report any load failure
+                print(
+                    f"error: cannot load installed genie ({entry.value}): {exc}",
+                    file=sys.stderr,
+                )
+                sys.exit(2)
+        else:
+            path = _genie_script_path()
+            if path is None:
+                print(
+                    "error: zerodep-genie CLI not found; install "
+                    "zerodep-genie or set ZERODEP_GENIE_PATH to genie.py",
+                    file=sys.stderr,
+                )
+                sys.exit(2)
+            main_fn = _main_from_path(path)
     if not callable(main_fn):
-        print(f"error: {path} has no main()", file=sys.stderr)
+        print("error: zerodep-genie entry point is not callable", file=sys.stderr)
         sys.exit(2)
     main_fn(args.genie_args)
 

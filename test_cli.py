@@ -9,8 +9,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+
+import zerodep as zcli
 
 CLI = str(Path(__file__).parent / "zerodep.py")
 
@@ -2088,3 +2091,67 @@ def test_main_help_does_not_require_genie(tmp_path: Path):
     result = run_cli("--help", env=env)
     assert result.returncode == 0
     assert "genie" in result.stdout
+
+
+class _FakeDist:
+    def __init__(self, version: str) -> None:
+        self.version = version
+
+
+class _FakeEntry:
+    def __init__(self, name: str, value: str, version: str, main=None) -> None:
+        self.name = name
+        self.value = value
+        self.dist = _FakeDist(version)
+        self._main = main
+
+    def load(self):
+        return self._main
+
+
+def test_installed_genie_entry_picks_newest(monkeypatch):
+    entries = [
+        _FakeEntry("genie", "old:main", "0.9.0"),
+        _FakeEntry("genie", "new:main", "0.10.0"),
+        _FakeEntry("other", "x:main", "99.0"),
+    ]
+    monkeypatch.setattr(zcli.metadata, "entry_points", lambda *, group: entries)
+
+    entry = zcli._installed_genie_entry()
+
+    assert entry is not None
+    assert entry.value == "new:main"
+
+
+def test_installed_genie_entry_ignores_other_names(monkeypatch):
+    entries = [_FakeEntry("other", "x:main", "1.0")]
+    monkeypatch.setattr(zcli.metadata, "entry_points", lambda *, group: entries)
+
+    assert zcli._installed_genie_entry() is None
+
+
+def test_installed_genie_entry_survives_broken_metadata(monkeypatch):
+    def boom(*, group):
+        raise RuntimeError("broken metadata")
+
+    monkeypatch.setattr(zcli.metadata, "entry_points", boom)
+
+    assert zcli._installed_genie_entry() is None
+
+
+def test_cmd_genie_prefers_installed_over_checkout(monkeypatch):
+    calls: list[list[str]] = []
+    entry = _FakeEntry(
+        "genie", "genie:main", "0.1.0", main=lambda argv: calls.append(argv)
+    )
+    monkeypatch.delenv("ZERODEP_GENIE_PATH", raising=False)
+    monkeypatch.setattr(zcli, "_installed_genie_entry", lambda: entry)
+
+    def fail():
+        raise AssertionError("checkout fallback must not run")
+
+    monkeypatch.setattr(zcli, "_genie_script_path", fail)
+
+    zcli.cmd_genie(SimpleNamespace(genie_args=["verify"]))
+
+    assert calls == [["verify"]]

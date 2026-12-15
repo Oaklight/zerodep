@@ -636,7 +636,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -801,21 +821,21 @@ def _generate_html(comparisons: list[dict], meta: dict) -> str:
 
         if pairs:
             # --- Comparison table ---
-            s += '<div class="table-wrap"><table>\n<thead>'
+            s += f'<div class="table-wrap"><table aria-describedby="{module}-caption">\n<caption id="{module}-caption" class="sr-only">Benchmark comparison for {module} — zerodep vs reference</caption><thead>'  # noqa: E501
             s += "<tr>"
-            s += '<th rowspan="2">Operation</th>'
-            s += '<th rowspan="2">zerodep</th>'
-            s += '<th rowspan="2">Reference</th>'
-            s += '<th rowspan="2">zd mean</th>'
-            s += '<th rowspan="2">Ref mean</th>'
-            s += '<th rowspan="2">zd ops/s</th>'
-            s += '<th rowspan="2">Ref ops/s</th>'
-            s += '<th colspan="4" style="text-align:center">zerodep tail latency</th>'
-            s += '<th colspan="4" style="text-align:center">Ref tail latency</th>'
-            s += '<th rowspan="2">Ratio</th>'
+            s += '<th scope="col" rowspan="2">Operation</th>'
+            s += '<th scope="col" rowspan="2">zerodep</th>'
+            s += '<th scope="col" rowspan="2">Reference</th>'
+            s += '<th scope="col" rowspan="2">zd mean</th>'
+            s += '<th scope="col" rowspan="2">Ref mean</th>'
+            s += '<th scope="col" rowspan="2">zd ops/s</th>'
+            s += '<th scope="col" rowspan="2">Ref ops/s</th>'
+            s += '<th scope="colgroup" colspan="4" style="text-align:center">zerodep tail latency</th>'  # noqa: E501
+            s += '<th scope="colgroup" colspan="4" style="text-align:center">Ref tail latency</th>'  # noqa: E501
+            s += '<th scope="col" rowspan="2">Ratio</th>'
             s += "</tr>\n<tr>"
             for _ in range(2):
-                s += "<th>Min</th><th>Max</th><th>StdDev</th><th>P95</th>"
+                s += '<th scope="col">Min</th><th scope="col">Max</th><th scope="col">StdDev</th><th scope="col">P95</th>'  # noqa: E501
             s += "</tr>\n</thead>\n<tbody>\n"
 
             for p in pairs:
@@ -914,7 +934,7 @@ new Chart(document.getElementById('{cid}'), {{
 
         if standalone:
             s += "<h3>Standalone benchmarks</h3>\n"
-            s += '<div class="table-wrap"><table class="standalone-table">\n<thead><tr>'
+            s += f'<div class="table-wrap"><table class="standalone-table" aria-describedby="{module}-standalone-caption"><caption id="{module}-standalone-caption" class="sr-only">Standalone benchmarks for {module}</caption><thead><tr>'  # noqa: E501
             s += "<th>Operation</th><th>Variant</th>"
             s += "<th>Mean</th><th>ops/s</th>"
             s += "<th>Min</th><th>Max</th><th>StdDev</th><th>P95</th>"

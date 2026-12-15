@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.2"
+# version = "0.4.3"
 # deps = []
 # tier = "subsystem"
 # category = "serialization"
@@ -364,14 +364,18 @@ class _Parser:
 
     # ── Block mapping ──
 
-    def _parse_inline_value(self, raw_value: str, lineno: int) -> Any:
+    def _parse_inline_value(
+        self, raw_value: str, lineno: int, parent_indent: int = 0
+    ) -> Any:
         """Parse an inline mapping or sequence value."""
         if raw_value.startswith(("{", "[")):
             return self._parse_flow_from_text(raw_value)
         if raw_value.startswith(("|", ">")):
             if self._block_header(raw_value) is None:
                 return self._parse_scalar_value(raw_value)
-            return self._parse_block_scalar_from_indicator(raw_value, lineno)
+            return self._parse_block_scalar_from_indicator(
+                raw_value, lineno, parent_indent
+            )
         return self._parse_scalar_value(raw_value)
 
     def _at_block_end(self, cur: _Line | None, indent: int) -> bool:
@@ -400,7 +404,7 @@ class _Parser:
             key = self._parse_scalar_value(raw_key)
 
             if raw_value:
-                value = self._parse_inline_value(raw_value, cur.lineno)
+                value = self._parse_inline_value(raw_value, cur.lineno, indent)
             else:
                 nxt = self._peek()
                 if nxt is None or nxt.indent <= indent or nxt.text in ("---", "..."):
@@ -421,7 +425,7 @@ class _Parser:
         mapping: dict[Any, Any] = {}
 
         if raw_value:
-            mapping[key] = self._parse_inline_value(raw_value, cur.lineno)
+            mapping[key] = self._parse_inline_value(raw_value, cur.lineno, indent + 2)
         else:
             nxt = self._peek()
             if (
@@ -454,7 +458,9 @@ class _Parser:
             item_text.startswith(("|", ">"))
             and self._block_header(item_text) is not None
         ):
-            return self._parse_block_scalar_from_indicator(item_text, cur.lineno)
+            return self._parse_block_scalar_from_indicator(
+                item_text, cur.lineno, indent
+            )
         if self._is_mapping_line(item_text):
             return self._parse_sequence_mapping_item(item_text, cur, indent)
         return self._parse_scalar_value(item_text)
@@ -482,28 +488,7 @@ class _Parser:
         if cur is None:
             return ""
         self._advance()
-        return self._parse_block_scalar_from_indicator(cur.text, cur.lineno)
-
-    @staticmethod
-    def _parse_chomping_indicator(header: str) -> tuple[str, int]:
-        """Parse the block scalar header for chomping mode and explicit indent.
-
-        Args:
-            header: The portion of the indicator line after ``|`` or ``>``.
-
-        Returns:
-            A ``(chomp, explicit_indent)`` tuple.
-        """
-        chomp = "clip"
-        explicit_indent = 0
-        for ch in header:
-            if ch == "-":
-                chomp = "strip"
-            elif ch == "+":
-                chomp = "keep"
-            elif ch.isdigit():
-                explicit_indent = int(ch)
-        return chomp, explicit_indent
+        return self._parse_block_scalar_from_indicator(cur.text, cur.lineno, -1)
 
     def _block_header(self, indicator_line: str) -> tuple[str, str, int] | None:
         """Return (indicator, chomp, explicit_indent) for a valid header."""
@@ -531,13 +516,18 @@ class _Parser:
         return indicator_line[0], chomp, explicit
 
     def _collect_scalar_lines(
-        self, raw_lineno: int, explicit_indent: int
+        self, raw_lineno: int, explicit_indent: int, parent_indent: int
     ) -> tuple[list[str], int]:
         """Return block-scalar content lines and the last raw index consumed."""
         if raw_lineno >= len(self._raw_lines):
             return [], raw_lineno
-        content_indent = self._detect_scalar_indent(raw_lineno, explicit_indent)
-        if content_indent == 0:
+        content_indent = self._detect_scalar_indent(
+            raw_lineno, explicit_indent, parent_indent
+        )
+        # No nonblank content line deeper than the parent collection means
+        # this scalar is empty.  Do not consume blank-only whitespace before
+        # following siblings unless there is actual block content.
+        if content_indent is None:
             return [], raw_lineno
         content_lines: list[str] = []
         end = raw_lineno
@@ -547,28 +537,37 @@ class _Parser:
                 content_lines.append("")
                 end = j + 1
                 continue
-            line_indent = len(raw) - len(raw.lstrip())
+            line_indent = len(raw) - len(raw.lstrip(" "))
             if line_indent < content_indent:
                 break
             content_lines.append(raw[content_indent:])
             end = j + 1
         return content_lines, end
 
-    def _detect_scalar_indent(self, raw_lineno: int, explicit: int) -> int:
-        """Determine the content indentation for a block scalar."""
+    def _detect_scalar_indent(
+        self, raw_lineno: int, explicit: int, parent_indent: int
+    ) -> int | None:
+        """Determine content indentation; None means no scalar content."""
         if explicit > 0:
-            # The explicit block indentation indicator is relative to the
-            # indentation of the line containing the scalar indicator.
-            parent = 0
-            if raw_lineno - 1 < len(self._raw_lines):
-                marker = self._raw_lines[raw_lineno - 1]
-                parent = len(marker) - len(marker.lstrip(" "))
-            return parent + explicit
+            return parent_indent + explicit
+        # Look for the first nonblank line.  It must be deeper than the
+        # enclosing mapping/sequence level; otherwise it is a sibling.
         for j in range(raw_lineno, len(self._raw_lines)):
             raw = self._raw_lines[j]
             if raw.strip():
-                return len(raw) - len(raw.lstrip())
-        return 0
+                indent = len(raw) - len(raw.lstrip(" "))
+                if indent <= parent_indent:
+                    return None
+                return indent
+        # All remaining lines are blank/whitespace.  Use their indentation as
+        # block indentation when present so keep-chomping preserves them.
+        for j in range(raw_lineno, len(self._raw_lines)):
+            raw = self._raw_lines[j]
+            if raw:
+                indent = len(raw) - len(raw.lstrip(" "))
+                if indent > parent_indent:
+                    return indent
+        return None
 
     @staticmethod
     def _fold_lines(content_lines: list[str]) -> str:
@@ -583,17 +582,8 @@ class _Parser:
                 parts.append(line)
         return "".join(parts)
 
-    @staticmethod
-    def _apply_chomping(text: str, chomp: str, had_trailing_blank: bool = False) -> str:
-        """Apply the chomping rule (strip / keep / clip) to block scalar text."""
-        if chomp == "strip":
-            return text
-        if chomp == "keep":
-            return text + ("\n" if had_trailing_blank else "") if text else "\n"
-        return text + "\n" if text else ""
-
     def _parse_block_scalar_from_indicator(
-        self, indicator_line: str, lineno: int
+        self, indicator_line: str, lineno: int, parent_indent: int = 0
     ) -> str:
         """Parse a | or > block scalar, reading content lines from raw_lines."""
         parsed = self._block_header(indicator_line)
@@ -601,10 +591,8 @@ class _Parser:
             raise self._error("invalid block scalar header", lineno)
         indicator, chomp, explicit_indent = parsed
         content_lines, consumed_end = self._collect_scalar_lines(
-            lineno, explicit_indent
+            lineno, explicit_indent, parent_indent
         )
-        # Consume physical lines that belong to the scalar.  The block scalar
-        # ends before the first nonblank line with lower indentation.
         while True:
             nxt = self._peek()
             if nxt is None or nxt.lineno > consumed_end:
@@ -620,7 +608,9 @@ class _Parser:
             text = self._fold_lines(content_lines)
         if chomp == "keep":
             return text + "\n"
-        return self._apply_chomping(text, chomp)
+        if chomp == "strip":
+            return text
+        return text + "\n" if text else ""
 
     # ── Flow collections ──
 
@@ -979,6 +969,24 @@ class _Dumper:
         # Check if quoting is needed
         if _NEEDS_QUOTE_RE.search(s):
             if "\n" in s:
+                # Edge strings whose whitespace is ambiguous in block style
+                # use a double-quoted scalar with escapes.
+                lines = s.split("\n")
+                if (
+                    not s.strip()
+                    or s[:1] in (" ", "\t", "\n")
+                    or any(line[:1] == "\t" for line in lines)
+                    or any(line and line != line.rstrip(" \t") for line in lines)
+                    or any(line == "" for line in lines[:-1])
+                ):
+                    escaped = (
+                        s.replace("\\", "\\\\")
+                        .replace('"', '\\"')
+                        .replace("\n", "\\n")
+                        .replace("\t", "\\t")
+                        .replace("\r", "\\r")
+                    )
+                    return f'"{escaped}"'
                 # Use a literal block scalar.  At root level level is zero;
                 # always indent content one level beyond its parent line.
                 pad_width = max(1, level) * self._indent

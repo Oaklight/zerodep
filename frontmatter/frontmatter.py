@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.3"
+# version = "0.3.4"
 # deps = ["yaml"]
 # tier = "medium"
 # category = "serialization"
@@ -325,26 +325,25 @@ def _split_fenced(text: str, fence: str) -> tuple[str, str] | None:
     if not (stripped.startswith(fence + "\n") or stripped.startswith(fence + "\r\n")):
         return None
 
-    # Find the closing fence
-    start = stripped.index("\n") + 1
-    end = stripped.find("\n" + fence, start)
-    if end == -1:
+    # Find the closing fence on its own line; this also supports adjacent
+    # empty fences (``---\n---\nbody``).
+    opening_end = stripped.find("\n")
+    if opening_end == -1:
         return None
-
-    raw = stripped[start:end]
-
-    # Body starts after closing fence line
-    body_start = end + 1 + len(fence)
-    if body_start < len(stripped) and stripped[body_start] == "\n":
-        body_start += 1
-    elif (
-        body_start + 1 < len(stripped)
-        and stripped[body_start : body_start + 2] == "\r\n"
-    ):
-        body_start += 2
-
-    body = stripped[body_start:]
-    return raw, body
+    start = opening_end + 1
+    pos = start
+    while True:
+        line_end = stripped.find("\n", pos)
+        line = stripped[pos:] if line_end == -1 else stripped[pos:line_end]
+        if line.rstrip("\r") == fence:
+            raw = stripped[start:pos]
+            if raw.endswith("\n"):
+                raw = raw[:-1]
+            body_start = len(stripped) if line_end == -1 else line_end + 1
+            return raw, stripped[body_start:]
+        if line_end == -1:
+            return None
+        pos = line_end + 1
 
 
 def _split_json(text: str) -> tuple[str, str] | None:
@@ -511,10 +510,9 @@ def dumps(
         raw = _dump_toml(doc.metadata, **kwargs) if doc.metadata else ""
     elif handler == "json":
         raw_json = _dump_json(doc.metadata, **kwargs) if doc.metadata else ""
-        # JSON uses { } as delimiters, no fence
-        if doc.content:
-            return raw_json + doc.content
-        return raw_json
+        # JSON uses { } as delimiters, no fence.  Outer content whitespace is
+        # stripped consistently with YAML/TOML serialization.
+        return (raw_json + doc.content).strip()
     else:
         raise HandlerError(
             f"unknown handler: {handler!r} (expected yaml/toml/json)", handler=handler

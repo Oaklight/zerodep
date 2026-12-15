@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-15T20:31:53.126211+00:00",
+  "generated": "2026-12-15T21:01:52.842013+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -174,14 +174,14 @@
         "frontmatter/frontmatter.py"
       ],
       "primary_file": "frontmatter/frontmatter.py",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "deps": [
         "yaml"
       ],
       "tier": "medium",
       "category": "serialization",
-      "last_updated": "2026-12-15T13:07:02-06:00",
-      "content_hash": "15d6eb36ba8d5d7ae664b5651d5de78af5ffa39a955d6e7f61eba06ab94a75f6"
+      "last_updated": "2026-12-15T14:31:53-06:00",
+      "content_hash": "a6b2176be6bbe955f87643ca7bf81657489146245337c0a6b77d577b6762871e"
     },
     "httpclient": {
       "description": "Zero-dependency sync + async HTTP REST client",
@@ -280,11 +280,11 @@
         "markdown/markdown.py"
       ],
       "primary_file": "markdown/markdown.py",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "deps": [],
       "tier": "medium",
       "category": "text",
-      "last_updated": "2026-12-15T13:13:23-06:00",
+      "last_updated": "2026-12-15T14:31:53-06:00",
       "content_hash": "b17f2023ad0b52aa4e677c4c025ba022f6c1b6bddd6bed8d27629407483a3880"
     },
     "mcp": {
@@ -698,12 +698,12 @@
         "yaml/yaml.py"
       ],
       "primary_file": "yaml/yaml.py",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "deps": [],
       "tier": "subsystem",
       "category": "serialization",
-      "last_updated": "2026-12-15T13:07:02-06:00",
-      "content_hash": "8392537c19fd4f31e826a227a06c90c8f2c4f35fc82846c0d247943d797c5e96"
+      "last_updated": "2026-12-15T14:31:53-06:00",
+      "content_hash": "4cd7ca1aff35256421b15f5726ea633218a1e569f684065a1c2a37834d0e3e89"
     }
   }
 }

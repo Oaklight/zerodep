@@ -675,5 +675,35 @@ def test_bodyless_responses_ignore_invalid_content_length(method, status, bad_cl
                     await streamed.aclose()
 
         asyncio.run(asyncio.wait_for(run(), 4.0))
+        with httpclient.Client() as client:
+            buffered = client.request(method, f"{base}/", timeout=1)
+            assert buffered.content == b""
+            streamed = client.request(method, f"{base}/", stream=True, timeout=1)
+            try:
+                assert streamed.read() == b""
+            finally:
+                streamed.close()
+    finally:
+        _stop_server(server, thread)
+
+
+def test_async_streaming_chunked_timeout_none_does_not_time_out():
+    payload = (
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+        b"Connection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+    )
+    server, thread, base = _serve_keepalive(lambda *args: (payload, True))
+    try:
+
+        async def run():
+            response = await httpclient.async_get(
+                f"{base}/chunked", stream=True, timeout=None
+            )
+            try:
+                return await asyncio.wait_for(response.aread(), 2.0)
+            finally:
+                await response.aclose()
+
+        assert asyncio.run(run()) == b"hello"
     finally:
         _stop_server(server, thread)

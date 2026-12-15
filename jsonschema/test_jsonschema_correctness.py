@@ -2698,3 +2698,74 @@ class TestBooleanReferenceAndArraySubschemas:
         result = flatten_schema({"anyOf": [True, {"type": "string"}]})
         assert iter_errors(1, result) == []
         assert iter_errors("ok", result) == []
+
+    def test_merge_allof_false_property_dominates(self):
+        schema = {
+            "allOf": [
+                {"properties": {"a": False}},
+                {"properties": {"a": {"type": "string"}}},
+            ]
+        }
+        result = merge_allof(schema)
+        assert iter_errors({"a": "x"}, result)
+        assert iter_errors({}, result) == []
+        reversed_result = merge_allof(
+            {
+                "allOf": [
+                    {"properties": {"a": {"type": "string"}}},
+                    {"properties": {"a": False}},
+                ]
+            }
+        )
+        assert iter_errors({"a": "x"}, reversed_result)
+        assert iter_errors({}, reversed_result) == []
+
+    def test_flatten_false_property_dominates(self):
+        result = flatten_schema(
+            {
+                "allOf": [
+                    {"properties": {"a": False}},
+                    {"properties": {"a": {"type": "string"}}},
+                ]
+            }
+        )
+        assert iter_errors({"a": "x"}, result)
+        assert iter_errors({}, result) == []
+
+    def test_merge_allof_true_property_is_identity(self):
+        for schema in (
+            {
+                "allOf": [
+                    {"properties": {"a": True}},
+                    {"properties": {"a": {"type": "string"}}},
+                ]
+            },
+            {
+                "allOf": [
+                    {"properties": {"a": {"type": "string"}}},
+                    {"properties": {"a": True}},
+                ]
+            },
+        ):
+            result = merge_allof(schema)
+            assert iter_errors({"a": "ok"}, result) == []
+            assert iter_errors({"a": 1}, result)
+
+    def test_boolean_anyof_false_and_null_rejects_non_null(self):
+        for simplify in (simplify_unions, flatten_schema):
+            result = simplify({"anyOf": [False, {"type": "null"}]})
+            assert iter_errors(None, result) == []
+            assert iter_errors(1, result)
+            assert iter_errors("x", result)
+
+    def test_flatten_all_null_anyof_preserves_null_only(self):
+        result = flatten_schema({"anyOf": [{"type": "null"}]})
+        assert iter_errors(None, result) == []
+        assert iter_errors(1, result)
+        assert iter_errors("x", result)
+
+    def test_boolean_anyof_true_preserves_sibling_oneof(self):
+        for simplify in (simplify_unions, flatten_schema):
+            result = simplify({"anyOf": [True], "oneOf": [{"type": "string"}]})
+            assert iter_errors("ok", result) == []
+            assert iter_errors(1, result)

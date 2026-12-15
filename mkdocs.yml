@@ -327,7 +327,7 @@ nav:
   - Benchmarks:
       - Web & Networking:
           - Overview: benchmarks/index.md
-      - httpclient / HTTP Client: benchmarks/httpclient.md
+          - httpclient / HTTP Client: benchmarks/httpclient.md
           - sse / SSE Client: benchmarks/sse.md
           - httpserver / HTTP Server: benchmarks/httpserver.md
           - websocket / WebSocket Client: benchmarks/websocket.md

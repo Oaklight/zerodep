@@ -414,6 +414,108 @@ def _make_pair(op_name: str, zd: dict, ref: dict) -> dict:
     }
 
 
+def _pairing_key_for_op(op_name: str, entry: dict) -> str:
+    # Pairing key: explicit marker wins, otherwise fall back to heuristics.
+    pid = entry.get("pairing_id")
+    if pid:
+        return f"{op_name}::{pid}"
+    return f"{op_name}::{_pairing_key(entry['method'])}"
+
+
+def _standalone_entry(op_name: str, e: dict) -> dict:
+    """Build a standalone (unpaired) entry dict."""
+    return {
+        "operation": op_name,
+        "variant": (
+            e["method"].removeprefix("test_") if e["is_zerodep"] else e["label"]
+        ),
+        "mean": e["mean"],
+        "ops": e["ops"],
+        "stddev": e["stddev"],
+        "min": e["min"],
+        "max": e["max"],
+        "rounds": e["rounds"],
+        "p95": e["p95"],
+        "cv": e["cv"],
+    }
+
+
+def _pair_by_key(
+    op_name: str,
+    zd_by_key: dict[str, list],
+    ref_by_key: dict[str, list],
+    pairs: list,
+    standalone: list,
+) -> None:
+    """Pair entries that share a canonical key, preserving suffix semantics."""
+    matched_zd = set()
+    matched_ref = set()
+
+    def _group_by_suffix(entries):
+        grouped: dict[str, list] = defaultdict(list)
+        for e in entries:
+            grouped[_normalize_param_suffix(_param_suffix(e["method"]))].append(e)
+        return grouped
+
+    for key in sorted(set(zd_by_key) & set(ref_by_key)):
+        matched_zd.add(key)
+        matched_ref.add(key)
+        ref_by_suffix = _group_by_suffix(ref_by_key[key])
+        paired_ref_suffixes: set[str] = set()
+        for zd in zd_by_key[key]:
+            zd_suffix = _normalize_param_suffix(_param_suffix(zd["method"]))
+            candidates = ref_by_suffix.get(zd_suffix)
+            if candidates:
+                paired_ref_suffixes.add(zd_suffix)
+                for ref in candidates:
+                    pairs.append(_make_pair(op_name, zd, ref))
+            else:
+                standalone.append(_standalone_entry(op_name, zd))
+        for suffix, refs in ref_by_suffix.items():
+            if suffix not in paired_ref_suffixes:
+                for ref in refs:
+                    standalone.append(_standalone_entry(op_name, ref))
+
+    for key in sorted(set(zd_by_key) - matched_zd):
+        for e in zd_by_key[key]:
+            standalone.append(_standalone_entry(op_name, e))
+
+    for key in sorted(set(ref_by_key) - matched_ref):
+        for e in ref_by_key[key]:
+            standalone.append(_standalone_entry(op_name, e))
+
+
+def _pair_by_suffix(
+    zd_entries: list,
+    ref_entries: list,
+    op_name: str,
+    pairs: list,
+    standalone: list,
+) -> None:
+    """Fallback cross-product pairing grouped by parametrize suffix."""
+    zd_by_suffix: dict[str, list] = defaultdict(list)
+    ref_by_suffix: dict[str, list] = defaultdict(list)
+    for zd in zd_entries:
+        zd_by_suffix[_normalize_param_suffix(_param_suffix(zd["method"]))].append(zd)
+    for ref in ref_entries:
+        ref_by_suffix[_normalize_param_suffix(_param_suffix(ref["method"]))].append(ref)
+
+    for suffix, refs in ref_by_suffix.items():
+        zds = zd_by_suffix.get(suffix)
+        if not zds:
+            for ref in refs:
+                standalone.append(_standalone_entry(op_name, ref))
+            continue
+        for zd in zds:
+            for ref in refs:
+                pairs.append(_make_pair(op_name, zd, ref))
+
+    for zd in zd_entries:
+        zd_suffix = _normalize_param_suffix(_param_suffix(zd["method"]))
+        if zd_suffix not in ref_by_suffix:
+            standalone.append(_standalone_entry(op_name, zd))
+
+
 def _pair_op_entries(
     op_name: str,
     zd_entries: list,
@@ -421,98 +523,20 @@ def _pair_op_entries(
     pairs: list,
     standalone: list,
 ) -> None:
-    """Pair zerodep and reference entries for a single operation group.
-
-    Groups entries by their canonical pairing key and, within each key group,
-    only matches tests that share the same pytest parametrize suffix (the
-    ``[...]`` portion of the test name).  Falls back to suffix-aware
-    cross-product pairing when no canonical keys overlap.
-
-    Args:
-        op_name: Human-readable name of the benchmark operation.
-        zd_entries: List of zerodep benchmark entry dicts for this operation.
-        ref_entries: List of reference benchmark entry dicts for this operation.
-        pairs: Output list to which matched pair dicts are appended.
-        standalone: Output list to which unmatched entry dicts are appended.
-    """
-    # Group by canonical pairing key so that only same-size /
-    # same-operation variants are compared (e.g. encode_small_ours
-    # pairs with encode_small_ref, NOT encode_large_ref).
+    """Pair zerodep and reference entries for a single operation group."""
     zd_by_key: dict[str, list] = defaultdict(list)
     for e in zd_entries:
-        zd_by_key[e.get("pairing_id") or _pairing_key(e["method"])].append(e)
+        zd_by_key[_pairing_key_for_op(op_name, e)].append(e)
 
     ref_by_key: dict[str, list] = defaultdict(list)
     for e in ref_entries:
-        ref_by_key[e.get("pairing_id") or _pairing_key(e["method"])].append(e)
+        ref_by_key[_pairing_key_for_op(op_name, e)].append(e)
 
-    common_keys = set(zd_by_key) & set(ref_by_key)
+    if set(zd_by_key) & set(ref_by_key):
+        _pair_by_key(op_name, zd_by_key, ref_by_key, pairs, standalone)
+        return
 
-    if common_keys:
-        matched_zd_keys: set[str] = set()
-        matched_ref_keys: set[str] = set()
-
-        for key in sorted(common_keys):
-            matched_zd_keys.add(key)
-            matched_ref_keys.add(key)
-            for zd in zd_by_key[key]:
-                zd_suffix = _normalize_param_suffix(_param_suffix(zd["method"]))
-                for ref in ref_by_key[key]:
-                    # Only pair tests that share the same parametrize suffix
-                    # (e.g. [50nodes]).  Tests without a suffix have suffix ""
-                    # and are matched freely.
-                    if (
-                        _normalize_param_suffix(_param_suffix(ref["method"]))
-                        != zd_suffix
-                    ):
-                        continue
-                    pairs.append(_make_pair(op_name, zd, ref))
-
-        for key in sorted(set(zd_by_key) - matched_zd_keys):
-            for e in zd_by_key[key]:
-                standalone.append(
-                    {
-                        "operation": op_name,
-                        "variant": e["method"].removeprefix("test_"),
-                        "mean": e["mean"],
-                        "ops": e["ops"],
-                        "stddev": e["stddev"],
-                        "min": e["min"],
-                        "max": e["max"],
-                        "rounds": e["rounds"],
-                        "p95": e["p95"],
-                        "cv": e["cv"],
-                    }
-                )
-
-        for key in sorted(set(ref_by_key) - matched_ref_keys):
-            for e in ref_by_key[key]:
-                standalone.append(
-                    {
-                        "operation": op_name,
-                        "variant": e["label"],
-                        "mean": e["mean"],
-                        "ops": e["ops"],
-                        "stddev": e["stddev"],
-                        "min": e["min"],
-                        "max": e["max"],
-                        "rounds": e["rounds"],
-                        "p95": e["p95"],
-                        "cv": e["cv"],
-                    }
-                )
-    else:
-        # No canonical keys overlap — fall back to cross-product pairing
-        # (e.g. persistdict where zerodep variants like _json/_sqlite have no
-        # 1:1 reference counterpart).  Still apply suffix-aware filtering so
-        # that scale-curve tests (e.g. [50nodes]) are never matched across
-        # different parameter values.
-        for zd in zd_entries:
-            zd_suffix = _normalize_param_suffix(_param_suffix(zd["method"]))
-            for ref in ref_entries:
-                if _normalize_param_suffix(_param_suffix(ref["method"])) != zd_suffix:
-                    continue
-                pairs.append(_make_pair(op_name, zd, ref))
+    _pair_by_suffix(zd_entries, ref_entries, op_name, pairs, standalone)
 
 
 def _build_comparisons(modules: dict) -> list[dict]:

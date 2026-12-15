@@ -555,3 +555,39 @@ def test_block_scalar_tab_whitespace_lines_and_shallow_comment_match_reference()
     ]
     for source in cases:
         assert load(source) == _reference_safe_load(source), source
+
+
+def test_root_block_scalar_explicit_and_marker_indent_match_reference():
+    cases = [
+        "|2\n  x\n",
+        "|1\n x\n",
+        ">2\n  a\n  b\n",
+        "|2-\n  x\n",
+        "|+2\n  x\n",
+        "---\n|2\n  x\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_root_block_scalar_unindented_and_comment_lines_match_reference():
+    for source in ["|\n#comment\n", "---\n|\n#comment\n"]:
+        assert load(source) == _reference_safe_load(source), source
+    # PyYAML rejects an unindented plain scalar after a root block-scalar
+    # indicator.  The subset returns an empty first document without treating
+    # that line as scalar content.
+    assert load("|\nfoo\n") == ""
+
+
+def test_aligned_indicator_own_line_block_scalars_match_reference():
+    cases = [
+        "a:\n  b:\n  |\n    x\n  c: 1\n",
+        "a:\n  b:\n  |2\n    x\n  c: 1\n",
+        "a:\n  b:\n  >\n    x\n    y\n  c: 1\n",
+        "a:\n  b:\n  |\n  # c\n  c: 1\n",
+        "a:\n  -\n  |\n    x\n  - y\n",
+        "a:\n  -\n  |2\n    x\n  - y\n",
+        "a:\n  b:\n    c:\n    |2\n      x\n  d: 1\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source

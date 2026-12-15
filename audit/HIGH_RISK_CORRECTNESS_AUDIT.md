@@ -42,14 +42,23 @@ Reference environment: local `protoc` `libprotoc 36.1`; remote `google.protobuf`
 6. **MEDIUM 6 AES public OpenSSL malformed ciphertext exception consistency** — public OpenSSL padded decrypt now validates length and reports invalid padding as `ValueError` (matching pure-Python) while preserving `RuntimeError` for OpenSSL internal failures. Added public-path tests using FIPS/CBC deterministic ciphertexts whose plaintext has invalid PKCS#7 padding.
 7. **MEDIUM/LOW 7 protobuf parent bounds threaded through decoders** — `_require_bytes` end bound is now passed through skip/map/nested/packed/string/bytes/scalar/enum dispatch and map entry/key/value decoding; added exact packed-varint EOF truncation, wire-form `0a00` empty packed, nested scalar past-end, and map-entry unknown past-end tests.
 8. **LOW 8 soup manifest `last_updated` churn** — `zerodep manifest` deterministically refreshes `soup.last_updated` to the source file's latest git author date (`632781b`, present before baseline `1b01f5b`, while baseline `manifest.json` still carried an older timestamp from commit `67ec513`). No soup source/content changed; `manifest check` excludes `last_updated`/`generated` from source comparison. This unrelated metadata timestamp refresh is deterministic and documented rather than hand-edited.
-9. **LOW 9 baseline counts reconciled** — clean `git archive 1b01f5b` baseline tree (`~/projects/high-risk-baseline-clean`) full high-risk suite: **4166 passed, 2 skipped, 3 warnings**. Final fixed tree full high-risk suite: **4237 passed, 2 skipped, 3 warnings** before final two HTTP trailer tests; final focused regressions: baseline **64 failed, 16 passed**, fixed **80 passed**. Performance raw outputs remain external/unverified and are not treated as reliable evidence.
+9. **LOW 9 baseline counts reconciled** — clean `git archive 1b01f5b` baseline tree (`~/projects/high-risk-baseline-clean`) full high-risk suite: **4166 passed, 2 skipped, 3 warnings**. Final fixed tree full high-risk suite: **4246 passed, 2 skipped, 3 warnings** after B2 fixes; final focused regressions: baseline **70 failed, 17 passed**, fixed **87 passed**. Performance raw outputs remain external/unverified and are not treated as reliable evidence.
+
+## Independent re-review B2 findings resolution (`audit/INDEPENDENT_REVIEW_B2.md`)
+
+- **F1 (MEDIUM blocking) async streaming chunked `timeout=None` regression** — fixed `_aiter_chunked` to pass `self._async_timeout` unchanged and annotated `_aiter_chunked_frames`/`_async_read_chunked_body` with `float | None`; `timeout=None` now preserves no-timeout semantics. Added chunked streaming `timeout=None` regression test.
+- **F2 (LOW) boolean property schema in `allOf` merge** — `_merge_properties` now applies boolean intersection (`False` dominates, `True` identity) for property subschemas, including reversed order; `items`/`additionalProperties` boolean merge follows same rules. Added merge/flatten tests.
+- **F3 (LOW) boolean `anyOf` simplification edges** — true branch no longer loses sibling `oneOf`; null-only `anyOf` preserves an explicit `type: null` constraint plus legacy `nullable` marker instead of accepting all values. Added tests for `[False, null]`, `[True]` + sibling `oneOf`, and flatten null-only.
+- **F4 (LOW) cleanup** — removed unused `_false_schema` helper and duplicate `if not siblings` branch.
+- **F5 (LOW) sync bodyless content-length coverage** — `test_bodyless_responses_ignore_invalid_content_length` now asserts sync buffered and streaming HEAD/204/304 behavior in addition to async.
+- **F6 (LOW informational) protobuf tests** — noted accurately: the two new nested/map tests fail on baseline `1b01f5b` but pass on `d8b6bec`, so they guard the baseline defect and do not distinguish `f450097` parent-end threading from the earlier top-level check. Parent-end threading remains defense in depth; reviewer's 200k differential fuzz found no accept/reject difference.
 
 ## Validation baseline and before/after evidence
 
 Environment: ts-build02, Python 3.12.16, `~/miniforge3/envs/zerodep/bin/python -m pytest`.
 
 - Clean baseline archive (`git archive 1b01f5b`, unpacked at `~/projects/high-risk-baseline-clean`) full high-risk suite: **4166 passed, 2 skipped, 3 warnings in 80.52s** (exit 0).
-- Fixed tree (`~/projects/high-risk-correctness-audit`) full high-risk suite after review fixes: **4237 passed, 2 skipped, 3 warnings in 86.72s** (exit 0); two final HTTP trailer regressions were added afterward and passed in the focused HTTP file (`27 passed`). Re-run full suite may show 4239 passed with those two tests included.
+- Fixed tree (`~/projects/high-risk-correctness-audit`) full high-risk suite after review fixes: **4237 passed, 2 skipped, 3 warnings in 86.72s** (exit 0); after B2 fixes, full suite result: **4246 passed, 2 skipped, 3 warnings in 88.74s** (exit 0), and focused HTTP file 28 passed.
 
 Exact focused regression command (run on both trees with final regression test files):
 
@@ -61,8 +70,8 @@ Exact focused regression command (run on both trees with final regression test f
   httpclient/test_httpclient_truncated.py
 ```
 
-- Baseline pre-fix (`~/projects/high-risk-baseline`): **64 failed, 16 passed, 3 warnings in 18.87s** (exit 1). Passing cases are valid-input/compatibility/context tests, not weakened assertions.
-- Patched tree (`~/projects/high-risk-correctness-audit`): **80 passed in 12.87s** (exit 0).
+- Baseline pre-fix (`~/projects/high-risk-baseline`): **70 failed, 17 passed, 3 warnings in 19.64s** (exit 1). Passing cases are valid-input/compatibility/context tests, not weakened assertions.
+- Patched tree (`~/projects/high-risk-correctness-audit`): **87 passed in 13.36s** (exit 0) with B2 tests.
 
 Full high-risk correctness suite command on fixed tree:
 
@@ -77,7 +86,7 @@ Full high-risk correctness suite command on fixed tree:
   httpclient/test_httpclient_timing.py httpclient/test_httpclient_truncated.py
 ```
 
-Result: **4237 passed, 2 skipped, 3 warnings in 86.72s** (exit 0) at the time of that run; final focused file had 27 passed after two added trailer tests. Skips are existing optional memory-comparison skips.
+Result: **4246 passed, 2 skipped, 3 warnings in 88.74s** (exit 0) after B2 fixes. Skips are existing optional memory-comparison skips.
 
 Lint/type/complexity/hook checks on final working tree:
 - `ruff check` and `ruff format --check` passed for all changed files.
@@ -87,4 +96,4 @@ Lint/type/complexity/hook checks on final working tree:
 
 ## Commit hygiene and hook history
 
-An earlier draft history used `--no-verify` because repo-wide pre-commit failed on `ty 1.4.0` diagnostics in legacy modules and a stale `manifest.json`. That history was discarded and recreated from `1b01f5b` with normal hooks enabled; subsequent review fixes were committed with hooks enabled. No hooks were weakened or bypassed in final commits. Earlier hook failures are recorded here rather than hidden. Patch versions bumped via `zerodep bump --patch aes protobuf jsonschema httpclient` (initial bump to `0.5.1`/`0.8.1`/`0.4.5`/`0.4.5`; review-fix bump to `0.5.2`/`0.8.2`/`0.4.6`/`0.4.6`) and `manifest.json` regenerated with `zerodep manifest`.
+An earlier draft history used `--no-verify` because repo-wide pre-commit failed on `ty 1.4.0` diagnostics in legacy modules and a stale `manifest.json`. That history was discarded and recreated from `1b01f5b` with normal hooks enabled; subsequent review fixes were committed with hooks enabled. No hooks were weakened or bypassed in final commits. Earlier hook failures are recorded here rather than hidden. Patch versions bumped via `zerodep bump --patch aes protobuf jsonschema httpclient` (initial bump to `0.5.1`/`0.8.1`/`0.4.5`/`0.4.5`; review-fix bump to `0.5.2`/`0.8.2`/`0.4.6`/`0.4.6`; B2 bump to `httpclient 0.8.3`/`jsonschema 0.4.7`) and `manifest.json` regenerated with `zerodep manifest`.

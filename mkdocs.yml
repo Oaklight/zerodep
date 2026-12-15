@@ -326,7 +326,8 @@ nav:
           - profiler / Profiler: api/profiler.md
   - Benchmarks:
       - Web & Networking:
-          - httpclient / HTTP Client: benchmarks/httpclient.md
+          - Overview: benchmarks/index.md
+      - httpclient / HTTP Client: benchmarks/httpclient.md
           - sse / SSE Client: benchmarks/sse.md
           - httpserver / HTTP Server: benchmarks/httpserver.md
           - websocket / WebSocket Client: benchmarks/websocket.md

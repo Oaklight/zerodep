@@ -96,7 +96,7 @@ pytest persistdict/test_persistdict_benchmark.py --benchmark-only -v
 
 ## Latest CI Results
 
-<iframe
+<iframe loading="lazy" title="Benchmark: persistdict"
   src="https://oaklight.github.io/zerodep/dev/bench/modules/persistdict.html"
   width="100%" height="600" frameborder="0"
   style="border: 1px solid #dee2e6; border-radius: 8px;">

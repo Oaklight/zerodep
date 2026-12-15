@@ -82,7 +82,7 @@ pytest jsonx/test_jsonx_benchmark.py --benchmark-only -v
 
 ## Latest CI Results
 
-<iframe
+<iframe loading="lazy" title="Benchmark: jsonx"
   src="https://oaklight.github.io/zerodep/dev/bench/modules/jsonx.html"
   width="100%" height="600" frameborder="0"
   style="border: 1px solid #dee2e6; border-radius: 8px;">

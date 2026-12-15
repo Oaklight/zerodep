@@ -87,7 +87,7 @@ Per-key locking allows different keys to run fully concurrently.
 
 ## CI Benchmark Dashboard
 
-<iframe
+<iframe loading="lazy" title="Benchmark: ratelimit"
   src="https://oaklight.github.io/zerodep/dev/bench/modules/ratelimit.html"
   width="100%" height="600" frameborder="0"
   style="border: 1px solid #dee2e6; border-radius: 8px;">

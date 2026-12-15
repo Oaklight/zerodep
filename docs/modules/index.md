@@ -51,7 +51,7 @@ title: 模块概览
 | [semantic_search](semantic_search.md) | 0.2.0 | 2026-10-24 |
 | [semver](semver.md) | 0.4.1 | 2026-04-27 |
 | [skills](skills.md) | 0.5.1 | 2026-11-22 |
-| [soup](soup.md) | 0.9.0 | 2026-10-13 |
+| [soup](soup.md) | 0.9.1 | 2026-12-12 |
 | [sparse_search](sparse_search.md) | 0.4.0 | 2026-04-27 |
 | [sse](sse.md) | 0.4.2 | 2026-11-28 |
 | [structlog](structlog.md) | 0.3.0 | 2026-04-27 |

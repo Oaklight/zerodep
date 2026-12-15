@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-15T21:26:31.591494+00:00",
+  "generated": "2026-12-15T22:17:28.444957+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -174,14 +174,14 @@
         "frontmatter/frontmatter.py"
       ],
       "primary_file": "frontmatter/frontmatter.py",
-      "version": "0.3.5",
+      "version": "0.3.6",
       "deps": [
         "yaml"
       ],
       "tier": "medium",
       "category": "serialization",
       "last_updated": "2026-12-15T15:25:54-06:00",
-      "content_hash": "2c460d496e49176d8fbbecf8738336f33b49323c34ee11c962d0906dc8ec2fe7"
+      "content_hash": "47de1c57d4a8de50d39dea536c49fbfc3f90605b34a0b27afdd14518cee09071"
     },
     "httpclient": {
       "description": "Zero-dependency sync + async HTTP REST client",
@@ -698,12 +698,12 @@
         "yaml/yaml.py"
       ],
       "primary_file": "yaml/yaml.py",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "deps": [],
       "tier": "subsystem",
       "category": "serialization",
       "last_updated": "2026-12-15T15:25:54-06:00",
-      "content_hash": "5cd1f33e113aafb58d086efeb60bf02d8ae06975d89bc1496c2ed0cd92649c59"
+      "content_hash": "71785d9fb99e6b37df8ca77d8acf9d252fcadf1142cf1c3658cdd0f185572731"
     }
   }
 }

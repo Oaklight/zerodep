@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.4"
+# version = "0.4.5"
 # deps = []
 # tier = "subsystem"
 # category = "serialization"
@@ -288,7 +288,7 @@ class _Parser:
 
         # Block scalar
         if text.startswith("|") or text.startswith(">"):
-            return self._parse_block_scalar()
+            return self._parse_block_scalar(parent_indent)
 
         # Block sequence
         if text.startswith("- ") or text == "-":
@@ -415,23 +415,26 @@ class _Parser:
     # ── Block sequence ──
 
     def _parse_sequence_mapping_item(
-        self, item_text: str, cur: _Line, indent: int
+        self, item_text: str, cur: _Line, indent: int, key_column: int | None = None
     ) -> dict:
         """Parse a mapping that starts on a sequence item line (``- key: val``)."""
+        if key_column is None:
+            key_column = indent + 2
         raw_key, raw_value = self._split_mapping_line(item_text)
         key = self._parse_scalar_value(raw_key)
         mapping: dict[Any, Any] = {}
 
         if raw_value:
-            mapping[key] = self._parse_inline_value(raw_value, cur.lineno, indent + 2)
+            mapping[key] = self._parse_inline_value(raw_value, cur.lineno, key_column)
         else:
             nxt = self._peek()
             if (
                 nxt is not None
+                and nxt.indent > key_column - 1
                 and nxt.indent > indent
                 and nxt.text not in ("---", "...")
             ):
-                mapping[key] = self._parse_node(indent)
+                mapping[key] = self._parse_node(key_column)
             else:
                 mapping[key] = None
 
@@ -443,8 +446,16 @@ class _Parser:
 
         return mapping
 
-    def _parse_sequence_item(self, item_text: str, cur: _Line, indent: int) -> Any:
+    def _parse_sequence_item(
+        self,
+        item_text: str,
+        cur: _Line,
+        indent: int,
+        item_column: int | None = None,
+    ) -> Any:
         """Parse the value part of a single sequence item."""
+        if item_column is None:
+            item_column = indent + 2
         if not item_text:
             nxt = self._peek()
             if nxt is None or nxt.indent <= indent or nxt.text in ("---", "..."):
@@ -457,7 +468,9 @@ class _Parser:
                 item_text, cur.lineno, indent
             )
         if self._is_mapping_line(item_text):
-            return self._parse_sequence_mapping_item(item_text, cur, indent)
+            return self._parse_sequence_mapping_item(
+                item_text, cur, indent, item_column
+            )
         return self._parse_scalar_value(item_text)
 
     def _parse_block_sequence(self, indent: int) -> list:
@@ -471,30 +484,50 @@ class _Parser:
                 break
 
             self._advance()
-            item_text = cur.text[2:].strip() if cur.text.startswith("- ") else ""
-            result.append(self._parse_sequence_item(item_text, cur, indent))
+            if cur.text.startswith("- "):
+                rest = cur.text[2:]
+                item_text = rest.lstrip(" ")
+                item_column = indent + 2 + (len(rest) - len(item_text))
+            else:
+                item_text = ""
+                item_column = indent + 2
+            result.append(
+                self._parse_sequence_item(item_text, cur, indent, item_column)
+            )
 
         return result
 
     # ── Block scalars ──
 
-    def _parse_block_scalar(self) -> str:
+    def _parse_block_scalar(self, parent_indent: int = 0) -> str:
         cur = self._peek()
         if cur is None:
             return ""
         self._advance()
-        return self._parse_block_scalar_from_indicator(cur.text, cur.lineno, 0)
+        return self._parse_block_scalar_from_indicator(
+            cur.text, cur.lineno, parent_indent
+        )
 
     def _block_header(self, indicator_line: str) -> tuple[str, str, int] | None:
         """Return (indicator, chomp, explicit_indent) for a valid header."""
         if not indicator_line or indicator_line[0] not in "|>":
             return None
         header = indicator_line[1:]
-        # The scanner strips inline comments only when they are preceded by
-        # whitespace.  Allow an optional chomping marker and an optional
-        # indentation digit (1-9); reject everything else.
-        header = header.strip()
-        if " " in header or "\t" in header:
+        # A header may be empty, have up to one chomping marker and one
+        # indentation digit (in either order), optionally followed by
+        # whitespace and a comment.  Spaces between the indicator and a
+        # chomping/indent token are not allowed.
+        if "\t" in header:
+            return None
+        hash_pos = header.find("#")
+        if hash_pos != -1:
+            if hash_pos == 0 or header[hash_pos - 1] not in (" ", "\t"):
+                return None
+            header = header[:hash_pos]
+        header = header.rstrip(" ")
+        if not header:
+            return indicator_line[0], "clip", 0
+        if " " in header:
             return None
         chomp = "clip"
         explicit = 0
@@ -519,37 +552,44 @@ class _Parser:
         if raw_lineno >= total:
             return [], raw_lineno
 
-        first_nonblank = None
+        # Determine auto-detected indentation the way the YAML scanner does:
+        # leading spaces of all-space lines and of the first line containing a
+        # non-space character raise the detected indentation.  Tabs are content
+        # characters, never indentation.
+        max_indent = 0
+        first_content: int | None = None
         for j in range(raw_lineno, total):
-            if self._raw_lines[j].strip():
-                first_nonblank = j
+            raw = self._raw_lines[j]
+            lead = 0
+            while lead < len(raw) and raw[lead] == " ":
+                lead += 1
+            if lead > max_indent:
+                max_indent = lead
+            if lead < len(raw):
+                first_content = j
                 break
 
         if explicit_indent > 0:
             content_indent: int | None = parent_indent + explicit_indent
-        elif first_nonblank is None:
+        elif first_content is None:
             content_indent = None
         else:
-            raw = self._raw_lines[first_nonblank]
-            indent = len(raw) - len(raw.lstrip(" "))
-            # Auto-detected content must be deeper than the parent collection;
-            # otherwise the scalar has no non-blank content and the next line
-            # is a sibling.
-            content_indent = indent if indent > parent_indent else None
+            content_indent = max(parent_indent + 1, max_indent)
 
         if content_indent is None:
-            limit = total if first_nonblank is None else first_nonblank
+            limit = total if first_content is None else first_content
             return [""] * max(0, limit - raw_lineno), limit
 
         content_lines: list[str] = []
         end = raw_lineno
         for j in range(raw_lineno, total):
             raw = self._raw_lines[j]
-            if not raw.strip():
-                if first_nonblank is not None and j > first_nonblank:
-                    content_lines.append(
-                        raw[content_indent:] if len(raw) >= content_indent else ""
-                    )
+            if not raw.strip(" \t"):
+                # A whitespace-only line is a blank line while it has fewer
+                # characters than content_indent; otherwise it carries content
+                # beyond the indentation (including tabs or trailing spaces).
+                if len(raw) > content_indent:
+                    content_lines.append(raw[content_indent:])
                 else:
                     content_lines.append("")
                 end = j + 1

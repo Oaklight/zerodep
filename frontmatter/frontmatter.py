@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.5"
+# version = "0.3.6"
 # deps = ["yaml"]
 # tier = "medium"
 # category = "serialization"
@@ -45,8 +45,9 @@ Example::
     doc = loads('{"title": "Hello"}\nContent here.')
 
 Fenced YAML/TOML bodies and JSON bodies have surrounding whitespace stripped on
-load; serialization strips outer content whitespace consistently. JSON support
-is a zerodep extension; fenced YAML/TOML behavior matches python-frontmatter.
+load; serialization strips outer content whitespace consistently. Fenced YAML
+behavior matches python-frontmatter; JSON and TOML support are zerodep
+extensions (python-frontmatter does not detect ``+++`` TOML out of the box).
 
 Requires Python 3.10+.
 """
@@ -295,13 +296,9 @@ def detect_handler(text: str) -> str | None:
         is detected.
     """
     stripped = text.lstrip(_BOM)
-    if stripped.startswith(_YAML_FENCE + "\n") or stripped.startswith(
-        _YAML_FENCE + "\r\n"
-    ):
+    if _starts_with_fence(stripped, _YAML_FENCE):
         return "yaml"
-    if stripped.startswith(_TOML_FENCE + "\n") or stripped.startswith(
-        _TOML_FENCE + "\r\n"
-    ):
+    if _starts_with_fence(stripped, _TOML_FENCE):
         return "toml"
     if stripped.startswith("{"):
         return "json"
@@ -320,17 +317,45 @@ def check(text: str) -> bool:
     return detect_handler(text) is not None
 
 
+def _starts_with_fence(text: str, fence: str) -> bool:
+    """Return True when *text* starts with a fenced frontmatter opening line.
+
+    The opening fence must be at least three copies of the fence character,
+    followed only by optional spaces/tabs and a line break (matching
+    python-frontmatter's closing-fence boundary for YAML).
+    """
+    line_end = text.find("\n")
+    if line_end == -1:
+        return False
+    line = text[:line_end].rstrip("\r")
+    core = line.rstrip(" \t")
+    return (
+        len(core) >= 3
+        and core == fence[0] * len(core)
+        and core[0] == fence[0]
+        and (len(line) == len(core) or line[len(core) :].strip(" \t") == "")
+    )
+
+
+def _is_closing_fence(line: str, fence: str) -> bool:
+    """Return True if *line* is a valid closing fence for *fence*."""
+    line = line.rstrip("\r")
+    core = line.rstrip(" \t")
+    return len(core) >= 3 and core == fence[0] * len(core)
+
+
 def _split_fenced(text: str, fence: str) -> tuple[str, str] | None:
     """Split text at a fenced frontmatter block.
 
     Returns (raw_frontmatter, body) or None if no valid block found.
     """
     stripped = text.lstrip(_BOM)
-    if not (stripped.startswith(fence + "\n") or stripped.startswith(fence + "\r\n")):
+    if not _starts_with_fence(stripped, fence):
         return None
 
     # Find the closing fence on its own line; this also supports adjacent
-    # empty fences (``---\n---\nbody``).
+    # empty fences (``---\n---\nbody``) and reference-compatible fences such
+    # as ``----`` or ``---   ``.
     opening_end = stripped.find("\n")
     if opening_end == -1:
         return None
@@ -339,7 +364,7 @@ def _split_fenced(text: str, fence: str) -> tuple[str, str] | None:
     while True:
         line_end = stripped.find("\n", pos)
         line = stripped[pos:] if line_end == -1 else stripped[pos:line_end]
-        if line.rstrip("\r") == fence:
+        if _is_closing_fence(line, fence):
             raw = stripped[start:pos]
             if raw.endswith("\n"):
                 raw = raw[:-1]

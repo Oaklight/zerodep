@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.4"
+# version = "0.3.5"
 # deps = ["yaml"]
 # tier = "medium"
 # category = "serialization"
@@ -42,7 +42,11 @@ Example::
     \"\"\")
 
     # JSON frontmatter
-    doc = loads('{\"title\": \"Hello\"}\\nContent here.')
+    doc = loads('{"title": "Hello"}\nContent here.')
+
+Fenced YAML/TOML bodies and JSON bodies have surrounding whitespace stripped on
+load; serialization strips outer content whitespace consistently. JSON support
+is a zerodep extension; fenced YAML/TOML behavior matches python-frontmatter.
 
 Requires Python 3.10+.
 """

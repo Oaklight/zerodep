@@ -533,3 +533,10 @@ def test_atx_escaped_closing_hashes_are_content():
     assert render("### foo \\###\n## foo #\\##\n# foo \\#\n") == (
         "<h3>foo ###</h3>\n<h2>foo ###</h2>\n<h1>foo #</h1>\n"
     )
+
+
+def test_atx_multiple_closing_hash_runs_and_escaped_hashes():
+    assert render("# foo ### ##\n") == "<h1>foo ###</h1>\n"
+    assert render("# foo # ##\n") == "<h1>foo #</h1>\n"
+    assert render("# # #\n") == "<h1>#</h1>\n"
+    assert render("# foo \\ ##\n") == "<h1>foo \\</h1>\n"

@@ -429,3 +429,12 @@ def test_body_whitespace_matches_python_frontmatter_reference_behavior():
         "line one   \nline two"
     )
     assert loads("---\ntitle: x\n---\n  body  \n").content == "body"
+
+
+def test_json_and_toml_frontmatter_body_behavior_is_explicit():
+    assert loads('{"a": 1}\nbody\n').content == "body"
+    assert loads('{"a": 1}\n  body  \n').content == "body"
+
+
+def test_yaml_docstring_example_matches_stripped_content():
+    assert loads("---\ntitle: x\n---\nbody\n").content == "body"

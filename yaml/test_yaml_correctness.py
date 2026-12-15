@@ -387,3 +387,40 @@ def test_anchor_unsupported_but_sibling_mapping_is_kept():
     parsed = load(source)
     assert parsed["x-common"] == "&common"
     assert parsed["services"] == {"app": {"image": "x"}}
+
+
+def _reference_safe_load(text):
+    """Use installed PyYAML itself, independent of the module under test."""
+    return _safe_load(text)
+
+
+def test_dump_root_multiline_scalar_is_valid_yaml():
+    data = "a\nb\n"
+    text = dump(data)
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_dump_nested_multiline_scalar_is_valid_yaml_with_pyyaml():
+    data = {"a": {"b": "line1\nline2\n"}}
+    text = dump(data)
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_block_scalar_empty_followed_by_sibling_key_and_item():
+    assert load("a: |\nb: 2\n") == {"a": "", "b": 2}
+    assert load("- |\n- x\n") == ["", "x"]
+
+
+def test_block_scalar_comment_only_followed_by_sibling_key_and_item():
+    assert load("a: |\n  # c\nb: 2\n") == {"a": "# c\n", "b": 2}
+    assert load("- |\n  # c\n- x\n") == ["# c\n", "x"]
+
+
+def test_dump_multiline_scalar_leading_indent_roundtrips_and_pyyaml_accepts():
+    for value in ["  indented\nline\n", "line1\nline2", "line1\nline2\n\n"]:
+        data = {"a": {"b": value}}
+        text = dump(data)
+        assert _reference_safe_load(text) == data, (value, text)
+        assert load(text) == data, (value, text)

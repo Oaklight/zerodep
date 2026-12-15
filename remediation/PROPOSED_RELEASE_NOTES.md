@@ -8,4 +8,4 @@
 ### Compatibility notes
 - YAML anchors/aliases and merge keys remain unsupported and are documented as a subset boundary; Docker Compose merge-key semantics remain unresolved.
 - Markdown keeps mistune-compatible indented-code output; CommonMark example 69's trailing code newline remains an explicit external-oracle boundary.
-- Module versions bumped: `yaml` 0.4.1, `markdown` 0.4.2 (including follow-up heading fix), `frontmatter` 0.3.2.
+- Module versions bumped: `yaml` 0.4.1, `markdown` 0.4.3 (first fix 0.4.2; follow-up heading fix 0.4.3), `frontmatter` 0.3.2.

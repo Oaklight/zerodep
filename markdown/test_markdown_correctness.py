@@ -523,3 +523,13 @@ def test_indented_code_block_preserves_mistune_compatibility():
     # not emit one. This is a documented comparator difference, not changed
     # without an explicit contract decision.
     assert render("    # foo\n") == "<pre><code># foo</code></pre>\n"
+
+
+def test_atx_closing_hash_without_preceding_space_is_content():
+    assert render("# foo#\n") == "<h1>foo#</h1>\n"
+
+
+def test_atx_escaped_closing_hashes_are_content():
+    assert render("### foo \\###\n## foo #\\##\n# foo \\#\n") == (
+        "<h3>foo ###</h3>\n<h2>foo ###</h2>\n<h1>foo #</h1>\n"
+    )

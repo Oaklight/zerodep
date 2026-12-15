@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.2"
+# version = "0.4.3"
 # deps = []
 # tier = "medium"
 # category = "text"
@@ -61,7 +61,7 @@ _SAFE_DATA_PREFIXES = (
 
 # ── Block-level patterns ─────────────────────────────────────────────────────
 
-_ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*(?:#+[ \t]*)?$")
+_ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
 _SETEXT_HEADING_RE = re.compile(r"^(=+|-+)\s*$")
 _FENCED_CODE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})\s*(\S*)\s*$")
 _THEMATIC_BREAK_RE = re.compile(
@@ -590,7 +590,22 @@ def _try_parse_atx_heading(
         return None
     level = len(m.group(1))
     raw_content = (m.group(2) or "").strip()
-    content = re.sub(r"(?:^|[ \t]+)#+[ \t]*$", "", raw_content).strip()
+    # A closing sequence of unescaped hashes is stripped only when it is
+    # separated from the heading text by whitespace (or the heading is only
+    # hashes). Escaped hashes remain content.
+    if raw_content and set(raw_content) <= {"#"}:
+        content = ""
+    else:
+        content = re.sub(r"(?<!\\)[ \t]+((?<!\\)#+)[ \t]*$", "", raw_content).rstrip()
+        content = re.sub(
+            r"(?<!\\)#+[ \t]*$",
+            lambda mm: (
+                ""
+                if mm.start() == 0 or raw_content[mm.start() - 1] in " \t"
+                else mm.group(0)
+            ),
+            content,
+        )
     tag = f"h{level}"
     h = f"<{tag}>{_parse_inline(content, ref_links)}</{tag}>\n"
     return h, idx + 1, False

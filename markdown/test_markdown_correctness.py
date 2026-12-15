@@ -491,3 +491,35 @@ class TestExtendedAutolinks:
 
     def test_angle_bracket_still_works(self):
         assert_same("<https://example.com>")
+
+
+def test_indented_atx_headings_up_to_three_spaces():
+    assert render(" ### foo\n  ## foo\n   # foo\n") == (
+        "<h3>foo</h3>\n<h2>foo</h2>\n<h1>foo</h1>\n"
+    )
+
+
+def test_indented_atx_heading_with_closing_hashes():
+    assert render("## foo ##\n  ###   bar    ###\n") == ("<h2>foo</h2>\n<h3>bar</h3>\n")
+
+
+def test_atx_heading_interrupts_paragraph():
+    assert render("Foo bar\n# baz\nBar foo\n") == (
+        "<p>Foo bar</p>\n<h1>baz</h1>\n<p>Bar foo</p>\n"
+    )
+
+
+def test_paragraph_continuation_indentation_is_not_literal_text():
+    assert render("foo\n    # bar\n") == "<p>foo\n# bar</p>\n"
+
+
+def test_heading_that_is_only_closing_hashes_is_empty():
+    assert render("## \n#\n### ###\n") == ("<h2></h2>\n<h1></h1>\n<h3></h3>\n")
+
+
+def test_indented_code_block_preserves_mistune_compatibility():
+    # The CommonMark conformance oracle expects a trailing newline inside the
+    # code element, but mistune.html (the module's declared reference) does
+    # not emit one. This is a documented comparator difference, not changed
+    # without an explicit contract decision.
+    assert render("    # foo\n") == "<pre><code># foo</code></pre>\n"

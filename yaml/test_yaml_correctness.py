@@ -340,3 +340,50 @@ class TestEdgeCases:
     def test_mapping_inline_flow_map(self):
         text = "config: {debug: true, port: 8080}"
         assert _ours(text) == _theirs(text)
+
+
+def test_dump_multiline_scalar_is_indented_under_mapping():
+    data = {"jobs": {"build": {"steps": [{"with": {"tags": "a\nb\n"}}]}}}
+    text = dump(data)
+    assert "\n" in text
+    assert "tags: |\n" in text
+    assert "\n            a" in text
+
+
+def test_dump_multiline_scalar_expands_indentation():
+    data = {"a": {"b": "line1\nline2\n"}}
+    text = dump(data)
+    assert "  b: |\n    line1\n    line2\n" in text
+    assert load(text) == data
+
+
+def test_sequence_item_block_scalar_is_decoded_and_following_mapping_kept():
+    source = (
+        "spec:\n"
+        "  containers:\n"
+        "    - name: api\n"
+        "      command:\n"
+        "        - sh\n"
+        "        - -c\n"
+        "        - |\n"
+        "          until ready; do\n"
+        "            sleep 2\n"
+        "          done\n"
+        "      ports:\n"
+        "        - containerPort: 80\n"
+    )
+    assert load(source)["spec"]["containers"][0]["command"][-1] == (
+        "until ready; do\n  sleep 2\ndone\n"
+    )
+    assert load(source)["spec"]["containers"][0]["ports"] == [{"containerPort": 80}]
+
+
+def test_root_sequence_block_scalar_is_decoded():
+    assert load("- |\n  one\n  two\n- x\n") == ["one\ntwo\n", "x"]
+
+
+def test_anchor_unsupported_but_sibling_mapping_is_kept():
+    source = "x-common: &common\n  TZ: UTC\nservices:\n  app:\n    image: x\n"
+    parsed = load(source)
+    assert parsed["x-common"] == "&common"
+    assert parsed["services"] == {"app": {"image": "x"}}

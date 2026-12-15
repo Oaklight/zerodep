@@ -399,3 +399,21 @@ def test_package_mode_broken_yaml_sibling_surfaces_error(tmp_path, monkeypatch):
             importlib.import_module(f"{package}._vendor.frontmatter")
     finally:
         _drop_package(package)
+
+
+def test_body_trailing_newline_is_stripped_like_reference():
+    doc = loads("---\ntags: [a, b]\n---\nbody\n")
+    assert doc.metadata == {"tags": ["a", "b"]}
+    assert doc.content == "body"
+
+
+def test_body_leading_blank_line_and_trailing_newline_are_stripped():
+    doc = loads("---\ncount: 2\nflag: true\n---\n\nparagraph\n")
+    assert doc.metadata == {"count": 2, "flag": True}
+    assert doc.content == "paragraph"
+
+
+def test_plain_text_without_frontmatter_preserves_existing_contract():
+    doc = loads("plain body\n")
+    assert doc.metadata == {}
+    assert doc.content == "plain body\n"

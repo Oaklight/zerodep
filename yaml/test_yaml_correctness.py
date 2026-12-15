@@ -428,7 +428,8 @@ def test_dump_multiline_scalar_leading_indent_roundtrips_and_pyyaml_accepts():
 
 def test_nested_empty_and_comment_block_scalars_keep_siblings():
     assert load("top:\n  a: |\n  b: 2\n") == {"top": {"a": "", "b": 2}}
-    assert load("top:\n  a: |\n  # c\n  b: 2\n") == {"top": {"a": "# c\n", "b": 2}}
+    assert load("top:\n  a: |\n  # c\n  b: 2\n") == {"top": {"a": "", "b": 2}}
+    assert load("top:\n  a: |\n    # c\n  b: 2\n") == {"top": {"a": "# c\n", "b": 2}}
 
 
 def test_nested_sequence_empty_block_scalar_keeps_next_item():

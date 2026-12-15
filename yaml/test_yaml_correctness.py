@@ -424,3 +424,39 @@ def test_dump_multiline_scalar_leading_indent_roundtrips_and_pyyaml_accepts():
         text = dump(data)
         assert _reference_safe_load(text) == data, (value, text)
         assert load(text) == data, (value, text)
+
+
+def test_nested_empty_and_comment_block_scalars_keep_siblings():
+    assert load("top:\n  a: |\n  b: 2\n") == {"top": {"a": "", "b": 2}}
+    assert load("top:\n  a: |\n  # c\n  b: 2\n") == {"top": {"a": "# c\n", "b": 2}}
+
+
+def test_nested_sequence_empty_block_scalar_keeps_next_item():
+    assert load("top:\n  - |\n  - y\n") == {"top": ["", "y"]}
+    assert load("top:\n  - |\n  # c\n  - y\n") == {"top": ["# c\n", "y"]}
+
+
+def test_multiline_dump_whitespace_edge_cases_both_oracles():
+    for value in ["\n", "x\ny\n  \n", "\tfoo\nbar\n", " \n", "\n\n"]:
+        data = {"a": {"b": value}}
+        text = dump(data)
+        assert _reference_safe_load(text) == data, (value, text)
+        assert load(text) == data, (value, text)
+
+
+def test_compact_sequence_mapping_multiline_roundtrip_both_oracles():
+    data = [{"a": "  x\ny\n"}]
+    text = dump(data)
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_explicit_block_scalar_indicator_in_compact_sequence_mapping():
+    source = "- a: |2\n      x\n    y\n"
+    assert load(source) == [{"a": "  x\ny\n"}]
+    assert _reference_safe_load(source) == load(source)
+
+
+def test_keep_chomp_all_blank_block_scalar_matches_reference():
+    assert load("a: |+\n  \n  \n") == {"a": "\n\n"}
+    assert load("a: |+\n  \n  \n") == _reference_safe_load("a: |+\n  \n  \n")

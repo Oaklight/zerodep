@@ -438,3 +438,14 @@ def test_json_and_toml_frontmatter_body_behavior_is_explicit():
 
 def test_yaml_docstring_example_matches_stripped_content():
     assert loads("---\ntitle: x\n---\nbody\n").content == "body"
+
+
+def test_toml_and_json_frontmatter_body_behavior_is_explicit():
+    assert loads('+++\ntitle = "x"\n+++\n  body  \n').content == "body"
+    assert loads('{"a": 1}\nbody\n').content == "body"
+    assert loads('{"a": 1}\n  body  \n').content == "body"
+
+
+def test_json_dump_consistent_with_yaml_toml_outer_stripping():
+    text = dumps(Document({"a": 1}, "  body  "), handler="json")
+    assert text.endswith("  body") and not text.endswith("body  ")

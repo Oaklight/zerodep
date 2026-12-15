@@ -540,3 +540,16 @@ def test_atx_multiple_closing_hash_runs_and_escaped_hashes():
     assert render("# foo # ##\n") == "<h1>foo #</h1>\n"
     assert render("# # #\n") == "<h1>#</h1>\n"
     assert render("# foo \\ ##\n") == "<h1>foo \\</h1>\n"
+
+
+def test_atx_closing_hash_escape_cases_match_mistune():
+    cases = [
+        "# foo ### ##",
+        "# foo # ##",
+        "# # #",
+        "# foo \\ ##",
+        "# foo \\\\##",
+        "# foo \\\\ ##",
+    ]
+    for md in cases:
+        assert render(md + "\n") == mistune.html(md + "\n"), md

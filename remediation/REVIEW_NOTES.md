@@ -32,10 +32,6 @@ Example 69 (`"    # foo\n"`) remains discrepant under the external CommonMark or
 
 Independent human review is **未确认**: these local notes are the author check, not a second-reviewer approval. Proposed review focus: (1) whether anchor/merge support should remain explicitly unsupported, (2) whether Markdown example 69 should be aligned to CommonMark or documented as a mistune-specific contract, and (3) whether the frontmatter no-frontmatter whitespace behavior should be changed in a later compatibility decision.
 
-## Targeted benchmark summary (after fixed tree vs parent `1b01f5b` archive)
+## Targeted benchmark summary
 
-Measurements are from one pytest-benchmark run per module in each tree on ts-build02. Regression threshold listed here is >5% mean change; absolute means and raw JSON are retained, not just ratios.
-
-- **yaml**: 56 before items, 56 after items; changes >5%: [('test_load_zerodep[500KB]', 0.0, 0.0, 0.855), ('test_pyyaml', 0.0, 0.0, 2.976), ('test_dump_zerodep[1KB]', 0.0, 0.0, 1.07), ('test_load_pyyaml[50KB]', 0.0, 0.0, 0.944), ('test_load_pyyaml[100B]', 0.0, 0.0, 0.943), ('test_dump_zerodep[500B]', 0.0, 0.0, 1.061), ('test_dump_zerodep[500KB]', 0.0, 0.0, 1.285), ('test_zerodep', 0.0, 0.0, 2.713), ('test_dump_zerodep[100B]', 0.0, 0.0, 1.056), ('test_dump_pyyaml[50KB]', 0.0, 0.0, 1.067), ('test_dump_pyyaml[1KB]', 0.0, 0.0, 0.935), ('test_dump_zerodep[5KB]', 0.0, 0.0, 1.055), ('test_load_pyyaml[10KB]', 0.0, 0.0, 0.837), ('test_dump_zerodep[100KB]', 0.0, 0.0, 1.268), ('test_load_pyyaml[500B]', 0.0, 0.0, 0.947), ('test_load_zerodep[100B]', 0.0, 0.0, 0.919)].
-- **markdown**: 10 before items, 10 after items; changes >5%: [('test_mistune', 0.0, 0.0, 0.93)].
-- **frontmatter**: 12 before items, 12 after items; changes >5%: none.
+One pytest-benchmark run per module in the parent archive (`1b01f5b`) and repaired tree on `ts-build02`, comparing full benchmark names. Full per-item means and raw round counts are summarized in `remediation/measurements/benchmark-summary.json`; raw JSONs were obtained during verification and are not duplicated in this docs directory because they are large transient artifacts. YAML showed changes above 5% on 23/56 items (including dumper indentation at larger sizes), Markdown on 2/10 (largest ~6.2% slower on one zerodep case; reference ~7% faster), and frontmatter none on 12/12. These are single-run measurements, not a statistical regression claim.

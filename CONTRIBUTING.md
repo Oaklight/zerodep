@@ -58,6 +58,15 @@ Using AI tools (e.g. Claude, Cursor, Copilot) to assist with development is welc
 - **Disclose in PR description.** If AI tools were used significantly in your contribution, add a brief note in the PR description (e.g. "AI was used to assist with implementation").
 - **You own the code.** Contributors are fully responsible for any AI-generated code they submit — review it, test it, understand it.
 
+## Benchmark Conventions
+
+When adding or touching `test_<module>_benchmark.py`, keep pairing history stable:
+
+- Prefer `@pytest.mark.pairing_id("module:operation")` (or `pairing_id=...` kwarg on `pytest.mark.benchmark` if your pytest-benchmark version supports it) so renames don't orphan past data. The marker may also be set via `pytest.mark.pairing_id` on the class or function.
+- If you must rename a module directory or a benchmark file, add an entry to `_scripts/benchmark_aliases.yaml` (`modules:` or `operations:`) in the same commit — the alias drives the CI-time migration of `dev/bench/data.js` and the iframe URLs in `docs_en`/`docs_zh` must be updated at the same time.
+- Keep reference comparisons pinned: `bench-*` extras in `pyproject.toml` pin exact versions. If you bump a reference, note it in the benchmark file's module docstring and in the PR body.
+- When you add a new benchmark module, add the iframe target and nav entry in both `docs_en` and `docs_zh` and run `make manifest` + `make docs-index` so `docs/modules/index.md` lists the benchmark.
+
 ## Code Style
 
 - Python code follows `ruff` defaults — enforced by pre-commit hooks

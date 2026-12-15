@@ -1021,6 +1021,17 @@ new Chart(document.getElementById('{cid}'), {{
         "\u263e Dark</button>\n</div>\n"
         f'<p class="meta">{meta_line}</p>\n'
         f'<div class="summary-grid">\n{cards}\n</div>\n'
+        '<div class="filter-bar">\n'
+        '<input type="search" id="bench-filter"\n'
+        '            placeholder="Filter modules, operations... (/)"\n'
+        '            aria-label="Filter benchmarks" style="min-width:16rem">\n'
+        '<select id="bench-kind" aria-label="Comparison type">\n'
+        '<option value="all">All modules</option>\n'
+        '<option value="compare">With reference comparison</option>\n'
+        '<option value="standalone">Standalone only</option>\n'
+        "</select>\n"
+        '<span class="meta" id="bench-filter-count" aria-live="polite"></span>\n'
+        "</div>\n"
         f"{nav}\n"
         f"{''.join(sections)}\n"
         '<button class="back-to-top" id="back-to-top"'
@@ -1055,6 +1066,42 @@ _THEME_JS = """\
 })();"""
 
 _UI_JS = """\
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

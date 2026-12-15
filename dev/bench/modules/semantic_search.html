@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,20 +145,20 @@ td { white-space: nowrap; }
 <h1>semantic_search</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>semantic_search</h2>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Build Performance</td><td>ivf_build_500</td><td>292.05 ms</td><td>3.4</td><td title="CV=0.9% | rounds=5">289.51 ms</td><td title="CV=0.9% | rounds=5">295.95 ms</td><td title="CV=0.9% | rounds=5">2.75 ms</td><td title="CV=0.9% | rounds=5">295.95 ms</td></tr>
-<tr><td>Flat Search Performance</td><td>our_flat</td><td>2.06 ms</td><td>485.3</td><td title="CV=5.6% | rounds=464">1.97 ms</td><td title="CV=5.6% | rounds=464">2.85 ms</td><td title="CV=5.6% | rounds=464">114.7 µs</td><td title="CV=5.6% | rounds=464">2.11 ms</td></tr>
-<tr><td>Flat Search Performance</td><td>faiss_flat</td><td>8.0 µs</td><td>125.2K</td><td title="CV=20.0% | rounds=16165">7.1 µs</td><td title="CV=20.0% | rounds=16165">37.5 µs</td><td title="CV=20.0% | rounds=16165">1.6 µs</td><td title="CV=20.0% | rounds=16165">10.9 µs</td></tr>
-<tr><td>HNSWBuild Performance</td><td>our_ivf_build</td><td>9.545 s</td><td>0.1</td><td title="CV=0.1% | rounds=5">9.529 s</td><td title="CV=0.1% | rounds=5">9.557 s</td><td title="CV=0.1% | rounds=5">11.61 ms</td><td title="CV=0.1% | rounds=5">9.557 s</td></tr>
-<tr><td>HNSWBuild Performance</td><td>hnswlib</td><td>76.58 ms</td><td>13.1</td><td title="CV=2.8% | rounds=13">75.37 ms</td><td title="CV=2.8% | rounds=13">83.66 ms</td><td title="CV=2.8% | rounds=13">2.17 ms</td><td title="CV=2.8% | rounds=13">83.66 ms</td></tr>
-<tr><td>HNSWSearch Performance</td><td>our_ivf</td><td>4.05 ms</td><td>246.7</td><td title="CV=1.6% | rounds=236">3.95 ms</td><td title="CV=1.6% | rounds=236">4.77 ms</td><td title="CV=1.6% | rounds=236">66.0 µs</td><td title="CV=1.6% | rounds=236">4.13 ms</td></tr>
-<tr><td>HNSWSearch Performance</td><td>hnswlib</td><td>18.4 µs</td><td>54.3K</td><td title="CV=9.8% | rounds=12942">17.0 µs</td><td title="CV=9.8% | rounds=12942">55.8 µs</td><td title="CV=9.8% | rounds=12942">1.8 µs</td><td title="CV=9.8% | rounds=12942">19.9 µs</td></tr>
-<tr><td>IVFSearch Performance</td><td>our_ivf</td><td>4.06 ms</td><td>246.5</td><td title="CV=4.3% | rounds=219">3.92 ms</td><td title="CV=4.3% | rounds=219">5.51 ms</td><td title="CV=4.3% | rounds=219">175.7 µs</td><td title="CV=4.3% | rounds=219">4.14 ms</td></tr>
+<tr><td>Build Performance</td><td>ivf_build_500</td><td>285.73 ms</td><td>3.5</td><td title="CV=0.9% | rounds=5">282.73 ms</td><td title="CV=0.9% | rounds=5">289.16 ms</td><td title="CV=0.9% | rounds=5">2.67 ms</td><td title="CV=0.9% | rounds=5">289.16 ms</td></tr>
+<tr><td>Flat Search Performance</td><td>our_flat</td><td>2.02 ms</td><td>494.9</td><td title="CV=2.2% | rounds=434">1.96 ms</td><td title="CV=2.2% | rounds=434">2.38 ms</td><td title="CV=2.2% | rounds=434">44.0 µs</td><td title="CV=2.2% | rounds=434">2.09 ms</td></tr>
+<tr><td>Flat Search Performance</td><td>faiss_flat</td><td>7.4 µs</td><td>135.7K</td><td title="CV=18.2% | rounds=15377">6.5 µs</td><td title="CV=18.2% | rounds=15377">39.0 µs</td><td title="CV=18.2% | rounds=15377">1.3 µs</td><td title="CV=18.2% | rounds=15377">10.2 µs</td></tr>
+<tr><td>HNSWBuild Performance</td><td>our_ivf_build</td><td>9.320 s</td><td>0.1</td><td title="CV=0.1% | rounds=5">9.303 s</td><td title="CV=0.1% | rounds=5">9.332 s</td><td title="CV=0.1% | rounds=5">11.14 ms</td><td title="CV=0.1% | rounds=5">9.332 s</td></tr>
+<tr><td>HNSWBuild Performance</td><td>hnswlib</td><td>76.47 ms</td><td>13.1</td><td title="CV=3.9% | rounds=13">74.85 ms</td><td title="CV=3.9% | rounds=13">86.27 ms</td><td title="CV=3.9% | rounds=13">2.99 ms</td><td title="CV=3.9% | rounds=13">86.27 ms</td></tr>
+<tr><td>HNSWSearch Performance</td><td>our_ivf</td><td>3.95 ms</td><td>253.1</td><td title="CV=2.2% | rounds=240">3.82 ms</td><td title="CV=2.2% | rounds=240">4.61 ms</td><td title="CV=2.2% | rounds=240">85.4 µs</td><td title="CV=2.2% | rounds=240">4.08 ms</td></tr>
+<tr><td>HNSWSearch Performance</td><td>hnswlib</td><td>17.9 µs</td><td>55.8K</td><td title="CV=9.9% | rounds=13639">16.7 µs</td><td title="CV=9.9% | rounds=13639">70.9 µs</td><td title="CV=9.9% | rounds=13639">1.8 µs</td><td title="CV=9.9% | rounds=13639">20.4 µs</td></tr>
+<tr><td>IVFSearch Performance</td><td>our_ivf</td><td>4.01 ms</td><td>249.7</td><td title="CV=4.7% | rounds=245">3.88 ms</td><td title="CV=4.7% | rounds=245">5.54 ms</td><td title="CV=4.7% | rounds=245">189.1 µs</td><td title="CV=4.7% | rounds=245">4.14 ms</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -302,6 +322,42 @@ var TREND_COLORS = [
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

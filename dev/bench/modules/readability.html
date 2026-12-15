@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,32 +145,32 @@ td { white-space: nowrap; }
 <h1>readability</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>readability</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Large</td><td>zerodep</td><td>readability-lxml</td><td>27.33 ms</td><td>26.86 ms</td><td>36.6</td><td>37.2</td><td title="CV=2.3% | rounds=23">26.39 ms</td><td title="CV=2.3% | rounds=23">28.15 ms</td><td title="CV=2.3% | rounds=23">642.1 µs</td><td title="CV=2.3% | rounds=23">28.10 ms</td><td title="CV=1.2% | rounds=34">26.49 ms</td><td title="CV=1.2% | rounds=34">27.85 ms</td><td title="CV=1.2% | rounds=34">333.2 µs</td><td title="CV=1.2% | rounds=34">27.77 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Large</td><td>zerodep</td><td>Mozilla Readability.js</td><td>27.33 ms</td><td>657.17 ms</td><td>36.6</td><td>1.5</td><td title="CV=2.3% | rounds=23">26.39 ms</td><td title="CV=2.3% | rounds=23">28.15 ms</td><td title="CV=2.3% | rounds=23">642.1 µs</td><td title="CV=2.3% | rounds=23">28.10 ms</td><td title="CV=7.0% | rounds=5">625.34 ms</td><td title="CV=7.0% | rounds=5">737.40 ms</td><td title="CV=7.0% | rounds=5">46.21 ms</td><td title="CV=7.0% | rounds=5">737.40 ms</td><td class="ratio-cell faster">24.0x faster</td></tr>
-<tr><td>Medium</td><td>zerodep</td><td>readability-lxml</td><td>2.38 ms</td><td>3.17 ms</td><td>420.0</td><td>315.2</td><td title="CV=4.8% | rounds=278">2.25 ms</td><td title="CV=4.8% | rounds=278">3.01 ms</td><td title="CV=4.8% | rounds=278">114.2 µs</td><td title="CV=4.8% | rounds=278">2.50 ms</td><td title="CV=6.0% | rounds=259">3.07 ms</td><td title="CV=6.0% | rounds=259">4.54 ms</td><td title="CV=6.0% | rounds=259">190.2 µs</td><td title="CV=6.0% | rounds=259">3.30 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
-<tr><td>Medium</td><td>zerodep</td><td>Mozilla Readability.js</td><td>2.38 ms</td><td>24.39 ms</td><td>420.0</td><td>41.0</td><td title="CV=4.8% | rounds=278">2.25 ms</td><td title="CV=4.8% | rounds=278">3.01 ms</td><td title="CV=4.8% | rounds=278">114.2 µs</td><td title="CV=4.8% | rounds=278">2.50 ms</td><td title="CV=18.4% | rounds=21">18.60 ms</td><td title="CV=18.4% | rounds=21">35.13 ms</td><td title="CV=18.4% | rounds=21">4.48 ms</td><td title="CV=18.4% | rounds=21">33.12 ms</td><td class="ratio-cell faster">10.2x faster</td></tr>
-<tr><td>Small</td><td>zerodep</td><td>readability-lxml</td><td>239.3 µs</td><td>543.6 µs</td><td>4.2K</td><td>1.8K</td><td title="CV=50.7% | rounds=1935">215.2 µs</td><td title="CV=50.7% | rounds=1935">3.98 ms</td><td title="CV=50.7% | rounds=1935">121.2 µs</td><td title="CV=50.7% | rounds=1935">305.1 µs</td><td title="CV=3.4% | rounds=693">517.4 µs</td><td title="CV=3.4% | rounds=693">678.4 µs</td><td title="CV=3.4% | rounds=693">18.6 µs</td><td title="CV=3.4% | rounds=693">577.2 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
-<tr><td>Small</td><td>zerodep</td><td>Mozilla Readability.js</td><td>239.3 µs</td><td>14.81 ms</td><td>4.2K</td><td>67.5</td><td title="CV=50.7% | rounds=1935">215.2 µs</td><td title="CV=50.7% | rounds=1935">3.98 ms</td><td title="CV=50.7% | rounds=1935">121.2 µs</td><td title="CV=50.7% | rounds=1935">305.1 µs</td><td title="CV=26.1% | rounds=8">10.39 ms</td><td title="CV=26.1% | rounds=8">21.70 ms</td><td title="CV=26.1% | rounds=8">3.86 ms</td><td title="CV=26.1% | rounds=8">21.70 ms</td><td class="ratio-cell faster">61.9x faster</td></tr>
-<tr><td>Synthetic (Large)</td><td>zerodep</td><td>readability-lxml</td><td>4.35 ms</td><td>12.21 ms</td><td>229.6</td><td>81.9</td><td title="CV=6.2% | rounds=201">4.17 ms</td><td title="CV=6.2% | rounds=201">5.49 ms</td><td title="CV=6.2% | rounds=201">268.7 µs</td><td title="CV=6.2% | rounds=201">5.17 ms</td><td title="CV=2.9% | rounds=79">11.99 ms</td><td title="CV=2.9% | rounds=79">14.73 ms</td><td title="CV=2.9% | rounds=79">350.8 µs</td><td title="CV=2.9% | rounds=79">12.42 ms</td><td class="ratio-cell faster">2.8x faster</td></tr>
-<tr><td>Synthetic (Large)</td><td>zerodep</td><td>Mozilla Readability.js</td><td>4.35 ms</td><td>42.55 ms</td><td>229.6</td><td>23.5</td><td title="CV=6.2% | rounds=201">4.17 ms</td><td title="CV=6.2% | rounds=201">5.49 ms</td><td title="CV=6.2% | rounds=201">268.7 µs</td><td title="CV=6.2% | rounds=201">5.17 ms</td><td title="CV=3.2% | rounds=24">41.00 ms</td><td title="CV=3.2% | rounds=24">47.25 ms</td><td title="CV=3.2% | rounds=24">1.36 ms</td><td title="CV=3.2% | rounds=24">44.35 ms</td><td class="ratio-cell faster">9.8x faster</td></tr>
-<tr><td>Synthetic (Medium)</td><td>zerodep</td><td>readability-lxml</td><td>870.9 µs</td><td>2.12 ms</td><td>1.1K</td><td>472.5</td><td title="CV=6.1% | rounds=900">821.6 µs</td><td title="CV=6.1% | rounds=900">1.25 ms</td><td title="CV=6.1% | rounds=900">53.0 µs</td><td title="CV=6.1% | rounds=900">946.9 µs</td><td title="CV=2.4% | rounds=393">2.06 ms</td><td title="CV=2.4% | rounds=393">2.65 ms</td><td title="CV=2.4% | rounds=393">51.4 µs</td><td title="CV=2.4% | rounds=393">2.19 ms</td><td class="ratio-cell faster">2.4x faster</td></tr>
-<tr><td>Synthetic (Medium)</td><td>zerodep</td><td>Mozilla Readability.js</td><td>870.9 µs</td><td>12.56 ms</td><td>1.1K</td><td>79.6</td><td title="CV=6.1% | rounds=900">821.6 µs</td><td title="CV=6.1% | rounds=900">1.25 ms</td><td title="CV=6.1% | rounds=900">53.0 µs</td><td title="CV=6.1% | rounds=900">946.9 µs</td><td title="CV=15.1% | rounds=79">10.10 ms</td><td title="CV=15.1% | rounds=79">18.78 ms</td><td title="CV=15.1% | rounds=79">1.90 ms</td><td title="CV=15.1% | rounds=79">16.27 ms</td><td class="ratio-cell faster">14.4x faster</td></tr>
-<tr><td>Synthetic (Small)</td><td>zerodep</td><td>readability-lxml</td><td>359.6 µs</td><td>655.7 µs</td><td>2.8K</td><td>1.5K</td><td title="CV=10.6% | rounds=1957">328.5 µs</td><td title="CV=10.6% | rounds=1957">1.01 ms</td><td title="CV=10.6% | rounds=1957">38.0 µs</td><td title="CV=10.6% | rounds=1957">444.2 µs</td><td title="CV=9.7% | rounds=942">602.7 µs</td><td title="CV=9.7% | rounds=942">1.04 ms</td><td title="CV=9.7% | rounds=942">63.9 µs</td><td title="CV=9.7% | rounds=942">739.7 µs</td><td class="ratio-cell faster">1.8x faster</td></tr>
-<tr><td>Synthetic (Small)</td><td>zerodep</td><td>Mozilla Readability.js</td><td>359.6 µs</td><td>8.58 ms</td><td>2.8K</td><td>116.5</td><td title="CV=10.6% | rounds=1957">328.5 µs</td><td title="CV=10.6% | rounds=1957">1.01 ms</td><td title="CV=10.6% | rounds=1957">38.0 µs</td><td title="CV=10.6% | rounds=1957">444.2 µs</td><td title="CV=29.2% | rounds=90">6.38 ms</td><td title="CV=29.2% | rounds=90">17.21 ms</td><td title="CV=29.2% | rounds=90">2.50 ms</td><td title="CV=29.2% | rounds=90">13.57 ms</td><td class="ratio-cell faster">23.9x faster</td></tr>
+<tr><td>Large</td><td>zerodep</td><td>readability-lxml</td><td>26.56 ms</td><td>25.37 ms</td><td>37.6</td><td>39.4</td><td title="CV=4.5% | rounds=37">25.27 ms</td><td title="CV=4.5% | rounds=37">32.74 ms</td><td title="CV=4.5% | rounds=37">1.21 ms</td><td title="CV=4.5% | rounds=37">27.54 ms</td><td title="CV=1.6% | rounds=36">24.83 ms</td><td title="CV=1.6% | rounds=36">26.58 ms</td><td title="CV=1.6% | rounds=36">401.8 µs</td><td title="CV=1.6% | rounds=36">26.02 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Large</td><td>zerodep</td><td>Mozilla Readability.js</td><td>26.56 ms</td><td>636.35 ms</td><td>37.6</td><td>1.6</td><td title="CV=4.5% | rounds=37">25.27 ms</td><td title="CV=4.5% | rounds=37">32.74 ms</td><td title="CV=4.5% | rounds=37">1.21 ms</td><td title="CV=4.5% | rounds=37">27.54 ms</td><td title="CV=24.5% | rounds=5">559.36 ms</td><td title="CV=24.5% | rounds=5">914.13 ms</td><td title="CV=24.5% | rounds=5">155.73 ms</td><td title="CV=24.5% | rounds=5">914.13 ms</td><td class="ratio-cell faster">24.0x faster</td></tr>
+<tr><td>Medium</td><td>zerodep</td><td>readability-lxml</td><td>2.28 ms</td><td>3.00 ms</td><td>438.3</td><td>333.7</td><td title="CV=4.8% | rounds=378">2.14 ms</td><td title="CV=4.8% | rounds=378">2.87 ms</td><td title="CV=4.8% | rounds=378">110.0 µs</td><td title="CV=4.8% | rounds=378">2.43 ms</td><td title="CV=2.3% | rounds=279">2.91 ms</td><td title="CV=2.3% | rounds=279">3.30 ms</td><td title="CV=2.3% | rounds=279">67.7 µs</td><td title="CV=2.3% | rounds=279">3.11 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
+<tr><td>Medium</td><td>zerodep</td><td>Mozilla Readability.js</td><td>2.28 ms</td><td>22.52 ms</td><td>438.3</td><td>44.4</td><td title="CV=4.8% | rounds=378">2.14 ms</td><td title="CV=4.8% | rounds=378">2.87 ms</td><td title="CV=4.8% | rounds=378">110.0 µs</td><td title="CV=4.8% | rounds=378">2.43 ms</td><td title="CV=21.7% | rounds=20">17.80 ms</td><td title="CV=21.7% | rounds=20">35.63 ms</td><td title="CV=21.7% | rounds=20">4.89 ms</td><td title="CV=21.7% | rounds=20">33.92 ms</td><td class="ratio-cell faster">9.9x faster</td></tr>
+<tr><td>Small</td><td>zerodep</td><td>readability-lxml</td><td>240.2 µs</td><td>538.4 µs</td><td>4.2K</td><td>1.9K</td><td title="CV=251.3% | rounds=1845">206.4 µs</td><td title="CV=251.3% | rounds=1845">25.94 ms</td><td title="CV=251.3% | rounds=1845">603.5 µs</td><td title="CV=251.3% | rounds=1845">287.6 µs</td><td title="CV=12.6% | rounds=731">495.1 µs</td><td title="CV=12.6% | rounds=731">1.00 ms</td><td title="CV=12.6% | rounds=731">68.0 µs</td><td title="CV=12.6% | rounds=731">615.3 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
+<tr><td>Small</td><td>zerodep</td><td>Mozilla Readability.js</td><td>240.2 µs</td><td>14.54 ms</td><td>4.2K</td><td>68.8</td><td title="CV=251.3% | rounds=1845">206.4 µs</td><td title="CV=251.3% | rounds=1845">25.94 ms</td><td title="CV=251.3% | rounds=1845">603.5 µs</td><td title="CV=251.3% | rounds=1845">287.6 µs</td><td title="CV=27.7% | rounds=8">9.92 ms</td><td title="CV=27.7% | rounds=8">21.25 ms</td><td title="CV=27.7% | rounds=8">4.03 ms</td><td title="CV=27.7% | rounds=8">21.25 ms</td><td class="ratio-cell faster">60.5x faster</td></tr>
+<tr><td>Synthetic (Large)</td><td>zerodep</td><td>readability-lxml</td><td>4.30 ms</td><td>11.87 ms</td><td>232.4</td><td>84.3</td><td title="CV=10.9% | rounds=179">4.00 ms</td><td title="CV=10.9% | rounds=179">7.12 ms</td><td title="CV=10.9% | rounds=179">469.5 µs</td><td title="CV=10.9% | rounds=179">5.07 ms</td><td title="CV=4.0% | rounds=83">11.54 ms</td><td title="CV=4.0% | rounds=83">14.96 ms</td><td title="CV=4.0% | rounds=83">468.9 µs</td><td title="CV=4.0% | rounds=83">12.50 ms</td><td class="ratio-cell faster">2.8x faster</td></tr>
+<tr><td>Synthetic (Large)</td><td>zerodep</td><td>Mozilla Readability.js</td><td>4.30 ms</td><td>39.65 ms</td><td>232.4</td><td>25.2</td><td title="CV=10.9% | rounds=179">4.00 ms</td><td title="CV=10.9% | rounds=179">7.12 ms</td><td title="CV=10.9% | rounds=179">469.5 µs</td><td title="CV=10.9% | rounds=179">5.07 ms</td><td title="CV=8.6% | rounds=24">36.65 ms</td><td title="CV=8.6% | rounds=24">47.78 ms</td><td title="CV=8.6% | rounds=24">3.40 ms</td><td title="CV=8.6% | rounds=24">47.03 ms</td><td class="ratio-cell faster">9.2x faster</td></tr>
+<tr><td>Synthetic (Medium)</td><td>zerodep</td><td>readability-lxml</td><td>879.0 µs</td><td>2.11 ms</td><td>1.1K</td><td>473.4</td><td title="CV=13.0% | rounds=593">791.1 µs</td><td title="CV=13.0% | rounds=593">1.88 ms</td><td title="CV=13.0% | rounds=593">114.6 µs</td><td title="CV=13.0% | rounds=593">1.14 ms</td><td title="CV=5.5% | rounds=412">1.99 ms</td><td title="CV=5.5% | rounds=412">2.74 ms</td><td title="CV=5.5% | rounds=412">115.5 µs</td><td title="CV=5.5% | rounds=412">2.33 ms</td><td class="ratio-cell faster">2.4x faster</td></tr>
+<tr><td>Synthetic (Medium)</td><td>zerodep</td><td>Mozilla Readability.js</td><td>879.0 µs</td><td>11.69 ms</td><td>1.1K</td><td>85.5</td><td title="CV=13.0% | rounds=593">791.1 µs</td><td title="CV=13.0% | rounds=593">1.88 ms</td><td title="CV=13.0% | rounds=593">114.6 µs</td><td title="CV=13.0% | rounds=593">1.14 ms</td><td title="CV=15.1% | rounds=82">9.28 ms</td><td title="CV=15.1% | rounds=82">15.95 ms</td><td title="CV=15.1% | rounds=82">1.77 ms</td><td title="CV=15.1% | rounds=82">14.28 ms</td><td class="ratio-cell faster">13.3x faster</td></tr>
+<tr><td>Synthetic (Small)</td><td>zerodep</td><td>readability-lxml</td><td>345.4 µs</td><td>603.5 µs</td><td>2.9K</td><td>1.7K</td><td title="CV=9.9% | rounds=2224">317.7 µs</td><td title="CV=9.9% | rounds=2224">883.2 µs</td><td title="CV=9.9% | rounds=2224">34.1 µs</td><td title="CV=9.9% | rounds=2224">426.3 µs</td><td title="CV=4.4% | rounds=966">563.3 µs</td><td title="CV=4.4% | rounds=966">890.9 µs</td><td title="CV=4.4% | rounds=966">26.5 µs</td><td title="CV=4.4% | rounds=966">643.9 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
+<tr><td>Synthetic (Small)</td><td>zerodep</td><td>Mozilla Readability.js</td><td>345.4 µs</td><td>7.94 ms</td><td>2.9K</td><td>125.9</td><td title="CV=9.9% | rounds=2224">317.7 µs</td><td title="CV=9.9% | rounds=2224">883.2 µs</td><td title="CV=9.9% | rounds=2224">34.1 µs</td><td title="CV=9.9% | rounds=2224">426.3 µs</td><td title="CV=28.0% | rounds=115">6.04 ms</td><td title="CV=28.0% | rounds=115">16.85 ms</td><td title="CV=28.0% | rounds=115">2.22 ms</td><td title="CV=28.0% | rounds=115">11.87 ms</td><td class="ratio-cell faster">23.0x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Is Probably Readable</td><td>zerodep</td><td>1.66 ms</td><td>603.2</td><td title="CV=51.4% | rounds=427">1.18 ms</td><td title="CV=51.4% | rounds=427">6.86 ms</td><td title="CV=51.4% | rounds=427">851.9 µs</td><td title="CV=51.4% | rounds=427">2.35 ms</td></tr>
+<tr><td>Is Probably Readable</td><td>zerodep</td><td>1.22 ms</td><td>817.8</td><td title="CV=10.9% | rounds=537">1.12 ms</td><td title="CV=10.9% | rounds=537">2.07 ms</td><td title="CV=10.9% | rounds=537">133.4 µs</td><td title="CV=10.9% | rounds=537">1.35 ms</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -221,13 +241,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [36.58378718371798, 419.9841956023212, 4178.326130966714, 229.6453173200559, 1148.1828699085775, 2780.4925941955657],
+        data: [37.64535090005439, 438.319432598545, 4163.199599551631, 232.35143460314222, 1137.7136859143125, 2894.8944112696995],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "readability-lxml" + ' (ops/s)',
-        data: [37.2327030030125, 315.2110247510108, 1839.7428611958035, 81.87360884758769, 472.5386189568833, 1525.19754579093],
+        data: [39.41132559738054, 333.669938131449, 1857.3082087478936, 84.25122744803564, 473.42366833058105, 1656.8896370724735],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -348,6 +368,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

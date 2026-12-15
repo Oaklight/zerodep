@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,39 +145,39 @@ td { white-space: nowrap; }
 <h1>httpserver</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>httpserver</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Concurrent Get</td><td>zerodep</td><td>flask</td><td>6.43 ms</td><td>7.99 ms</td><td>155.4</td><td>125.2</td><td title="CV=46.7% | rounds=156">5.01 ms</td><td title="CV=46.7% | rounds=156">25.96 ms</td><td title="CV=46.7% | rounds=156">3.00 ms</td><td title="CV=46.7% | rounds=156">13.46 ms</td><td title="CV=9.5% | rounds=122">7.51 ms</td><td title="CV=9.5% | rounds=122">13.62 ms</td><td title="CV=9.5% | rounds=122">758.5 µs</td><td title="CV=9.5% | rounds=122">9.79 ms</td><td class="ratio-cell faster">1.2x faster</td></tr>
-<tr><td>Concurrent Get</td><td>zerodep</td><td>microdot</td><td>6.43 ms</td><td>7.78 ms</td><td>155.4</td><td>128.6</td><td title="CV=46.7% | rounds=156">5.01 ms</td><td title="CV=46.7% | rounds=156">25.96 ms</td><td title="CV=46.7% | rounds=156">3.00 ms</td><td title="CV=46.7% | rounds=156">13.46 ms</td><td title="CV=16.6% | rounds=104">6.11 ms</td><td title="CV=16.6% | rounds=104">11.03 ms</td><td title="CV=16.6% | rounds=104">1.29 ms</td><td title="CV=16.6% | rounds=104">9.94 ms</td><td class="ratio-cell faster">1.2x faster</td></tr>
-<tr><td>Concurrent Get</td><td>zerodep</td><td>bottle</td><td>6.43 ms</td><td>1.024 s</td><td>155.4</td><td>1.0</td><td title="CV=46.7% | rounds=156">5.01 ms</td><td title="CV=46.7% | rounds=156">25.96 ms</td><td title="CV=46.7% | rounds=156">3.00 ms</td><td title="CV=46.7% | rounds=156">13.46 ms</td><td title="CV=0.1% | rounds=5">1.023 s</td><td title="CV=0.1% | rounds=5">1.025 s</td><td title="CV=0.1% | rounds=5">756.0 µs</td><td title="CV=0.1% | rounds=5">1.025 s</td><td class="ratio-cell faster">159.2x faster</td></tr>
-<tr><td>Concurrent Post</td><td>zerodep</td><td>flask</td><td>7.50 ms</td><td>9.58 ms</td><td>133.3</td><td>104.3</td><td title="CV=37.5% | rounds=117">5.81 ms</td><td title="CV=37.5% | rounds=117">20.57 ms</td><td title="CV=37.5% | rounds=117">2.82 ms</td><td title="CV=37.5% | rounds=117">16.33 ms</td><td title="CV=8.2% | rounds=108">8.08 ms</td><td title="CV=8.2% | rounds=108">13.15 ms</td><td title="CV=8.2% | rounds=108">783.8 µs</td><td title="CV=8.2% | rounds=108">10.75 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
-<tr><td>Concurrent Post</td><td>zerodep</td><td>microdot</td><td>7.50 ms</td><td>7.89 ms</td><td>133.3</td><td>126.7</td><td title="CV=37.5% | rounds=117">5.81 ms</td><td title="CV=37.5% | rounds=117">20.57 ms</td><td title="CV=37.5% | rounds=117">2.82 ms</td><td title="CV=37.5% | rounds=117">16.33 ms</td><td title="CV=15.2% | rounds=138">6.27 ms</td><td title="CV=15.2% | rounds=138">10.42 ms</td><td title="CV=15.2% | rounds=138">1.20 ms</td><td title="CV=15.2% | rounds=138">10.20 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Concurrent Post</td><td>zerodep</td><td>bottle</td><td>7.50 ms</td><td>1.024 s</td><td>133.3</td><td>1.0</td><td title="CV=37.5% | rounds=117">5.81 ms</td><td title="CV=37.5% | rounds=117">20.57 ms</td><td title="CV=37.5% | rounds=117">2.82 ms</td><td title="CV=37.5% | rounds=117">16.33 ms</td><td title="CV=0.0% | rounds=5">1.024 s</td><td title="CV=0.0% | rounds=5">1.024 s</td><td title="CV=0.0% | rounds=5">340.9 µs</td><td title="CV=0.0% | rounds=5">1.024 s</td><td class="ratio-cell faster">136.5x faster</td></tr>
-<tr><td>Get JSON</td><td>zerodep</td><td>flask</td><td>306.9 µs</td><td>682.6 µs</td><td>3.3K</td><td>1.5K</td><td title="CV=18.8% | rounds=825">254.6 µs</td><td title="CV=18.8% | rounds=825">704.6 µs</td><td title="CV=18.8% | rounds=825">57.8 µs</td><td title="CV=18.8% | rounds=825">408.7 µs</td><td title="CV=7.4% | rounds=490">550.0 µs</td><td title="CV=7.4% | rounds=490">999.0 µs</td><td title="CV=7.4% | rounds=490">50.3 µs</td><td title="CV=7.4% | rounds=490">765.6 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
-<tr><td>Get JSON</td><td>zerodep</td><td>microdot</td><td>306.9 µs</td><td>575.9 µs</td><td>3.3K</td><td>1.7K</td><td title="CV=18.8% | rounds=825">254.6 µs</td><td title="CV=18.8% | rounds=825">704.6 µs</td><td title="CV=18.8% | rounds=825">57.8 µs</td><td title="CV=18.8% | rounds=825">408.7 µs</td><td title="CV=19.9% | rounds=1113">427.4 µs</td><td title="CV=19.9% | rounds=1113">1.35 ms</td><td title="CV=19.9% | rounds=1113">114.9 µs</td><td title="CV=19.9% | rounds=1113">802.6 µs</td><td class="ratio-cell faster">1.9x faster</td></tr>
-<tr><td>Get JSON</td><td>zerodep</td><td>bottle</td><td>306.9 µs</td><td>516.9 µs</td><td>3.3K</td><td>1.9K</td><td title="CV=18.8% | rounds=825">254.6 µs</td><td title="CV=18.8% | rounds=825">704.6 µs</td><td title="CV=18.8% | rounds=825">57.8 µs</td><td title="CV=18.8% | rounds=825">408.7 µs</td><td title="CV=21.3% | rounds=675">399.0 µs</td><td title="CV=21.3% | rounds=675">896.0 µs</td><td title="CV=21.3% | rounds=675">110.1 µs</td><td title="CV=21.3% | rounds=675">823.8 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
-<tr><td>Get Text</td><td>zerodep</td><td>flask</td><td>302.3 µs</td><td>711.3 µs</td><td>3.3K</td><td>1.4K</td><td title="CV=17.1% | rounds=1559">250.8 µs</td><td title="CV=17.1% | rounds=1559">746.2 µs</td><td title="CV=17.1% | rounds=1559">51.6 µs</td><td title="CV=17.1% | rounds=1559">366.0 µs</td><td title="CV=13.4% | rounds=899">536.6 µs</td><td title="CV=13.4% | rounds=899">1.63 ms</td><td title="CV=13.4% | rounds=899">95.6 µs</td><td title="CV=13.4% | rounds=899">886.4 µs</td><td class="ratio-cell faster">2.4x faster</td></tr>
-<tr><td>Get Text</td><td>zerodep</td><td>microdot</td><td>302.3 µs</td><td>641.2 µs</td><td>3.3K</td><td>1.6K</td><td title="CV=17.1% | rounds=1559">250.8 µs</td><td title="CV=17.1% | rounds=1559">746.2 µs</td><td title="CV=17.1% | rounds=1559">51.6 µs</td><td title="CV=17.1% | rounds=1559">366.0 µs</td><td title="CV=21.5% | rounds=917">401.2 µs</td><td title="CV=21.5% | rounds=917">1.16 ms</td><td title="CV=21.5% | rounds=917">138.1 µs</td><td title="CV=21.5% | rounds=917">897.2 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
-<tr><td>Get Text</td><td>zerodep</td><td>bottle</td><td>302.3 µs</td><td>453.1 µs</td><td>3.3K</td><td>2.2K</td><td title="CV=17.1% | rounds=1559">250.8 µs</td><td title="CV=17.1% | rounds=1559">746.2 µs</td><td title="CV=17.1% | rounds=1559">51.6 µs</td><td title="CV=17.1% | rounds=1559">366.0 µs</td><td title="CV=9.9% | rounds=1106">366.7 µs</td><td title="CV=9.9% | rounds=1106">743.5 µs</td><td title="CV=9.9% | rounds=1106">44.8 µs</td><td title="CV=9.9% | rounds=1106">528.0 µs</td><td class="ratio-cell faster">1.5x faster</td></tr>
-<tr><td>Large Payload</td><td>zerodep</td><td>flask</td><td>717.8 µs</td><td>1.15 ms</td><td>1.4K</td><td>866.7</td><td title="CV=11.6% | rounds=699">551.0 µs</td><td title="CV=11.6% | rounds=699">1.29 ms</td><td title="CV=11.6% | rounds=699">83.5 µs</td><td title="CV=11.6% | rounds=699">800.1 µs</td><td title="CV=9.8% | rounds=612">1.00 ms</td><td title="CV=9.8% | rounds=612">1.86 ms</td><td title="CV=9.8% | rounds=612">113.3 µs</td><td title="CV=9.8% | rounds=612">1.35 ms</td><td class="ratio-cell faster">1.6x faster</td></tr>
-<tr><td>Large Payload</td><td>zerodep</td><td>microdot</td><td>717.8 µs</td><td>960.4 µs</td><td>1.4K</td><td>1.0K</td><td title="CV=11.6% | rounds=699">551.0 µs</td><td title="CV=11.6% | rounds=699">1.29 ms</td><td title="CV=11.6% | rounds=699">83.5 µs</td><td title="CV=11.6% | rounds=699">800.1 µs</td><td title="CV=15.2% | rounds=829">728.9 µs</td><td title="CV=15.2% | rounds=829">1.66 ms</td><td title="CV=15.2% | rounds=829">146.1 µs</td><td title="CV=15.2% | rounds=829">1.29 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
-<tr><td>Large Payload</td><td>zerodep</td><td>bottle</td><td>717.8 µs</td><td>871.5 µs</td><td>1.4K</td><td>1.1K</td><td title="CV=11.6% | rounds=699">551.0 µs</td><td title="CV=11.6% | rounds=699">1.29 ms</td><td title="CV=11.6% | rounds=699">83.5 µs</td><td title="CV=11.6% | rounds=699">800.1 µs</td><td title="CV=13.6% | rounds=803">716.9 µs</td><td title="CV=13.6% | rounds=803">1.88 ms</td><td title="CV=13.6% | rounds=803">118.7 µs</td><td title="CV=13.6% | rounds=803">1.09 ms</td><td class="ratio-cell faster">1.2x faster</td></tr>
-<tr><td>Post JSON</td><td>zerodep</td><td>flask</td><td>375.2 µs</td><td>810.6 µs</td><td>2.7K</td><td>1.2K</td><td title="CV=20.6% | rounds=1250">307.1 µs</td><td title="CV=20.6% | rounds=1250">809.2 µs</td><td title="CV=20.6% | rounds=1250">77.2 µs</td><td title="CV=20.6% | rounds=1250">536.3 µs</td><td title="CV=8.3% | rounds=691">678.7 µs</td><td title="CV=8.3% | rounds=691">1.52 ms</td><td title="CV=8.3% | rounds=691">67.2 µs</td><td title="CV=8.3% | rounds=691">936.3 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
-<tr><td>Post JSON</td><td>zerodep</td><td>microdot</td><td>375.2 µs</td><td>651.5 µs</td><td>2.7K</td><td>1.5K</td><td title="CV=20.6% | rounds=1250">307.1 µs</td><td title="CV=20.6% | rounds=1250">809.2 µs</td><td title="CV=20.6% | rounds=1250">77.2 µs</td><td title="CV=20.6% | rounds=1250">536.3 µs</td><td title="CV=17.2% | rounds=913">496.8 µs</td><td title="CV=17.2% | rounds=913">1.27 ms</td><td title="CV=17.2% | rounds=913">112.2 µs</td><td title="CV=17.2% | rounds=913">890.1 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
-<tr><td>Post JSON</td><td>zerodep</td><td>bottle</td><td>375.2 µs</td><td>621.9 µs</td><td>2.7K</td><td>1.6K</td><td title="CV=20.6% | rounds=1250">307.1 µs</td><td title="CV=20.6% | rounds=1250">809.2 µs</td><td title="CV=20.6% | rounds=1250">77.2 µs</td><td title="CV=20.6% | rounds=1250">536.3 µs</td><td title="CV=16.4% | rounds=1010">464.9 µs</td><td title="CV=16.4% | rounds=1010">1.04 ms</td><td title="CV=16.4% | rounds=1010">101.8 µs</td><td title="CV=16.4% | rounds=1010">818.2 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
+<tr><td>Concurrent Get</td><td>zerodep</td><td>flask</td><td>6.26 ms</td><td>7.95 ms</td><td>159.8</td><td>125.8</td><td title="CV=33.7% | rounds=131">4.85 ms</td><td title="CV=33.7% | rounds=131">18.98 ms</td><td title="CV=33.7% | rounds=131">2.11 ms</td><td title="CV=33.7% | rounds=131">11.19 ms</td><td title="CV=11.2% | rounds=125">7.11 ms</td><td title="CV=11.2% | rounds=125">13.95 ms</td><td title="CV=11.2% | rounds=125">887.3 µs</td><td title="CV=11.2% | rounds=125">9.34 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
+<tr><td>Concurrent Get</td><td>zerodep</td><td>microdot</td><td>6.26 ms</td><td>7.38 ms</td><td>159.8</td><td>135.4</td><td title="CV=33.7% | rounds=131">4.85 ms</td><td title="CV=33.7% | rounds=131">18.98 ms</td><td title="CV=33.7% | rounds=131">2.11 ms</td><td title="CV=33.7% | rounds=131">11.19 ms</td><td title="CV=20.8% | rounds=147">5.49 ms</td><td title="CV=20.8% | rounds=147">11.63 ms</td><td title="CV=20.8% | rounds=147">1.54 ms</td><td title="CV=20.8% | rounds=147">9.96 ms</td><td class="ratio-cell faster">1.2x faster</td></tr>
+<tr><td>Concurrent Get</td><td>zerodep</td><td>bottle</td><td>6.26 ms</td><td>1.024 s</td><td>159.8</td><td>1.0</td><td title="CV=33.7% | rounds=131">4.85 ms</td><td title="CV=33.7% | rounds=131">18.98 ms</td><td title="CV=33.7% | rounds=131">2.11 ms</td><td title="CV=33.7% | rounds=131">11.19 ms</td><td title="CV=0.0% | rounds=5">1.023 s</td><td title="CV=0.0% | rounds=5">1.024 s</td><td title="CV=0.0% | rounds=5">335.4 µs</td><td title="CV=0.0% | rounds=5">1.024 s</td><td class="ratio-cell faster">163.6x faster</td></tr>
+<tr><td>Concurrent Post</td><td>zerodep</td><td>flask</td><td>6.44 ms</td><td>8.64 ms</td><td>155.3</td><td>115.8</td><td title="CV=31.7% | rounds=159">5.51 ms</td><td title="CV=31.7% | rounds=159">19.01 ms</td><td title="CV=31.7% | rounds=159">2.04 ms</td><td title="CV=31.7% | rounds=159">12.35 ms</td><td title="CV=15.4% | rounds=93">7.86 ms</td><td title="CV=15.4% | rounds=93">19.74 ms</td><td title="CV=15.4% | rounds=93">1.33 ms</td><td title="CV=15.4% | rounds=93">10.48 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
+<tr><td>Concurrent Post</td><td>zerodep</td><td>microdot</td><td>6.44 ms</td><td>7.57 ms</td><td>155.3</td><td>132.1</td><td title="CV=31.7% | rounds=159">5.51 ms</td><td title="CV=31.7% | rounds=159">19.01 ms</td><td title="CV=31.7% | rounds=159">2.04 ms</td><td title="CV=31.7% | rounds=159">12.35 ms</td><td title="CV=14.9% | rounds=143">6.04 ms</td><td title="CV=14.9% | rounds=143">10.94 ms</td><td title="CV=14.9% | rounds=143">1.13 ms</td><td title="CV=14.9% | rounds=143">9.83 ms</td><td class="ratio-cell faster">1.2x faster</td></tr>
+<tr><td>Concurrent Post</td><td>zerodep</td><td>bottle</td><td>6.44 ms</td><td>1.024 s</td><td>155.3</td><td>1.0</td><td title="CV=31.7% | rounds=159">5.51 ms</td><td title="CV=31.7% | rounds=159">19.01 ms</td><td title="CV=31.7% | rounds=159">2.04 ms</td><td title="CV=31.7% | rounds=159">12.35 ms</td><td title="CV=0.1% | rounds=5">1.023 s</td><td title="CV=0.1% | rounds=5">1.025 s</td><td title="CV=0.1% | rounds=5">635.1 µs</td><td title="CV=0.1% | rounds=5">1.025 s</td><td class="ratio-cell faster">159.0x faster</td></tr>
+<tr><td>Get JSON</td><td>zerodep</td><td>flask</td><td>281.1 µs</td><td>725.9 µs</td><td>3.6K</td><td>1.4K</td><td title="CV=14.5% | rounds=884">246.3 µs</td><td title="CV=14.5% | rounds=884">614.1 µs</td><td title="CV=14.5% | rounds=884">40.8 µs</td><td title="CV=14.5% | rounds=884">341.9 µs</td><td title="CV=12.3% | rounds=510">569.7 µs</td><td title="CV=12.3% | rounds=510">988.8 µs</td><td title="CV=12.3% | rounds=510">89.1 µs</td><td title="CV=12.3% | rounds=510">868.6 µs</td><td class="ratio-cell faster">2.6x faster</td></tr>
+<tr><td>Get JSON</td><td>zerodep</td><td>microdot</td><td>281.1 µs</td><td>612.4 µs</td><td>3.6K</td><td>1.6K</td><td title="CV=14.5% | rounds=884">246.3 µs</td><td title="CV=14.5% | rounds=884">614.1 µs</td><td title="CV=14.5% | rounds=884">40.8 µs</td><td title="CV=14.5% | rounds=884">341.9 µs</td><td title="CV=59.4% | rounds=1017">390.3 µs</td><td title="CV=59.4% | rounds=1017">10.52 ms</td><td title="CV=59.4% | rounds=1017">363.8 µs</td><td title="CV=59.4% | rounds=1017">869.0 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
+<tr><td>Get JSON</td><td>zerodep</td><td>bottle</td><td>281.1 µs</td><td>475.0 µs</td><td>3.6K</td><td>2.1K</td><td title="CV=14.5% | rounds=884">246.3 µs</td><td title="CV=14.5% | rounds=884">614.1 µs</td><td title="CV=14.5% | rounds=884">40.8 µs</td><td title="CV=14.5% | rounds=884">341.9 µs</td><td title="CV=16.9% | rounds=1109">360.2 µs</td><td title="CV=16.9% | rounds=1109">781.5 µs</td><td title="CV=16.9% | rounds=1109">80.5 µs</td><td title="CV=16.9% | rounds=1109">647.0 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
+<tr><td>Get Text</td><td>zerodep</td><td>flask</td><td>291.8 µs</td><td>742.5 µs</td><td>3.4K</td><td>1.3K</td><td title="CV=20.3% | rounds=1639">237.0 µs</td><td title="CV=20.3% | rounds=1639">763.8 µs</td><td title="CV=20.3% | rounds=1639">59.3 µs</td><td title="CV=20.3% | rounds=1639">399.7 µs</td><td title="CV=15.6% | rounds=922">517.3 µs</td><td title="CV=15.6% | rounds=922">1.52 ms</td><td title="CV=15.6% | rounds=922">116.1 µs</td><td title="CV=15.6% | rounds=922">916.8 µs</td><td class="ratio-cell faster">2.5x faster</td></tr>
+<tr><td>Get Text</td><td>zerodep</td><td>microdot</td><td>291.8 µs</td><td>567.0 µs</td><td>3.4K</td><td>1.8K</td><td title="CV=20.3% | rounds=1639">237.0 µs</td><td title="CV=20.3% | rounds=1639">763.8 µs</td><td title="CV=20.3% | rounds=1639">59.3 µs</td><td title="CV=20.3% | rounds=1639">399.7 µs</td><td title="CV=23.2% | rounds=1041">405.9 µs</td><td title="CV=23.2% | rounds=1041">1.14 ms</td><td title="CV=23.2% | rounds=1041">131.8 µs</td><td title="CV=23.2% | rounds=1041">819.2 µs</td><td class="ratio-cell faster">1.9x faster</td></tr>
+<tr><td>Get Text</td><td>zerodep</td><td>bottle</td><td>291.8 µs</td><td>488.5 µs</td><td>3.4K</td><td>2.0K</td><td title="CV=20.3% | rounds=1639">237.0 µs</td><td title="CV=20.3% | rounds=1639">763.8 µs</td><td title="CV=20.3% | rounds=1639">59.3 µs</td><td title="CV=20.3% | rounds=1639">399.7 µs</td><td title="CV=19.2% | rounds=1266">356.6 µs</td><td title="CV=19.2% | rounds=1266">784.7 µs</td><td title="CV=19.2% | rounds=1266">93.7 µs</td><td title="CV=19.2% | rounds=1266">667.3 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
+<tr><td>Large Payload</td><td>zerodep</td><td>flask</td><td>639.3 µs</td><td>1.08 ms</td><td>1.6K</td><td>928.3</td><td title="CV=15.8% | rounds=747">520.0 µs</td><td title="CV=15.8% | rounds=747">1.11 ms</td><td title="CV=15.8% | rounds=747">100.9 µs</td><td title="CV=15.8% | rounds=747">788.2 µs</td><td title="CV=8.2% | rounds=650">917.8 µs</td><td title="CV=8.2% | rounds=650">1.44 ms</td><td title="CV=8.2% | rounds=650">88.5 µs</td><td title="CV=8.2% | rounds=650">1.29 ms</td><td class="ratio-cell faster">1.7x faster</td></tr>
+<tr><td>Large Payload</td><td>zerodep</td><td>microdot</td><td>639.3 µs</td><td>939.0 µs</td><td>1.6K</td><td>1.1K</td><td title="CV=15.8% | rounds=747">520.0 µs</td><td title="CV=15.8% | rounds=747">1.11 ms</td><td title="CV=15.8% | rounds=747">100.9 µs</td><td title="CV=15.8% | rounds=747">788.2 µs</td><td title="CV=13.4% | rounds=797">681.8 µs</td><td title="CV=13.4% | rounds=797">1.51 ms</td><td title="CV=13.4% | rounds=797">126.1 µs</td><td title="CV=13.4% | rounds=797">1.17 ms</td><td class="ratio-cell faster">1.5x faster</td></tr>
+<tr><td>Large Payload</td><td>zerodep</td><td>bottle</td><td>639.3 µs</td><td>945.3 µs</td><td>1.6K</td><td>1.1K</td><td title="CV=15.8% | rounds=747">520.0 µs</td><td title="CV=15.8% | rounds=747">1.11 ms</td><td title="CV=15.8% | rounds=747">100.9 µs</td><td title="CV=15.8% | rounds=747">788.2 µs</td><td title="CV=13.6% | rounds=780">700.3 µs</td><td title="CV=13.6% | rounds=780">2.03 ms</td><td title="CV=13.6% | rounds=780">128.9 µs</td><td title="CV=13.6% | rounds=780">1.12 ms</td><td class="ratio-cell faster">1.5x faster</td></tr>
+<tr><td>Post JSON</td><td>zerodep</td><td>flask</td><td>337.6 µs</td><td>840.5 µs</td><td>3.0K</td><td>1.2K</td><td title="CV=20.0% | rounds=1367">273.3 µs</td><td title="CV=20.0% | rounds=1367">780.1 µs</td><td title="CV=20.0% | rounds=1367">67.4 µs</td><td title="CV=20.0% | rounds=1367">487.0 µs</td><td title="CV=14.5% | rounds=796">637.3 µs</td><td title="CV=14.5% | rounds=796">1.25 ms</td><td title="CV=14.5% | rounds=796">121.5 µs</td><td title="CV=14.5% | rounds=796">1.05 ms</td><td class="ratio-cell faster">2.5x faster</td></tr>
+<tr><td>Post JSON</td><td>zerodep</td><td>microdot</td><td>337.6 µs</td><td>607.5 µs</td><td>3.0K</td><td>1.6K</td><td title="CV=20.0% | rounds=1367">273.3 µs</td><td title="CV=20.0% | rounds=1367">780.1 µs</td><td title="CV=20.0% | rounds=1367">67.4 µs</td><td title="CV=20.0% | rounds=1367">487.0 µs</td><td title="CV=17.3% | rounds=968">437.2 µs</td><td title="CV=17.3% | rounds=968">1.11 ms</td><td title="CV=17.3% | rounds=968">105.1 µs</td><td title="CV=17.3% | rounds=968">854.6 µs</td><td class="ratio-cell faster">1.8x faster</td></tr>
+<tr><td>Post JSON</td><td>zerodep</td><td>bottle</td><td>337.6 µs</td><td>584.8 µs</td><td>3.0K</td><td>1.7K</td><td title="CV=20.0% | rounds=1367">273.3 µs</td><td title="CV=20.0% | rounds=1367">780.1 µs</td><td title="CV=20.0% | rounds=1367">67.4 µs</td><td title="CV=20.0% | rounds=1367">487.0 µs</td><td title="CV=17.2% | rounds=1086">443.1 µs</td><td title="CV=17.2% | rounds=1086">938.8 µs</td><td title="CV=17.2% | rounds=1086">100.8 µs</td><td title="CV=17.2% | rounds=1086">783.1 µs</td><td class="ratio-cell faster">1.7x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Sync Vs Async Handler</td><td>async_handler</td><td>287.1 µs</td><td>3.5K</td><td title="CV=16.7% | rounds=1497">250.0 µs</td><td title="CV=16.7% | rounds=1497">691.7 µs</td><td title="CV=16.7% | rounds=1497">47.9 µs</td><td title="CV=16.7% | rounds=1497">377.4 µs</td></tr>
-<tr><td>Sync Vs Async Handler</td><td>sync_handler</td><td>410.1 µs</td><td>2.4K</td><td title="CV=15.0% | rounds=1039">351.0 µs</td><td title="CV=15.0% | rounds=1039">886.1 µs</td><td title="CV=15.0% | rounds=1039">61.6 µs</td><td title="CV=15.0% | rounds=1039">522.7 µs</td></tr>
+<tr><td>Sync Vs Async Handler</td><td>async_handler</td><td>304.4 µs</td><td>3.3K</td><td title="CV=20.2% | rounds=1655">241.4 µs</td><td title="CV=20.2% | rounds=1655">693.7 µs</td><td title="CV=20.2% | rounds=1655">61.5 µs</td><td title="CV=20.2% | rounds=1655">406.7 µs</td></tr>
+<tr><td>Sync Vs Async Handler</td><td>sync_handler</td><td>413.9 µs</td><td>2.4K</td><td title="CV=16.6% | rounds=1168">335.8 µs</td><td title="CV=16.6% | rounds=1168">1.60 ms</td><td title="CV=16.6% | rounds=1168">68.9 µs</td><td title="CV=16.6% | rounds=1168">504.9 µs</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -228,13 +248,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [155.4459277578847, 133.33970659138834, 3258.4342140534154, 3308.467908588674, 1393.1421023372318, 2665.0245566879503],
+        data: [159.82988790157447, 155.27063974756123, 3557.226067543268, 3427.0990347733255, 1564.1009624183323, 2961.963793518459],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "Reference" + ' (ops/s)',
-        data: [128.55944720159616, 126.70924132682784, 1934.6123828503355, 2206.9316842664302, 1147.4692793672714, 1608.0506722434152],
+        data: [135.42471221123543, 132.053139890023, 2105.32608487525, 2047.1628415403377, 1064.9671960222784, 1710.1254985979465],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -355,6 +375,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

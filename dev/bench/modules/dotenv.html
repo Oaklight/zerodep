@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,16 +145,16 @@ td { white-space: nowrap; }
 <h1>dotenv</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>dotenv</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Parse (Large)</td><td>zerodep</td><td>python-dotenv</td><td>1.15 ms</td><td>54.37 ms</td><td>870.6</td><td>18.4</td><td title="CV=1.8% | rounds=802">1.10 ms</td><td title="CV=1.8% | rounds=802">1.25 ms</td><td title="CV=1.8% | rounds=802">20.5 µs</td><td title="CV=1.8% | rounds=802">1.19 ms</td><td title="CV=0.9% | rounds=19">53.93 ms</td><td title="CV=0.9% | rounds=19">55.77 ms</td><td title="CV=0.9% | rounds=19">467.3 µs</td><td title="CV=0.9% | rounds=19">55.77 ms</td><td class="ratio-cell faster">47.3x faster</td></tr>
-<tr><td>Parse (Medium)</td><td>zerodep</td><td>python-dotenv</td><td>167.1 µs</td><td>5.23 ms</td><td>6.0K</td><td>191.2</td><td title="CV=3.8% | rounds=3282">157.8 µs</td><td title="CV=3.8% | rounds=3282">243.5 µs</td><td title="CV=3.8% | rounds=3282">6.3 µs</td><td title="CV=3.8% | rounds=3282">176.9 µs</td><td title="CV=1.4% | rounds=183">5.04 ms</td><td title="CV=1.4% | rounds=183">5.52 ms</td><td title="CV=1.4% | rounds=183">73.1 µs</td><td title="CV=1.4% | rounds=183">5.35 ms</td><td class="ratio-cell faster">31.3x faster</td></tr>
-<tr><td>Parse (Small)</td><td>zerodep</td><td>python-dotenv</td><td>23.0 µs</td><td>1.02 ms</td><td>43.4K</td><td>981.5</td><td title="CV=8.2% | rounds=15162">21.5 µs</td><td title="CV=8.2% | rounds=15162">61.2 µs</td><td title="CV=8.2% | rounds=15162">1.9 µs</td><td title="CV=8.2% | rounds=15162">23.8 µs</td><td title="CV=2.4% | rounds=772">972.6 µs</td><td title="CV=2.4% | rounds=772">1.23 ms</td><td title="CV=2.4% | rounds=772">23.9 µs</td><td title="CV=2.4% | rounds=772">1.06 ms</td><td class="ratio-cell faster">44.2x faster</td></tr>
+<tr><td>Parse (Large)</td><td>zerodep</td><td>python-dotenv</td><td>1.12 ms</td><td>52.92 ms</td><td>889.3</td><td>18.9</td><td title="CV=2.1% | rounds=823">1.09 ms</td><td title="CV=2.1% | rounds=823">1.29 ms</td><td title="CV=2.1% | rounds=823">24.0 µs</td><td title="CV=2.1% | rounds=823">1.17 ms</td><td title="CV=0.8% | rounds=19">52.27 ms</td><td title="CV=0.8% | rounds=19">53.80 ms</td><td title="CV=0.8% | rounds=19">434.5 µs</td><td title="CV=0.8% | rounds=19">53.80 ms</td><td class="ratio-cell faster">47.1x faster</td></tr>
+<tr><td>Parse (Medium)</td><td>zerodep</td><td>python-dotenv</td><td>162.3 µs</td><td>5.15 ms</td><td>6.2K</td><td>194.0</td><td title="CV=5.9% | rounds=3485">155.2 µs</td><td title="CV=5.9% | rounds=3485">319.9 µs</td><td title="CV=5.9% | rounds=3485">9.6 µs</td><td title="CV=5.9% | rounds=3485">174.1 µs</td><td title="CV=1.9% | rounds=187">5.03 ms</td><td title="CV=1.9% | rounds=187">5.56 ms</td><td title="CV=1.9% | rounds=187">96.4 µs</td><td title="CV=1.9% | rounds=187">5.32 ms</td><td class="ratio-cell faster">31.8x faster</td></tr>
+<tr><td>Parse (Small)</td><td>zerodep</td><td>python-dotenv</td><td>22.8 µs</td><td>1.00 ms</td><td>43.9K</td><td>998.0</td><td title="CV=10.0% | rounds=16638">21.6 µs</td><td title="CV=10.0% | rounds=16638">74.1 µs</td><td title="CV=10.0% | rounds=16638">2.3 µs</td><td title="CV=10.0% | rounds=16638">23.6 µs</td><td title="CV=3.3% | rounds=764">968.0 µs</td><td title="CV=3.3% | rounds=764">1.50 ms</td><td title="CV=3.3% | rounds=764">33.5 µs</td><td title="CV=3.3% | rounds=764">1.05 ms</td><td class="ratio-cell faster">44.0x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -206,13 +226,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [870.614441361901, 5984.075379872035, 43399.58156494073],
+        data: [889.2742146353635, 6162.407336531203, 43916.16519745994],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "python-dotenv" + ' (ops/s)',
-        data: [18.392126694533278, 191.1526004918143, 981.4801460021044],
+        data: [18.89534646083443, 194.00447813796512, 997.9930998843671],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -333,6 +353,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

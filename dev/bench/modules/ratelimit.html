@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,24 +145,24 @@ td { white-space: nowrap; }
 <h1>ratelimit</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>ratelimit</h2>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>composite_mixed_acquire</td><td>composite_mixed_acquire</td><td>6.1 µs</td><td>164.0K</td><td title="CV=16.7% | rounds=40503">5.6 µs</td><td title="CV=16.7% | rounds=40503">37.9 µs</td><td title="CV=16.7% | rounds=40503">1.0 µs</td><td title="CV=16.7% | rounds=40503">6.3 µs</td></tr>
-<tr><td>composite_two_buckets_acquire</td><td>composite_two_buckets_acquire</td><td>6.5 µs</td><td>154.3K</td><td title="CV=22.2% | rounds=30564">5.7 µs</td><td title="CV=22.2% | rounds=30564">65.3 µs</td><td title="CV=22.2% | rounds=30564">1.4 µs</td><td title="CV=22.2% | rounds=30564">7.0 µs</td></tr>
-<tr><td>fixed_window_acquire</td><td>fixed_window_acquire</td><td>955.8 ns</td><td>1.05M</td><td title="CV=44.5% | rounds=109422">629.0 ns</td><td title="CV=44.5% | rounds=109422">76.0 µs</td><td title="CV=44.5% | rounds=109422">425.6 ns</td><td title="CV=44.5% | rounds=109422">1.0 µs</td></tr>
-<tr><td>fixed_window_hit</td><td>limits</td><td>3.3 µs</td><td>302.4K</td><td title="CV=631.9% | rounds=21829">2.8 µs</td><td title="CV=631.9% | rounds=21829">3.05 ms</td><td title="CV=631.9% | rounds=21829">20.9 µs</td><td title="CV=631.9% | rounds=21829">3.2 µs</td></tr>
-<tr><td>fixed_window_peek</td><td>fixed_window_peek</td><td>999.6 ns</td><td>1.00M</td><td title="CV=55.2% | rounds=97523">914.0 ns</td><td title="CV=55.2% | rounds=97523">90.7 µs</td><td title="CV=55.2% | rounds=97523">552.1 ns</td><td title="CV=55.2% | rounds=97523">1.0 µs</td></tr>
-<tr><td>fixed_window_test</td><td>limits</td><td>1.7 µs</td><td>576.2K</td><td title="CV=39.3% | rounds=82332">1.6 µs</td><td title="CV=39.3% | rounds=82332">79.9 µs</td><td title="CV=39.3% | rounds=82332">681.6 ns</td><td title="CV=39.3% | rounds=82332">1.8 µs</td></tr>
-<tr><td>gcra_acquire</td><td>gcra_acquire</td><td>988.8 ns</td><td>1.01M</td><td title="CV=33.6% | rounds=127519">879.0 ns</td><td title="CV=33.6% | rounds=127519">33.3 µs</td><td title="CV=33.6% | rounds=127519">332.2 ns</td><td title="CV=33.6% | rounds=127519">1.0 µs</td></tr>
-<tr><td>moving_window_hit</td><td>limits</td><td>3.3 µs</td><td>299.7K</td><td title="CV=1048.1% | rounds=38316">2.3 µs</td><td title="CV=1048.1% | rounds=38316">4.90 ms</td><td title="CV=1048.1% | rounds=38316">35.0 µs</td><td title="CV=1048.1% | rounds=38316">4.6 µs</td></tr>
-<tr><td>sliding_window_acquire</td><td>sliding_window_acquire</td><td>1.3 µs</td><td>777.8K</td><td title="CV=34.9% | rounds=54505">1.2 µs</td><td title="CV=34.9% | rounds=54505">56.5 µs</td><td title="CV=34.9% | rounds=54505">449.3 ns</td><td title="CV=34.9% | rounds=54505">1.3 µs</td></tr>
-<tr><td>sliding_window_hit</td><td>limits</td><td>4.7 µs</td><td>211.4K</td><td title="CV=80.4% | rounds=24977">3.4 µs</td><td title="CV=80.4% | rounds=24977">289.3 µs</td><td title="CV=80.4% | rounds=24977">3.8 µs</td><td title="CV=80.4% | rounds=24977">5.9 µs</td></tr>
-<tr><td>token_bucket_acquire</td><td>token_bucket_acquire</td><td>977.0 ns</td><td>1.02M</td><td title="CV=39.7% | rounds=63485">866.0 ns</td><td title="CV=39.7% | rounds=63485">44.1 µs</td><td title="CV=39.7% | rounds=63485">388.1 ns</td><td title="CV=39.7% | rounds=63485">1.0 µs</td></tr>
-<tr><td>token_bucket_peek</td><td>token_bucket_peek</td><td>1.2 µs</td><td>846.4K</td><td title="CV=28.1% | rounds=58204">1.1 µs</td><td title="CV=28.1% | rounds=58204">16.5 µs</td><td title="CV=28.1% | rounds=58204">332.3 ns</td><td title="CV=28.1% | rounds=58204">1.2 µs</td></tr>
+<tr><td>composite_mixed_acquire</td><td>composite_mixed_acquire</td><td>6.3 µs</td><td>157.7K</td><td title="CV=26.2% | rounds=24413">5.5 µs</td><td title="CV=26.2% | rounds=24413">74.7 µs</td><td title="CV=26.2% | rounds=24413">1.7 µs</td><td title="CV=26.2% | rounds=24413">9.1 µs</td></tr>
+<tr><td>composite_two_buckets_acquire</td><td>composite_two_buckets_acquire</td><td>6.2 µs</td><td>161.9K</td><td title="CV=17.1% | rounds=31486">5.6 µs</td><td title="CV=17.1% | rounds=31486">65.6 µs</td><td title="CV=17.1% | rounds=31486">1.1 µs</td><td title="CV=17.1% | rounds=31486">6.5 µs</td></tr>
+<tr><td>fixed_window_acquire</td><td>fixed_window_acquire</td><td>937.6 ns</td><td>1.07M</td><td title="CV=41.7% | rounds=112969">610.0 ns</td><td title="CV=41.7% | rounds=112969">63.1 µs</td><td title="CV=41.7% | rounds=112969">391.2 ns</td><td title="CV=41.7% | rounds=112969">1.0 µs</td></tr>
+<tr><td>fixed_window_hit</td><td>limits</td><td>3.0 µs</td><td>328.2K</td><td title="CV=98.7% | rounds=23800">2.7 µs</td><td title="CV=98.7% | rounds=23800">243.5 µs</td><td title="CV=98.7% | rounds=23800">3.0 µs</td><td title="CV=98.7% | rounds=23800">3.1 µs</td></tr>
+<tr><td>fixed_window_peek</td><td>fixed_window_peek</td><td>959.6 ns</td><td>1.04M</td><td title="CV=35.7% | rounds=116374">889.0 ns</td><td title="CV=35.7% | rounds=116374">45.4 µs</td><td title="CV=35.7% | rounds=116374">343.1 ns</td><td title="CV=35.7% | rounds=116374">992.0 ns</td></tr>
+<tr><td>fixed_window_test</td><td>limits</td><td>1.7 µs</td><td>596.1K</td><td title="CV=29.2% | rounds=95420">1.5 µs</td><td title="CV=29.2% | rounds=95420">66.9 µs</td><td title="CV=29.2% | rounds=95420">489.1 ns</td><td title="CV=29.2% | rounds=95420">1.7 µs</td></tr>
+<tr><td>gcra_acquire</td><td>gcra_acquire</td><td>962.0 ns</td><td>1.04M</td><td title="CV=33.1% | rounds=153847">876.0 ns</td><td title="CV=33.1% | rounds=153847">30.7 µs</td><td title="CV=33.1% | rounds=153847">318.3 ns</td><td title="CV=33.1% | rounds=153847">1.0 µs</td></tr>
+<tr><td>moving_window_hit</td><td>limits</td><td>3.2 µs</td><td>311.2K</td><td title="CV=1015.8% | rounds=38228">2.3 µs</td><td title="CV=1015.8% | rounds=38228">5.42 ms</td><td title="CV=1015.8% | rounds=38228">32.6 µs</td><td title="CV=1015.8% | rounds=38228">4.4 µs</td></tr>
+<tr><td>sliding_window_acquire</td><td>sliding_window_acquire</td><td>1.3 µs</td><td>798.3K</td><td title="CV=31.5% | rounds=59008">1.1 µs</td><td title="CV=31.5% | rounds=59008">49.6 µs</td><td title="CV=31.5% | rounds=59008">394.0 ns</td><td title="CV=31.5% | rounds=59008">1.3 µs</td></tr>
+<tr><td>sliding_window_hit</td><td>limits</td><td>4.3 µs</td><td>230.7K</td><td title="CV=71.2% | rounds=27475">3.3 µs</td><td title="CV=71.2% | rounds=27475">229.2 µs</td><td title="CV=71.2% | rounds=27475">3.1 µs</td><td title="CV=71.2% | rounds=27475">5.5 µs</td></tr>
+<tr><td>token_bucket_acquire</td><td>token_bucket_acquire</td><td>945.9 ns</td><td>1.06M</td><td title="CV=38.9% | rounds=62626">858.0 ns</td><td title="CV=38.9% | rounds=62626">55.7 µs</td><td title="CV=38.9% | rounds=62626">367.7 ns</td><td title="CV=38.9% | rounds=62626">1.0 µs</td></tr>
+<tr><td>token_bucket_peek</td><td>token_bucket_peek</td><td>1.1 µs</td><td>871.8K</td><td title="CV=31.8% | rounds=60310">1.1 µs</td><td title="CV=31.8% | rounds=60310">52.1 µs</td><td title="CV=31.8% | rounds=60310">364.6 ns</td><td title="CV=31.8% | rounds=60310">1.2 µs</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -306,6 +326,42 @@ var TREND_COLORS = [
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

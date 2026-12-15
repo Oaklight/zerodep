@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,18 +145,18 @@ td { white-space: nowrap; }
 <h1>markdown</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>markdown</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Render (Large)</td><td>zerodep</td><td>mistune</td><td>5.32 ms</td><td>11.42 ms</td><td>188.0</td><td>87.6</td><td title="CV=3.7% | rounds=183">5.23 ms</td><td title="CV=3.7% | rounds=183">7.74 ms</td><td title="CV=3.7% | rounds=183">199.0 µs</td><td title="CV=3.7% | rounds=183">5.38 ms</td><td title="CV=0.7% | rounds=85">11.29 ms</td><td title="CV=0.7% | rounds=85">11.82 ms</td><td title="CV=0.7% | rounds=85">78.5 µs</td><td title="CV=0.7% | rounds=85">11.54 ms</td><td class="ratio-cell faster">2.1x faster</td></tr>
-<tr><td>Render (Medium)</td><td>zerodep</td><td>mistune</td><td>325.8 µs</td><td>818.3 µs</td><td>3.1K</td><td>1.2K</td><td title="CV=6.0% | rounds=1585">310.9 µs</td><td title="CV=6.0% | rounds=1585">493.2 µs</td><td title="CV=6.0% | rounds=1585">19.5 µs</td><td title="CV=6.0% | rounds=1585">345.3 µs</td><td title="CV=2.4% | rounds=163">782.0 µs</td><td title="CV=2.4% | rounds=163">902.1 µs</td><td title="CV=2.4% | rounds=163">19.6 µs</td><td title="CV=2.4% | rounds=163">854.8 µs</td><td class="ratio-cell faster">2.5x faster</td></tr>
-<tr><td>Render (Small)</td><td>zerodep</td><td>mistune</td><td>43.9 µs</td><td>99.9 µs</td><td>22.8K</td><td>10.0K</td><td title="CV=8.7% | rounds=3302">41.0 µs</td><td title="CV=8.7% | rounds=3302">83.1 µs</td><td title="CV=8.7% | rounds=3302">3.8 µs</td><td title="CV=8.7% | rounds=3302">52.4 µs</td><td title="CV=9.7% | rounds=371">92.5 µs</td><td title="CV=9.7% | rounds=371">153.4 µs</td><td title="CV=9.7% | rounds=371">9.7 µs</td><td title="CV=9.7% | rounds=371">122.4 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
-<tr><td>Render GFMLarge</td><td>zerodep</td><td>mistune</td><td>6.05 ms</td><td>11.10 ms</td><td>165.3</td><td>90.1</td><td title="CV=3.9% | rounds=162">5.93 ms</td><td title="CV=3.9% | rounds=162">8.35 ms</td><td title="CV=3.9% | rounds=162">237.0 µs</td><td title="CV=3.9% | rounds=162">6.10 ms</td><td title="CV=1.0% | rounds=89">10.94 ms</td><td title="CV=1.0% | rounds=89">11.55 ms</td><td title="CV=1.0% | rounds=89">108.6 µs</td><td title="CV=1.0% | rounds=89">11.26 ms</td><td class="ratio-cell faster">1.8x faster</td></tr>
-<tr><td>Render GFMMedium</td><td>zerodep</td><td>mistune</td><td>307.9 µs</td><td>676.9 µs</td><td>3.2K</td><td>1.5K</td><td title="CV=5.5% | rounds=2193">289.8 µs</td><td title="CV=5.5% | rounds=2193">531.0 µs</td><td title="CV=5.5% | rounds=2193">17.0 µs</td><td title="CV=5.5% | rounds=2193">337.7 µs</td><td title="CV=3.4% | rounds=334">640.8 µs</td><td title="CV=3.4% | rounds=334">812.6 µs</td><td title="CV=3.4% | rounds=334">23.2 µs</td><td title="CV=3.4% | rounds=334">720.6 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
+<tr><td>Render (Large)</td><td>zerodep</td><td>mistune</td><td>5.19 ms</td><td>10.99 ms</td><td>192.9</td><td>91.0</td><td title="CV=1.8% | rounds=186">5.05 ms</td><td title="CV=1.8% | rounds=186">5.50 ms</td><td title="CV=1.8% | rounds=186">92.5 µs</td><td title="CV=1.8% | rounds=186">5.33 ms</td><td title="CV=2.3% | rounds=88">10.75 ms</td><td title="CV=2.3% | rounds=88">12.56 ms</td><td title="CV=2.3% | rounds=88">248.9 µs</td><td title="CV=2.3% | rounds=88">11.35 ms</td><td class="ratio-cell faster">2.1x faster</td></tr>
+<tr><td>Render (Medium)</td><td>zerodep</td><td>mistune</td><td>314.4 µs</td><td>772.6 µs</td><td>3.2K</td><td>1.3K</td><td title="CV=3.8% | rounds=1702">299.0 µs</td><td title="CV=3.8% | rounds=1702">452.1 µs</td><td title="CV=3.8% | rounds=1702">12.0 µs</td><td title="CV=3.8% | rounds=1702">336.1 µs</td><td title="CV=3.6% | rounds=175">715.8 µs</td><td title="CV=3.6% | rounds=175">903.2 µs</td><td title="CV=3.6% | rounds=175">28.0 µs</td><td title="CV=3.6% | rounds=175">825.5 µs</td><td class="ratio-cell faster">2.5x faster</td></tr>
+<tr><td>Render (Small)</td><td>zerodep</td><td>mistune</td><td>43.1 µs</td><td>93.7 µs</td><td>23.2K</td><td>10.7K</td><td title="CV=9.1% | rounds=3337">40.4 µs</td><td title="CV=9.1% | rounds=3337">82.4 µs</td><td title="CV=9.1% | rounds=3337">3.9 µs</td><td title="CV=9.1% | rounds=3337">50.6 µs</td><td title="CV=6.5% | rounds=393">88.9 µs</td><td title="CV=6.5% | rounds=393">157.0 µs</td><td title="CV=6.5% | rounds=393">6.1 µs</td><td title="CV=6.5% | rounds=393">103.3 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
+<tr><td>Render GFMLarge</td><td>zerodep</td><td>mistune</td><td>6.05 ms</td><td>12.37 ms</td><td>165.3</td><td>80.8</td><td title="CV=4.1% | rounds=166">5.75 ms</td><td title="CV=4.1% | rounds=166">6.71 ms</td><td title="CV=4.1% | rounds=166">250.1 µs</td><td title="CV=4.1% | rounds=166">6.54 ms</td><td title="CV=123.1% | rounds=90">10.48 ms</td><td title="CV=123.1% | rounds=90">155.21 ms</td><td title="CV=123.1% | rounds=90">15.23 ms</td><td title="CV=123.1% | rounds=90">11.11 ms</td><td class="ratio-cell faster">2.0x faster</td></tr>
+<tr><td>Render GFMMedium</td><td>zerodep</td><td>mistune</td><td>291.1 µs</td><td>660.1 µs</td><td>3.4K</td><td>1.5K</td><td title="CV=5.4% | rounds=2637">275.9 µs</td><td title="CV=5.4% | rounds=2637">535.1 µs</td><td title="CV=5.4% | rounds=2637">15.7 µs</td><td title="CV=5.4% | rounds=2637">308.2 µs</td><td title="CV=4.8% | rounds=349">608.9 µs</td><td title="CV=4.8% | rounds=349">1.07 ms</td><td title="CV=4.8% | rounds=349">31.4 µs</td><td title="CV=4.8% | rounds=349">697.4 µs</td><td class="ratio-cell faster">2.3x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -208,13 +228,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [187.96502566602484, 3069.5847596909534, 22781.43131276961, 165.32007596929122, 3247.5565583765765],
+        data: [192.851073936139, 3180.4571128243774, 23213.388541818444, 165.3337129077813, 3435.279949116198],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "mistune" + ' (ops/s)',
-        data: [87.58647033540436, 1222.1107760340974, 10005.21727578151, 90.1215769945021, 1477.2685370175589],
+        data: [90.97396869414285, 1294.3535483171358, 10676.557995219855, 80.82429791770305, 1514.8393861563752],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -335,6 +355,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

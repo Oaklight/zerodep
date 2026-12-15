@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,32 +145,32 @@ td { white-space: nowrap; }
 <h1>httpclient</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>httpclient</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Async Client Get</td><td>zerodep</td><td>httpx</td><td>1.08 ms</td><td>15.35 ms</td><td>921.7</td><td>65.2</td><td title="CV=10.7% | rounds=680">885.4 µs</td><td title="CV=10.7% | rounds=680">2.65 ms</td><td title="CV=10.7% | rounds=680">115.7 µs</td><td title="CV=10.7% | rounds=680">1.25 ms</td><td title="CV=13.5% | rounds=66">12.71 ms</td><td title="CV=13.5% | rounds=66">22.08 ms</td><td title="CV=13.5% | rounds=66">2.08 ms</td><td title="CV=13.5% | rounds=66">19.65 ms</td><td class="ratio-cell faster">14.1x faster</td></tr>
-<tr><td>Async File Upload</td><td>zerodep</td><td>httpx</td><td>1.41 ms</td><td>15.87 ms</td><td>711.4</td><td>63.0</td><td title="CV=7.3% | rounds=567">1.19 ms</td><td title="CV=7.3% | rounds=567">2.22 ms</td><td title="CV=7.3% | rounds=567">103.3 µs</td><td title="CV=7.3% | rounds=567">1.59 ms</td><td title="CV=12.6% | rounds=63">13.40 ms</td><td title="CV=12.6% | rounds=63">22.10 ms</td><td title="CV=12.6% | rounds=63">2.00 ms</td><td title="CV=12.6% | rounds=63">19.96 ms</td><td class="ratio-cell faster">11.3x faster</td></tr>
-<tr><td>Async Get</td><td>zerodep</td><td>httpx</td><td>1.10 ms</td><td>15.26 ms</td><td>911.9</td><td>65.5</td><td title="CV=8.4% | rounds=634">887.5 µs</td><td title="CV=8.4% | rounds=634">1.45 ms</td><td title="CV=8.4% | rounds=634">92.2 µs</td><td title="CV=8.4% | rounds=634">1.28 ms</td><td title="CV=12.7% | rounds=57">12.83 ms</td><td title="CV=12.7% | rounds=57">21.17 ms</td><td title="CV=12.7% | rounds=57">1.94 ms</td><td title="CV=12.7% | rounds=57">19.61 ms</td><td class="ratio-cell faster">13.9x faster</td></tr>
-<tr><td>Async Post JSON</td><td>zerodep</td><td>httpx</td><td>1.18 ms</td><td>15.40 ms</td><td>845.3</td><td>64.9</td><td title="CV=12.3% | rounds=756">990.2 µs</td><td title="CV=12.3% | rounds=756">4.29 ms</td><td title="CV=12.3% | rounds=756">144.9 µs</td><td title="CV=12.3% | rounds=756">1.36 ms</td><td title="CV=11.7% | rounds=57">12.37 ms</td><td title="CV=11.7% | rounds=57">20.61 ms</td><td title="CV=11.7% | rounds=57">1.81 ms</td><td title="CV=11.7% | rounds=57">19.62 ms</td><td class="ratio-cell faster">13.0x faster</td></tr>
-<tr><td>Async Socks5Get</td><td>zerodep</td><td>httpx</td><td>1.83 ms</td><td>21.74 ms</td><td>545.5</td><td>46.0</td><td title="CV=12.3% | rounds=460">1.58 ms</td><td title="CV=12.3% | rounds=460">6.14 ms</td><td title="CV=12.3% | rounds=460">225.5 µs</td><td title="CV=12.3% | rounds=460">2.00 ms</td><td title="CV=11.4% | rounds=44">18.44 ms</td><td title="CV=11.4% | rounds=44">28.86 ms</td><td title="CV=11.4% | rounds=44">2.47 ms</td><td title="CV=11.4% | rounds=44">25.81 ms</td><td class="ratio-cell faster">11.9x faster</td></tr>
-<tr><td>Async Streaming</td><td>zerodep</td><td>httpx</td><td>1.12 ms</td><td>15.18 ms</td><td>895.8</td><td>65.9</td><td title="CV=12.3% | rounds=722">930.6 µs</td><td title="CV=12.3% | rounds=722">4.11 ms</td><td title="CV=12.3% | rounds=722">137.8 µs</td><td title="CV=12.3% | rounds=722">1.27 ms</td><td title="CV=11.0% | rounds=68">12.56 ms</td><td title="CV=11.0% | rounds=68">19.92 ms</td><td title="CV=11.0% | rounds=68">1.67 ms</td><td title="CV=11.0% | rounds=68">19.40 ms</td><td class="ratio-cell faster">13.6x faster</td></tr>
-<tr><td>Concurrent Async Get</td><td>zerodep[N=10]</td><td>httpx</td><td>7.90 ms</td><td>243.01 ms</td><td>126.6</td><td>4.1</td><td title="CV=6.8% | rounds=74">7.17 ms</td><td title="CV=6.8% | rounds=74">11.72 ms</td><td title="CV=6.8% | rounds=74">541.1 µs</td><td title="CV=6.8% | rounds=74">8.42 ms</td><td title="CV=160.8% | rounds=12">60.80 ms</td><td title="CV=160.8% | rounds=12">1.081 s</td><td title="CV=160.8% | rounds=12">390.77 ms</td><td title="CV=160.8% | rounds=12">1.081 s</td><td class="ratio-cell faster">30.8x faster</td></tr>
-<tr><td>Concurrent Async Get</td><td>zerodep[N=50]</td><td>httpx</td><td>1.127 s</td><td>1.269 s</td><td>0.9</td><td>0.8</td><td title="CV=8.8% | rounds=5">1.027 s</td><td title="CV=8.8% | rounds=5">1.240 s</td><td title="CV=8.8% | rounds=5">99.74 ms</td><td title="CV=8.8% | rounds=5">1.240 s</td><td title="CV=5.1% | rounds=5">1.209 s</td><td title="CV=5.1% | rounds=5">1.381 s</td><td title="CV=5.1% | rounds=5">65.32 ms</td><td title="CV=5.1% | rounds=5">1.381 s</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>Concurrent Async Post</td><td>zerodep</td><td>httpx</td><td>8.77 ms</td><td>83.01 ms</td><td>114.0</td><td>12.0</td><td title="CV=4.8% | rounds=99">7.87 ms</td><td title="CV=4.8% | rounds=99">11.56 ms</td><td title="CV=4.8% | rounds=99">420.3 µs</td><td title="CV=4.8% | rounds=99">9.33 ms</td><td title="CV=11.6% | rounds=11">67.76 ms</td><td title="CV=11.6% | rounds=11">95.95 ms</td><td title="CV=11.6% | rounds=11">9.61 ms</td><td title="CV=11.6% | rounds=11">95.95 ms</td><td class="ratio-cell faster">9.5x faster</td></tr>
-<tr><td>Connection Pool Reuse</td><td>zerodep</td><td>httpx</td><td>61.50 ms</td><td>98.45 ms</td><td>16.3</td><td>10.2</td><td title="CV=2.8% | rounds=17">59.00 ms</td><td title="CV=2.8% | rounds=17">64.63 ms</td><td title="CV=2.8% | rounds=17">1.72 ms</td><td title="CV=2.8% | rounds=17">64.63 ms</td><td title="CV=3.1% | rounds=11">95.26 ms</td><td title="CV=3.1% | rounds=11">105.88 ms</td><td title="CV=3.1% | rounds=11">3.04 ms</td><td title="CV=3.1% | rounds=11">105.88 ms</td><td class="ratio-cell faster">1.6x faster</td></tr>
-<tr><td>Sync Client Get</td><td>zerodep</td><td>httpx</td><td>606.3 µs</td><td>924.0 µs</td><td>1.6K</td><td>1.1K</td><td title="CV=14.4% | rounds=1407">478.5 µs</td><td title="CV=14.4% | rounds=1407">3.17 ms</td><td title="CV=14.4% | rounds=1407">87.4 µs</td><td title="CV=14.4% | rounds=1407">714.4 µs</td><td title="CV=25.3% | rounds=806">777.4 µs</td><td title="CV=25.3% | rounds=806">6.47 ms</td><td title="CV=25.3% | rounds=806">234.0 µs</td><td title="CV=25.3% | rounds=806">1.10 ms</td><td class="ratio-cell faster">1.5x faster</td></tr>
-<tr><td>Sync File Upload</td><td>zerodep</td><td>httpx</td><td>946.7 µs</td><td>6.50 ms</td><td>1.1K</td><td>153.9</td><td title="CV=17.5% | rounds=760">768.7 µs</td><td title="CV=17.5% | rounds=760">5.01 ms</td><td title="CV=17.5% | rounds=760">165.3 µs</td><td title="CV=17.5% | rounds=760">1.08 ms</td><td title="CV=28.4% | rounds=139">5.68 ms</td><td title="CV=28.4% | rounds=139">13.20 ms</td><td title="CV=28.4% | rounds=139">1.84 ms</td><td title="CV=28.4% | rounds=139">12.66 ms</td><td class="ratio-cell faster">6.9x faster</td></tr>
-<tr><td>Sync Get</td><td>zerodep</td><td>httpx</td><td>604.8 µs</td><td>5.98 ms</td><td>1.7K</td><td>167.3</td><td title="CV=9.0% | rounds=666">499.8 µs</td><td title="CV=9.0% | rounds=666">934.6 µs</td><td title="CV=9.0% | rounds=666">54.6 µs</td><td title="CV=9.0% | rounds=666">705.6 µs</td><td title="CV=24.1% | rounds=27">5.22 ms</td><td title="CV=24.1% | rounds=27">12.24 ms</td><td title="CV=24.1% | rounds=27">1.44 ms</td><td title="CV=24.1% | rounds=27">9.13 ms</td><td class="ratio-cell faster">9.9x faster</td></tr>
-<tr><td>Sync Gzip Decompression</td><td>zerodep</td><td>httpx</td><td>659.4 µs</td><td>6.12 ms</td><td>1.5K</td><td>163.5</td><td title="CV=15.7% | rounds=1017">537.5 µs</td><td title="CV=15.7% | rounds=1017">3.35 ms</td><td title="CV=15.7% | rounds=1017">103.8 µs</td><td title="CV=15.7% | rounds=1017">769.0 µs</td><td title="CV=31.3% | rounds=158">5.26 ms</td><td title="CV=31.3% | rounds=158">14.07 ms</td><td title="CV=31.3% | rounds=158">1.92 ms</td><td title="CV=31.3% | rounds=158">12.50 ms</td><td class="ratio-cell faster">9.3x faster</td></tr>
-<tr><td>Sync Post JSON</td><td>zerodep</td><td>httpx</td><td>691.1 µs</td><td>6.15 ms</td><td>1.4K</td><td>162.6</td><td title="CV=16.3% | rounds=1157">550.4 µs</td><td title="CV=16.3% | rounds=1157">3.87 ms</td><td title="CV=16.3% | rounds=1157">112.4 µs</td><td title="CV=16.3% | rounds=1157">802.3 µs</td><td title="CV=32.3% | rounds=164">5.32 ms</td><td title="CV=32.3% | rounds=164">14.59 ms</td><td title="CV=32.3% | rounds=164">1.99 ms</td><td title="CV=32.3% | rounds=164">12.54 ms</td><td class="ratio-cell faster">8.9x faster</td></tr>
-<tr><td>Sync Socks5Get</td><td>zerodep</td><td>httpx</td><td>1.19 ms</td><td>11.85 ms</td><td>839.6</td><td>84.4</td><td title="CV=7.6% | rounds=649">906.0 µs</td><td title="CV=7.6% | rounds=649">1.54 ms</td><td title="CV=7.6% | rounds=649">90.9 µs</td><td title="CV=7.6% | rounds=649">1.34 ms</td><td title="CV=16.3% | rounds=83">10.85 ms</td><td title="CV=16.3% | rounds=83">18.50 ms</td><td title="CV=16.3% | rounds=83">1.93 ms</td><td title="CV=16.3% | rounds=83">18.33 ms</td><td class="ratio-cell faster">10.0x faster</td></tr>
-<tr><td>Sync Socks5Post JSON</td><td>zerodep</td><td>httpx</td><td>42.20 ms</td><td>12.13 ms</td><td>23.7</td><td>82.4</td><td title="CV=0.9% | rounds=24">41.59 ms</td><td title="CV=0.9% | rounds=24">43.04 ms</td><td title="CV=0.9% | rounds=24">364.3 µs</td><td title="CV=0.9% | rounds=24">42.93 ms</td><td title="CV=19.0% | rounds=77">10.87 ms</td><td title="CV=19.0% | rounds=77">21.12 ms</td><td title="CV=19.0% | rounds=77">2.30 ms</td><td title="CV=19.0% | rounds=77">19.05 ms</td><td class="ratio-cell slower">3.5x slower</td></tr>
-<tr><td>Sync Socks5Streaming</td><td>zerodep</td><td>httpx</td><td>1.18 ms</td><td>11.87 ms</td><td>850.1</td><td>84.2</td><td title="CV=15.0% | rounds=672">921.9 µs</td><td title="CV=15.0% | rounds=672">4.39 ms</td><td title="CV=15.0% | rounds=672">177.0 µs</td><td title="CV=15.0% | rounds=672">1.34 ms</td><td title="CV=17.4% | rounds=80">10.77 ms</td><td title="CV=17.4% | rounds=80">19.66 ms</td><td title="CV=17.4% | rounds=80">2.06 ms</td><td title="CV=17.4% | rounds=80">18.16 ms</td><td class="ratio-cell faster">10.1x faster</td></tr>
-<tr><td>Sync Streaming</td><td>zerodep</td><td>httpx</td><td>608.7 µs</td><td>6.06 ms</td><td>1.6K</td><td>165.1</td><td title="CV=13.6% | rounds=1114">503.2 µs</td><td title="CV=13.6% | rounds=1114">2.57 ms</td><td title="CV=13.6% | rounds=1114">82.6 µs</td><td title="CV=13.6% | rounds=1114">710.0 µs</td><td title="CV=32.9% | rounds=166">5.20 ms</td><td title="CV=32.9% | rounds=166">14.64 ms</td><td title="CV=32.9% | rounds=166">1.99 ms</td><td title="CV=32.9% | rounds=166">12.57 ms</td><td class="ratio-cell faster">9.9x faster</td></tr>
+<tr><td>Async Client Get</td><td>zerodep</td><td>httpx</td><td>1.13 ms</td><td>15.26 ms</td><td>886.3</td><td>65.6</td><td title="CV=9.4% | rounds=731">913.1 µs</td><td title="CV=9.4% | rounds=731">1.55 ms</td><td title="CV=9.4% | rounds=731">106.5 µs</td><td title="CV=9.4% | rounds=731">1.33 ms</td><td title="CV=14.5% | rounds=65">11.67 ms</td><td title="CV=14.5% | rounds=65">21.99 ms</td><td title="CV=14.5% | rounds=65">2.21 ms</td><td title="CV=14.5% | rounds=65">18.96 ms</td><td class="ratio-cell faster">13.5x faster</td></tr>
+<tr><td>Async File Upload</td><td>zerodep</td><td>httpx</td><td>1.40 ms</td><td>15.40 ms</td><td>716.3</td><td>64.9</td><td title="CV=13.3% | rounds=589">1.16 ms</td><td title="CV=13.3% | rounds=589">5.23 ms</td><td title="CV=13.3% | rounds=589">185.0 µs</td><td title="CV=13.3% | rounds=589">1.58 ms</td><td title="CV=11.6% | rounds=75">12.82 ms</td><td title="CV=11.6% | rounds=75">22.11 ms</td><td title="CV=11.6% | rounds=75">1.79 ms</td><td title="CV=11.6% | rounds=75">19.32 ms</td><td class="ratio-cell faster">11.0x faster</td></tr>
+<tr><td>Async Get</td><td>zerodep</td><td>httpx</td><td>1.09 ms</td><td>15.38 ms</td><td>919.5</td><td>65.0</td><td title="CV=13.9% | rounds=656">861.3 µs</td><td title="CV=13.9% | rounds=656">4.24 ms</td><td title="CV=13.9% | rounds=656">151.1 µs</td><td title="CV=13.9% | rounds=656">1.25 ms</td><td title="CV=14.3% | rounds=77">12.06 ms</td><td title="CV=14.3% | rounds=77">21.34 ms</td><td title="CV=14.3% | rounds=77">2.21 ms</td><td title="CV=14.3% | rounds=77">20.59 ms</td><td class="ratio-cell faster">14.1x faster</td></tr>
+<tr><td>Async Post JSON</td><td>zerodep</td><td>httpx</td><td>1.19 ms</td><td>14.91 ms</td><td>842.4</td><td>67.1</td><td title="CV=12.0% | rounds=758">962.7 µs</td><td title="CV=12.0% | rounds=758">3.69 ms</td><td title="CV=12.0% | rounds=758">142.2 µs</td><td title="CV=12.0% | rounds=758">1.40 ms</td><td title="CV=12.9% | rounds=69">12.21 ms</td><td title="CV=12.9% | rounds=69">21.82 ms</td><td title="CV=12.9% | rounds=69">1.92 ms</td><td title="CV=12.9% | rounds=69">18.98 ms</td><td class="ratio-cell faster">12.6x faster</td></tr>
+<tr><td>Async Socks5Get</td><td>zerodep</td><td>httpx</td><td>1.82 ms</td><td>21.60 ms</td><td>548.3</td><td>46.3</td><td title="CV=10.0% | rounds=405">1.55 ms</td><td title="CV=10.0% | rounds=405">3.89 ms</td><td title="CV=10.0% | rounds=405">181.6 µs</td><td title="CV=10.0% | rounds=405">2.02 ms</td><td title="CV=16.0% | rounds=47">18.00 ms</td><td title="CV=16.0% | rounds=47">29.82 ms</td><td title="CV=16.0% | rounds=47">3.46 ms</td><td title="CV=16.0% | rounds=47">29.58 ms</td><td class="ratio-cell faster">11.8x faster</td></tr>
+<tr><td>Async Streaming</td><td>zerodep</td><td>httpx</td><td>1.12 ms</td><td>14.79 ms</td><td>895.8</td><td>67.6</td><td title="CV=10.6% | rounds=660">914.6 µs</td><td title="CV=10.6% | rounds=660">2.34 ms</td><td title="CV=10.6% | rounds=660">118.2 µs</td><td title="CV=10.6% | rounds=660">1.32 ms</td><td title="CV=13.2% | rounds=66">11.79 ms</td><td title="CV=13.2% | rounds=66">21.49 ms</td><td title="CV=13.2% | rounds=66">1.96 ms</td><td title="CV=13.2% | rounds=66">18.98 ms</td><td class="ratio-cell faster">13.2x faster</td></tr>
+<tr><td>Concurrent Async Get</td><td>zerodep[N=10]</td><td>httpx</td><td>19.50 ms</td><td>84.21 ms</td><td>51.3</td><td>11.9</td><td title="CV=559.8% | rounds=90">7.04 ms</td><td title="CV=559.8% | rounds=90">1.043 s</td><td title="CV=559.8% | rounds=90">109.14 ms</td><td title="CV=559.8% | rounds=90">8.54 ms</td><td title="CV=14.3% | rounds=13">61.46 ms</td><td title="CV=14.3% | rounds=13">102.37 ms</td><td title="CV=14.3% | rounds=13">12.06 ms</td><td title="CV=14.3% | rounds=13">102.37 ms</td><td class="ratio-cell faster">4.3x faster</td></tr>
+<tr><td>Concurrent Async Get</td><td>zerodep[N=50]</td><td>httpx</td><td>1.075 s</td><td>1.209 s</td><td>0.9</td><td>0.8</td><td title="CV=8.2% | rounds=5">1.022 s</td><td title="CV=8.2% | rounds=5">1.229 s</td><td title="CV=8.2% | rounds=5">88.23 ms</td><td title="CV=8.2% | rounds=5">1.229 s</td><td title="CV=2.6% | rounds=5">1.154 s</td><td title="CV=2.6% | rounds=5">1.234 s</td><td title="CV=2.6% | rounds=5">31.81 ms</td><td title="CV=2.6% | rounds=5">1.234 s</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Concurrent Async Post</td><td>zerodep</td><td>httpx</td><td>17.99 ms</td><td>334.48 ms</td><td>55.6</td><td>3.0</td><td title="CV=539.7% | rounds=106">7.85 ms</td><td title="CV=539.7% | rounds=106">1.008 s</td><td title="CV=539.7% | rounds=106">97.09 ms</td><td title="CV=539.7% | rounds=106">9.02 ms</td><td title="CV=134.7% | rounds=12">65.13 ms</td><td title="CV=134.7% | rounds=12">1.083 s</td><td title="CV=134.7% | rounds=12">450.50 ms</td><td title="CV=134.7% | rounds=12">1.083 s</td><td class="ratio-cell faster">18.6x faster</td></tr>
+<tr><td>Connection Pool Reuse</td><td>zerodep</td><td>httpx</td><td>59.63 ms</td><td>94.56 ms</td><td>16.8</td><td>10.6</td><td title="CV=3.3% | rounds=17">57.48 ms</td><td title="CV=3.3% | rounds=17">64.11 ms</td><td title="CV=3.3% | rounds=17">1.95 ms</td><td title="CV=3.3% | rounds=17">64.11 ms</td><td title="CV=2.2% | rounds=10">91.71 ms</td><td title="CV=2.2% | rounds=10">97.87 ms</td><td title="CV=2.2% | rounds=10">2.05 ms</td><td title="CV=2.2% | rounds=10">97.87 ms</td><td class="ratio-cell faster">1.6x faster</td></tr>
+<tr><td>Sync Client Get</td><td>zerodep</td><td>httpx</td><td>605.6 µs</td><td>893.6 µs</td><td>1.7K</td><td>1.1K</td><td title="CV=17.0% | rounds=1227">484.6 µs</td><td title="CV=17.0% | rounds=1227">3.62 ms</td><td title="CV=17.0% | rounds=1227">103.2 µs</td><td title="CV=17.0% | rounds=1227">708.4 µs</td><td title="CV=21.7% | rounds=866">758.1 µs</td><td title="CV=21.7% | rounds=866">5.07 ms</td><td title="CV=21.7% | rounds=866">193.9 µs</td><td title="CV=21.7% | rounds=866">1.05 ms</td><td class="ratio-cell faster">1.5x faster</td></tr>
+<tr><td>Sync File Upload</td><td>zerodep</td><td>httpx</td><td>927.7 µs</td><td>6.31 ms</td><td>1.1K</td><td>158.5</td><td title="CV=15.3% | rounds=912">755.0 µs</td><td title="CV=15.3% | rounds=912">3.73 ms</td><td title="CV=15.3% | rounds=912">141.6 µs</td><td title="CV=15.3% | rounds=912">1.06 ms</td><td title="CV=24.1% | rounds=151">5.60 ms</td><td title="CV=24.1% | rounds=151">12.53 ms</td><td title="CV=24.1% | rounds=151">1.52 ms</td><td title="CV=24.1% | rounds=151">11.23 ms</td><td class="ratio-cell faster">6.8x faster</td></tr>
+<tr><td>Sync Get</td><td>zerodep</td><td>httpx</td><td>591.9 µs</td><td>5.89 ms</td><td>1.7K</td><td>169.6</td><td title="CV=9.6% | rounds=712">485.6 µs</td><td title="CV=9.6% | rounds=712">926.3 µs</td><td title="CV=9.6% | rounds=712">56.8 µs</td><td title="CV=9.6% | rounds=712">701.8 µs</td><td title="CV=25.2% | rounds=28">5.21 ms</td><td title="CV=25.2% | rounds=28">12.71 ms</td><td title="CV=25.2% | rounds=28">1.49 ms</td><td title="CV=25.2% | rounds=28">8.61 ms</td><td class="ratio-cell faster">10.0x faster</td></tr>
+<tr><td>Sync Gzip Decompression</td><td>zerodep</td><td>httpx</td><td>648.6 µs</td><td>5.98 ms</td><td>1.5K</td><td>167.2</td><td title="CV=18.6% | rounds=1073">524.0 µs</td><td title="CV=18.6% | rounds=1073">4.08 ms</td><td title="CV=18.6% | rounds=1073">120.8 µs</td><td title="CV=18.6% | rounds=1073">768.1 µs</td><td title="CV=31.6% | rounds=165">5.14 ms</td><td title="CV=31.6% | rounds=165">17.72 ms</td><td title="CV=31.6% | rounds=165">1.89 ms</td><td title="CV=31.6% | rounds=165">11.43 ms</td><td class="ratio-cell faster">9.2x faster</td></tr>
+<tr><td>Sync Post JSON</td><td>zerodep</td><td>httpx</td><td>655.5 µs</td><td>6.00 ms</td><td>1.5K</td><td>166.7</td><td title="CV=8.5% | rounds=1172">535.5 µs</td><td title="CV=8.5% | rounds=1172">928.5 µs</td><td title="CV=8.5% | rounds=1172">55.7 µs</td><td title="CV=8.5% | rounds=1172">764.7 µs</td><td title="CV=30.0% | rounds=162">5.25 ms</td><td title="CV=30.0% | rounds=162">13.04 ms</td><td title="CV=30.0% | rounds=162">1.80 ms</td><td title="CV=30.0% | rounds=162">11.76 ms</td><td class="ratio-cell faster">9.2x faster</td></tr>
+<tr><td>Sync Socks5Get</td><td>zerodep</td><td>httpx</td><td>1.20 ms</td><td>11.69 ms</td><td>833.1</td><td>85.5</td><td title="CV=16.4% | rounds=698">932.1 µs</td><td title="CV=16.4% | rounds=698">5.17 ms</td><td title="CV=16.4% | rounds=698">197.0 µs</td><td title="CV=16.4% | rounds=698">1.36 ms</td><td title="CV=16.0% | rounds=83">10.47 ms</td><td title="CV=16.0% | rounds=83">19.00 ms</td><td title="CV=16.0% | rounds=83">1.87 ms</td><td title="CV=16.0% | rounds=83">17.11 ms</td><td class="ratio-cell faster">9.7x faster</td></tr>
+<tr><td>Sync Socks5Post JSON</td><td>zerodep</td><td>httpx</td><td>42.03 ms</td><td>11.86 ms</td><td>23.8</td><td>84.3</td><td title="CV=0.5% | rounds=25">41.72 ms</td><td title="CV=0.5% | rounds=25">42.88 ms</td><td title="CV=0.5% | rounds=25">223.1 µs</td><td title="CV=0.5% | rounds=25">42.20 ms</td><td title="CV=17.1% | rounds=80">10.64 ms</td><td title="CV=17.1% | rounds=80">20.13 ms</td><td title="CV=17.1% | rounds=80">2.02 ms</td><td title="CV=17.1% | rounds=80">17.58 ms</td><td class="ratio-cell slower">3.5x slower</td></tr>
+<tr><td>Sync Socks5Streaming</td><td>zerodep</td><td>httpx</td><td>1.20 ms</td><td>11.59 ms</td><td>833.8</td><td>86.3</td><td title="CV=13.1% | rounds=615">936.0 µs</td><td title="CV=13.1% | rounds=615">3.98 ms</td><td title="CV=13.1% | rounds=615">156.6 µs</td><td title="CV=13.1% | rounds=615">1.39 ms</td><td title="CV=17.5% | rounds=82">10.45 ms</td><td title="CV=17.5% | rounds=82">20.66 ms</td><td title="CV=17.5% | rounds=82">2.03 ms</td><td title="CV=17.5% | rounds=82">17.43 ms</td><td class="ratio-cell faster">9.7x faster</td></tr>
+<tr><td>Sync Streaming</td><td>zerodep</td><td>httpx</td><td>597.7 µs</td><td>5.89 ms</td><td>1.7K</td><td>169.6</td><td title="CV=8.2% | rounds=1160">481.8 µs</td><td title="CV=8.2% | rounds=1160">909.8 µs</td><td title="CV=8.2% | rounds=1160">48.7 µs</td><td title="CV=8.2% | rounds=1160">690.0 µs</td><td title="CV=30.6% | rounds=172">5.14 ms</td><td title="CV=30.6% | rounds=172">13.17 ms</td><td title="CV=30.6% | rounds=172">1.80 ms</td><td title="CV=30.6% | rounds=172">11.73 ms</td><td class="ratio-cell faster">9.9x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -222,13 +242,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [921.6628487137406, 711.4066645974932, 911.9069612118335, 845.3146018546787, 545.5477702968624, 895.8111739237166, 126.56236580006068, 114.01472697829432, 16.259871867963728, 1649.2939648592944, 1056.2558164880065, 1653.5259806638046, 1516.562820984906, 1447.0481374890228, 839.5839941251011, 23.69502168394029, 850.1169184026089, 1642.7683030739402],
+        data: [886.3060129143284, 716.3269751317715, 919.5031881109514, 842.4294851480352, 548.2906747821007, 895.7633155750025, 51.28934763743018, 55.58981067865454, 16.771229246666444, 1651.145715277119, 1077.9802738901913, 1689.4795805203403, 1541.7825595357392, 1525.594971268166, 833.1361259542193, 23.793561615460504, 833.796079990816, 1673.212968160615],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "httpx" + ' (ops/s)',
-        data: [65.16689816283586, 63.01280325643168, 65.51836490632002, 64.91722549216522, 45.99521420841393, 65.87096357348499, 4.115063716227051, 12.047170345023893, 10.157668081164223, 1082.247049677281, 153.86408228998008, 167.33813780145255, 163.5074118131829, 162.579326245083, 84.37708104508289, 82.43754555102741, 84.21706475139923, 165.10327704799576],
+        data: [65.55000194536196, 64.93434025658873, 65.00448883010691, 67.06906192188283, 46.29567477959263, 67.6261673585323, 11.875067754113408, 2.9896875734880153, 10.574969688857381, 1119.130764259228, 158.53542047235993, 169.63551640396733, 167.1972007798994, 166.689061307835, 85.52125088556649, 84.31861185913435, 86.28962046592027, 169.64249052335836],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -349,6 +369,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

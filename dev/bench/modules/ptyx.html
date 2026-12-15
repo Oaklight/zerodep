@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,18 +145,18 @@ td { white-space: nowrap; }
 <h1>ptyx</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>ptyx</h2>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Bulk Output</td><td>ptyx</td><td>11.45 ms</td><td>87.3</td><td title="CV=2.8% | rounds=71">11.03 ms</td><td title="CV=2.8% | rounds=71">13.06 ms</td><td title="CV=2.8% | rounds=71">316.7 µs</td><td title="CV=2.8% | rounds=71">11.99 ms</td></tr>
-<tr><td>Bulk Output</td><td>ptyprocess</td><td>181.66 ms</td><td>5.5</td><td title="CV=1.8% | rounds=6">180.12 ms</td><td title="CV=1.8% | rounds=6">188.35 ms</td><td title="CV=1.8% | rounds=6">3.29 ms</td><td title="CV=1.8% | rounds=6">188.35 ms</td></tr>
-<tr><td>Echo Round Trip</td><td>ptyx</td><td>11.33 ms</td><td>88.2</td><td title="CV=2.7% | rounds=78">10.84 ms</td><td title="CV=2.7% | rounds=78">11.99 ms</td><td title="CV=2.7% | rounds=78">309.2 µs</td><td title="CV=2.7% | rounds=78">11.89 ms</td></tr>
-<tr><td>Echo Round Trip</td><td>ptyprocess</td><td>180.09 ms</td><td>5.6</td><td title="CV=0.1% | rounds=6">179.86 ms</td><td title="CV=0.1% | rounds=6">180.32 ms</td><td title="CV=0.1% | rounds=6">157.7 µs</td><td title="CV=0.1% | rounds=6">180.32 ms</td></tr>
-<tr><td>Spawn Teardown</td><td>ptyx</td><td>11.09 ms</td><td>90.1</td><td title="CV=3.1% | rounds=81">10.61 ms</td><td title="CV=3.1% | rounds=81">12.66 ms</td><td title="CV=3.1% | rounds=81">344.3 µs</td><td title="CV=3.1% | rounds=81">11.73 ms</td></tr>
-<tr><td>Spawn Teardown</td><td>ptyprocess</td><td>181.18 ms</td><td>5.5</td><td title="CV=1.0% | rounds=6">179.85 ms</td><td title="CV=1.0% | rounds=6">184.52 ms</td><td title="CV=1.0% | rounds=6">1.76 ms</td><td title="CV=1.0% | rounds=6">184.52 ms</td></tr>
+<tr><td>Bulk Output</td><td>ptyx</td><td>11.12 ms</td><td>90.0</td><td title="CV=2.4% | rounds=78">10.74 ms</td><td title="CV=2.4% | rounds=78">12.27 ms</td><td title="CV=2.4% | rounds=78">267.8 µs</td><td title="CV=2.4% | rounds=78">11.69 ms</td></tr>
+<tr><td>Bulk Output</td><td>ptyprocess</td><td>179.79 ms</td><td>5.6</td><td title="CV=0.7% | rounds=6">178.20 ms</td><td title="CV=0.7% | rounds=6">181.51 ms</td><td title="CV=0.7% | rounds=6">1.31 ms</td><td title="CV=0.7% | rounds=6">181.51 ms</td></tr>
+<tr><td>Echo Round Trip</td><td>ptyx</td><td>10.80 ms</td><td>92.6</td><td title="CV=3.1% | rounds=79">10.37 ms</td><td title="CV=3.1% | rounds=79">11.86 ms</td><td title="CV=3.1% | rounds=79">333.0 µs</td><td title="CV=3.1% | rounds=79">11.40 ms</td></tr>
+<tr><td>Echo Round Trip</td><td>ptyprocess</td><td>179.88 ms</td><td>5.6</td><td title="CV=0.6% | rounds=6">178.68 ms</td><td title="CV=0.6% | rounds=6">181.44 ms</td><td title="CV=0.6% | rounds=6">1.02 ms</td><td title="CV=0.6% | rounds=6">181.44 ms</td></tr>
+<tr><td>Spawn Teardown</td><td>ptyx</td><td>10.85 ms</td><td>92.2</td><td title="CV=5.0% | rounds=81">10.21 ms</td><td title="CV=5.0% | rounds=81">13.62 ms</td><td title="CV=5.0% | rounds=81">545.3 µs</td><td title="CV=5.0% | rounds=81">11.73 ms</td></tr>
+<tr><td>Spawn Teardown</td><td>ptyprocess</td><td>179.41 ms</td><td>5.6</td><td title="CV=0.8% | rounds=5">176.97 ms</td><td title="CV=0.8% | rounds=5">180.33 ms</td><td title="CV=0.8% | rounds=5">1.40 ms</td><td title="CV=0.8% | rounds=5">180.33 ms</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -300,6 +320,42 @@ var TREND_COLORS = [
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,27 +145,27 @@ td { white-space: nowrap; }
 <h1>png</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>png</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Decode Bmp Medium RGB</td><td>zerodep</td><td>Pillow</td><td>514.6 µs</td><td>80.3 µs</td><td>1.9K</td><td>12.5K</td><td title="CV=2.8% | rounds=1640">498.4 µs</td><td title="CV=2.8% | rounds=1640">820.6 µs</td><td title="CV=2.8% | rounds=1640">14.5 µs</td><td title="CV=2.8% | rounds=1640">532.0 µs</td><td title="CV=6.1% | rounds=4551">76.0 µs</td><td title="CV=6.1% | rounds=4551">131.7 µs</td><td title="CV=6.1% | rounds=4551">4.9 µs</td><td title="CV=6.1% | rounds=4551">88.5 µs</td><td class="ratio-cell slower">6.4x slower</td></tr>
-<tr><td>Decode Large RGBA</td><td>zerodep</td><td>Pillow</td><td>443.63 ms</td><td>29.05 ms</td><td>2.3</td><td>34.4</td><td title="CV=0.1% | rounds=5">443.16 ms</td><td title="CV=0.1% | rounds=5">444.33 ms</td><td title="CV=0.1% | rounds=5">459.0 µs</td><td title="CV=0.1% | rounds=5">444.33 ms</td><td title="CV=0.2% | rounds=33">28.96 ms</td><td title="CV=0.2% | rounds=33">29.33 ms</td><td title="CV=0.2% | rounds=33">70.3 µs</td><td title="CV=0.2% | rounds=33">29.14 ms</td><td class="ratio-cell slower">15.3x slower</td></tr>
-<tr><td>Decode Medium Gray</td><td>zerodep</td><td>Pillow</td><td>5.02 ms</td><td>332.0 µs</td><td>199.3</td><td>3.0K</td><td title="CV=1.3% | rounds=198">4.96 ms</td><td title="CV=1.3% | rounds=198">5.60 ms</td><td title="CV=1.3% | rounds=198">63.8 µs</td><td title="CV=1.3% | rounds=198">5.08 ms</td><td title="CV=2.9% | rounds=2043">318.2 µs</td><td title="CV=2.9% | rounds=2043">410.2 µs</td><td title="CV=2.9% | rounds=2043">9.7 µs</td><td title="CV=2.9% | rounds=2043">346.3 µs</td><td class="ratio-cell slower">15.1x slower</td></tr>
-<tr><td>Decode Medium RGB</td><td>zerodep</td><td>Pillow</td><td>20.29 ms</td><td>1.27 ms</td><td>49.3</td><td>784.7</td><td title="CV=1.2% | rounds=50">20.12 ms</td><td title="CV=1.2% | rounds=50">21.38 ms</td><td title="CV=1.2% | rounds=50">242.4 µs</td><td title="CV=1.2% | rounds=50">20.78 ms</td><td title="CV=1.6% | rounds=710">1.25 ms</td><td title="CV=1.6% | rounds=710">1.51 ms</td><td title="CV=1.6% | rounds=710">20.0 µs</td><td title="CV=1.6% | rounds=710">1.30 ms</td><td class="ratio-cell slower">15.9x slower</td></tr>
-<tr><td>Decode Medium RGBA</td><td>zerodep</td><td>Pillow</td><td>23.76 ms</td><td>1.62 ms</td><td>42.1</td><td>617.1</td><td title="CV=0.5% | rounds=42">23.65 ms</td><td title="CV=0.5% | rounds=42">24.29 ms</td><td title="CV=0.5% | rounds=42">110.3 µs</td><td title="CV=0.5% | rounds=42">23.87 ms</td><td title="CV=1.0% | rounds=570">1.60 ms</td><td title="CV=1.0% | rounds=570">1.80 ms</td><td title="CV=1.0% | rounds=570">16.4 µs</td><td title="CV=1.0% | rounds=570">1.64 ms</td><td class="ratio-cell slower">14.7x slower</td></tr>
-<tr><td>Decode Small RGBA</td><td>zerodep</td><td>Pillow</td><td>1.27 ms</td><td>46.7 µs</td><td>787.4</td><td>21.4K</td><td title="CV=3.0% | rounds=711">1.25 ms</td><td title="CV=3.0% | rounds=711">2.02 ms</td><td title="CV=3.0% | rounds=711">38.2 µs</td><td title="CV=3.0% | rounds=711">1.30 ms</td><td title="CV=8.0% | rounds=3324">42.8 µs</td><td title="CV=8.0% | rounds=3324">102.4 µs</td><td title="CV=8.0% | rounds=3324">3.7 µs</td><td title="CV=8.0% | rounds=3324">55.0 µs</td><td class="ratio-cell slower">27.2x slower</td></tr>
-<tr><td>Encode Bmp Medium RGB</td><td>zerodep</td><td>Pillow</td><td>477.0 µs</td><td>66.1 µs</td><td>2.1K</td><td>15.1K</td><td title="CV=2.7% | rounds=1787">463.2 µs</td><td title="CV=2.7% | rounds=1787">748.3 µs</td><td title="CV=2.7% | rounds=1787">12.7 µs</td><td title="CV=2.7% | rounds=1787">490.5 µs</td><td title="CV=8.7% | rounds=4941">63.5 µs</td><td title="CV=8.7% | rounds=4941">167.8 µs</td><td title="CV=8.7% | rounds=4941">5.8 µs</td><td title="CV=8.7% | rounds=4941">73.6 µs</td><td class="ratio-cell slower">7.2x slower</td></tr>
-<tr><td>Encode Large RGBA</td><td>zerodep</td><td>Pillow</td><td>3.310 s</td><td>190.11 ms</td><td>0.3</td><td>5.3</td><td title="CV=0.2% | rounds=5">3.300 s</td><td title="CV=0.2% | rounds=5">3.318 s</td><td title="CV=0.2% | rounds=5">8.20 ms</td><td title="CV=0.2% | rounds=5">3.318 s</td><td title="CV=0.2% | rounds=6">189.75 ms</td><td title="CV=0.2% | rounds=6">190.89 ms</td><td title="CV=0.2% | rounds=6">417.8 µs</td><td title="CV=0.2% | rounds=6">190.89 ms</td><td class="ratio-cell slower">17.4x slower</td></tr>
-<tr><td>Encode Medium RGBA</td><td>zerodep</td><td>Pillow</td><td>203.73 ms</td><td>11.65 ms</td><td>4.9</td><td>85.9</td><td title="CV=0.2% | rounds=5">203.47 ms</td><td title="CV=0.2% | rounds=5">204.39 ms</td><td title="CV=0.2% | rounds=5">379.8 µs</td><td title="CV=0.2% | rounds=5">204.39 ms</td><td title="CV=1.2% | rounds=85">11.55 ms</td><td title="CV=1.2% | rounds=85">12.55 ms</td><td title="CV=1.2% | rounds=85">145.3 µs</td><td title="CV=1.2% | rounds=85">11.77 ms</td><td class="ratio-cell slower">17.5x slower</td></tr>
-<tr><td>Encode Small RGBA</td><td>zerodep</td><td>Pillow</td><td>11.29 ms</td><td>542.5 µs</td><td>88.6</td><td>1.8K</td><td title="CV=1.0% | rounds=88">11.16 ms</td><td title="CV=1.0% | rounds=88">12.03 ms</td><td title="CV=1.0% | rounds=88">114.2 µs</td><td title="CV=1.0% | rounds=88">11.45 ms</td><td title="CV=1.8% | rounds=1320">528.7 µs</td><td title="CV=1.8% | rounds=1320">653.1 µs</td><td title="CV=1.8% | rounds=1320">9.7 µs</td><td title="CV=1.8% | rounds=1320">558.5 µs</td><td class="ratio-cell slower">20.8x slower</td></tr>
-<tr><td>Matrix Round Trip</td><td>zerodep_encode</td><td>Pillow</td><td>73.49 ms</td><td>2.70 ms</td><td>13.6</td><td>370.7</td><td title="CV=0.3% | rounds=13">73.10 ms</td><td title="CV=0.3% | rounds=13">73.84 ms</td><td title="CV=0.3% | rounds=13">220.8 µs</td><td title="CV=0.3% | rounds=13">73.84 ms</td><td title="CV=1.1% | rounds=352">2.66 ms</td><td title="CV=1.1% | rounds=352">2.90 ms</td><td title="CV=1.1% | rounds=352">29.4 µs</td><td title="CV=1.1% | rounds=352">2.74 ms</td><td class="ratio-cell slower">27.2x slower</td></tr>
-<tr><td>Matrix Round Trip</td><td>zerodep_encode</td><td>Pillow</td><td>73.49 ms</td><td>268.0 µs</td><td>13.6</td><td>3.7K</td><td title="CV=0.3% | rounds=13">73.10 ms</td><td title="CV=0.3% | rounds=13">73.84 ms</td><td title="CV=0.3% | rounds=13">220.8 µs</td><td title="CV=0.3% | rounds=13">73.84 ms</td><td title="CV=3.7% | rounds=2123">255.0 µs</td><td title="CV=3.7% | rounds=2123">355.8 µs</td><td title="CV=3.7% | rounds=2123">9.8 µs</td><td title="CV=3.7% | rounds=2123">283.4 µs</td><td class="ratio-cell slower">274.2x slower</td></tr>
-<tr><td>Matrix Round Trip</td><td>zerodep_decode</td><td>Pillow</td><td>14.65 ms</td><td>2.70 ms</td><td>68.3</td><td>370.7</td><td title="CV=0.8% | rounds=59">14.50 ms</td><td title="CV=0.8% | rounds=59">15.26 ms</td><td title="CV=0.8% | rounds=59">118.2 µs</td><td title="CV=0.8% | rounds=59">14.81 ms</td><td title="CV=1.1% | rounds=352">2.66 ms</td><td title="CV=1.1% | rounds=352">2.90 ms</td><td title="CV=1.1% | rounds=352">29.4 µs</td><td title="CV=1.1% | rounds=352">2.74 ms</td><td class="ratio-cell slower">5.4x slower</td></tr>
-<tr><td>Matrix Round Trip</td><td>zerodep_decode</td><td>Pillow</td><td>14.65 ms</td><td>268.0 µs</td><td>68.3</td><td>3.7K</td><td title="CV=0.8% | rounds=59">14.50 ms</td><td title="CV=0.8% | rounds=59">15.26 ms</td><td title="CV=0.8% | rounds=59">118.2 µs</td><td title="CV=0.8% | rounds=59">14.81 ms</td><td title="CV=3.7% | rounds=2123">255.0 µs</td><td title="CV=3.7% | rounds=2123">355.8 µs</td><td title="CV=3.7% | rounds=2123">9.8 µs</td><td title="CV=3.7% | rounds=2123">283.4 µs</td><td class="ratio-cell slower">54.7x slower</td></tr>
+<tr><td>Decode Bmp Medium RGB</td><td>zerodep</td><td>Pillow</td><td>502.4 µs</td><td>77.9 µs</td><td>2.0K</td><td>12.8K</td><td title="CV=3.1% | rounds=1638">484.3 µs</td><td title="CV=3.1% | rounds=1638">660.0 µs</td><td title="CV=3.1% | rounds=1638">15.3 µs</td><td title="CV=3.1% | rounds=1638">527.7 µs</td><td title="CV=5.4% | rounds=4647">73.4 µs</td><td title="CV=5.4% | rounds=4647">144.0 µs</td><td title="CV=5.4% | rounds=4647">4.2 µs</td><td title="CV=5.4% | rounds=4647">85.2 µs</td><td class="ratio-cell slower">6.5x slower</td></tr>
+<tr><td>Decode Large RGBA</td><td>zerodep</td><td>Pillow</td><td>435.67 ms</td><td>28.03 ms</td><td>2.3</td><td>35.7</td><td title="CV=0.6% | rounds=5">433.27 ms</td><td title="CV=0.6% | rounds=5">439.01 ms</td><td title="CV=0.6% | rounds=5">2.45 ms</td><td title="CV=0.6% | rounds=5">439.01 ms</td><td title="CV=0.8% | rounds=29">27.76 ms</td><td title="CV=0.8% | rounds=29">28.49 ms</td><td title="CV=0.8% | rounds=29">213.5 µs</td><td title="CV=0.8% | rounds=29">28.42 ms</td><td class="ratio-cell slower">15.5x slower</td></tr>
+<tr><td>Decode Medium Gray</td><td>zerodep</td><td>Pillow</td><td>4.89 ms</td><td>324.9 µs</td><td>204.6</td><td>3.1K</td><td title="CV=2.1% | rounds=205">4.78 ms</td><td title="CV=2.1% | rounds=205">5.56 ms</td><td title="CV=2.1% | rounds=205">102.8 µs</td><td title="CV=2.1% | rounds=205">5.06 ms</td><td title="CV=4.2% | rounds=2097">307.6 µs</td><td title="CV=4.2% | rounds=2097">452.0 µs</td><td title="CV=4.2% | rounds=2097">13.8 µs</td><td title="CV=4.2% | rounds=2097">348.1 µs</td><td class="ratio-cell slower">15.0x slower</td></tr>
+<tr><td>Decode Medium RGB</td><td>zerodep</td><td>Pillow</td><td>19.95 ms</td><td>1.25 ms</td><td>50.1</td><td>800.2</td><td title="CV=4.2% | rounds=50">19.46 ms</td><td title="CV=4.2% | rounds=50">25.48 ms</td><td title="CV=4.2% | rounds=50">847.5 µs</td><td title="CV=4.2% | rounds=50">20.47 ms</td><td title="CV=2.1% | rounds=722">1.22 ms</td><td title="CV=2.1% | rounds=722">1.46 ms</td><td title="CV=2.1% | rounds=722">25.9 µs</td><td title="CV=2.1% | rounds=722">1.30 ms</td><td class="ratio-cell slower">16.0x slower</td></tr>
+<tr><td>Decode Medium RGBA</td><td>zerodep</td><td>Pillow</td><td>23.17 ms</td><td>1.57 ms</td><td>43.2</td><td>635.6</td><td title="CV=1.1% | rounds=43">22.85 ms</td><td title="CV=1.1% | rounds=43">23.96 ms</td><td title="CV=1.1% | rounds=43">261.7 µs</td><td title="CV=1.1% | rounds=43">23.67 ms</td><td title="CV=3.3% | rounds=592">1.53 ms</td><td title="CV=3.3% | rounds=592">1.92 ms</td><td title="CV=3.3% | rounds=592">51.4 µs</td><td title="CV=3.3% | rounds=592">1.65 ms</td><td class="ratio-cell slower">14.7x slower</td></tr>
+<tr><td>Decode Small RGBA</td><td>zerodep</td><td>Pillow</td><td>1.23 ms</td><td>45.6 µs</td><td>809.9</td><td>21.9K</td><td title="CV=2.5% | rounds=732">1.20 ms</td><td title="CV=2.5% | rounds=732">1.56 ms</td><td title="CV=2.5% | rounds=732">31.1 µs</td><td title="CV=2.5% | rounds=732">1.29 ms</td><td title="CV=13.7% | rounds=3749">40.6 µs</td><td title="CV=13.7% | rounds=3749">225.7 µs</td><td title="CV=13.7% | rounds=3749">6.3 µs</td><td title="CV=13.7% | rounds=3749">54.9 µs</td><td class="ratio-cell slower">27.1x slower</td></tr>
+<tr><td>Encode Bmp Medium RGB</td><td>zerodep</td><td>Pillow</td><td>466.4 µs</td><td>64.2 µs</td><td>2.1K</td><td>15.6K</td><td title="CV=3.0% | rounds=1918">448.8 µs</td><td title="CV=3.0% | rounds=1918">619.3 µs</td><td title="CV=3.0% | rounds=1918">14.1 µs</td><td title="CV=3.0% | rounds=1918">488.0 µs</td><td title="CV=6.8% | rounds=4662">61.5 µs</td><td title="CV=6.8% | rounds=4662">127.6 µs</td><td title="CV=6.8% | rounds=4662">4.4 µs</td><td title="CV=6.8% | rounds=4662">70.8 µs</td><td class="ratio-cell slower">7.3x slower</td></tr>
+<tr><td>Encode Large RGBA</td><td>zerodep</td><td>Pillow</td><td>3.223 s</td><td>185.98 ms</td><td>0.3</td><td>5.4</td><td title="CV=0.2% | rounds=5">3.216 s</td><td title="CV=0.2% | rounds=5">3.232 s</td><td title="CV=0.2% | rounds=5">5.99 ms</td><td title="CV=0.2% | rounds=5">3.232 s</td><td title="CV=0.7% | rounds=6">184.43 ms</td><td title="CV=0.7% | rounds=6">187.98 ms</td><td title="CV=0.7% | rounds=6">1.27 ms</td><td title="CV=0.7% | rounds=6">187.98 ms</td><td class="ratio-cell slower">17.3x slower</td></tr>
+<tr><td>Encode Medium RGBA</td><td>zerodep</td><td>Pillow</td><td>198.03 ms</td><td>11.33 ms</td><td>5.0</td><td>88.3</td><td title="CV=1.3% | rounds=6">196.20 ms</td><td title="CV=1.3% | rounds=6">203.11 ms</td><td title="CV=1.3% | rounds=6">2.60 ms</td><td title="CV=1.3% | rounds=6">203.11 ms</td><td title="CV=1.2% | rounds=86">11.16 ms</td><td title="CV=1.2% | rounds=86">11.67 ms</td><td title="CV=1.2% | rounds=86">138.3 µs</td><td title="CV=1.2% | rounds=86">11.59 ms</td><td class="ratio-cell slower">17.5x slower</td></tr>
+<tr><td>Encode Small RGBA</td><td>zerodep</td><td>Pillow</td><td>11.08 ms</td><td>529.5 µs</td><td>90.2</td><td>1.9K</td><td title="CV=5.4% | rounds=91">10.79 ms</td><td title="CV=5.4% | rounds=91">16.41 ms</td><td title="CV=5.4% | rounds=91">597.8 µs</td><td title="CV=5.4% | rounds=91">11.36 ms</td><td title="CV=2.8% | rounds=1362">509.9 µs</td><td title="CV=2.8% | rounds=1362">743.3 µs</td><td title="CV=2.8% | rounds=1362">15.1 µs</td><td title="CV=2.8% | rounds=1362">554.2 µs</td><td class="ratio-cell slower">20.9x slower</td></tr>
+<tr><td>Matrix Round Trip</td><td>zerodep_encode</td><td>Pillow</td><td>71.42 ms</td><td>2.64 ms</td><td>14.0</td><td>378.7</td><td title="CV=0.8% | rounds=15">70.40 ms</td><td title="CV=0.8% | rounds=15">72.57 ms</td><td title="CV=0.8% | rounds=15">604.9 µs</td><td title="CV=0.8% | rounds=15">72.57 ms</td><td title="CV=2.0% | rounds=369">2.57 ms</td><td title="CV=2.0% | rounds=369">2.93 ms</td><td title="CV=2.0% | rounds=369">53.6 µs</td><td title="CV=2.0% | rounds=369">2.74 ms</td><td class="ratio-cell slower">27.0x slower</td></tr>
+<tr><td>Matrix Round Trip</td><td>zerodep_encode</td><td>Pillow</td><td>71.42 ms</td><td>261.6 µs</td><td>14.0</td><td>3.8K</td><td title="CV=0.8% | rounds=15">70.40 ms</td><td title="CV=0.8% | rounds=15">72.57 ms</td><td title="CV=0.8% | rounds=15">604.9 µs</td><td title="CV=0.8% | rounds=15">72.57 ms</td><td title="CV=4.7% | rounds=2141">245.4 µs</td><td title="CV=4.7% | rounds=2141">425.9 µs</td><td title="CV=4.7% | rounds=2141">12.2 µs</td><td title="CV=4.7% | rounds=2141">280.5 µs</td><td class="ratio-cell slower">273.0x slower</td></tr>
+<tr><td>Matrix Round Trip</td><td>zerodep_decode</td><td>Pillow</td><td>14.30 ms</td><td>2.64 ms</td><td>69.9</td><td>378.7</td><td title="CV=1.4% | rounds=61">14.05 ms</td><td title="CV=1.4% | rounds=61">14.88 ms</td><td title="CV=1.4% | rounds=61">206.5 µs</td><td title="CV=1.4% | rounds=61">14.65 ms</td><td title="CV=2.0% | rounds=369">2.57 ms</td><td title="CV=2.0% | rounds=369">2.93 ms</td><td title="CV=2.0% | rounds=369">53.6 µs</td><td title="CV=2.0% | rounds=369">2.74 ms</td><td class="ratio-cell slower">5.4x slower</td></tr>
+<tr><td>Matrix Round Trip</td><td>zerodep_decode</td><td>Pillow</td><td>14.30 ms</td><td>261.6 µs</td><td>69.9</td><td>3.8K</td><td title="CV=1.4% | rounds=61">14.05 ms</td><td title="CV=1.4% | rounds=61">14.88 ms</td><td title="CV=1.4% | rounds=61">206.5 µs</td><td title="CV=1.4% | rounds=61">14.65 ms</td><td title="CV=4.7% | rounds=2141">245.4 µs</td><td title="CV=4.7% | rounds=2141">425.9 µs</td><td title="CV=4.7% | rounds=2141">12.2 µs</td><td title="CV=4.7% | rounds=2141">280.5 µs</td><td class="ratio-cell slower">54.7x slower</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -217,13 +237,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [1943.4192907710205, 2.2541132918468323, 199.28652745885168, 49.29283911353108, 42.08238738304526, 787.4479433373401, 2096.4049003423647, 0.30207798747366177, 4.90852022757246, 88.6019446892563, 13.607069542516477],
+        data: [1990.4701466045208, 2.295296273080837, 204.64808061170115, 50.12189263362718, 43.16409391434752, 809.8617448841057, 2144.276715201052, 0.31031007231025026, 5.049702581354825, 90.24900311867293, 14.000748517354014],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "Pillow" + ' (ops/s)',
-        data: [12454.345423728055, 34.42859449095068, 3011.6694007783713, 784.6670974218163, 617.1169273932156, 21429.312861698494, 15134.907112515804, 5.26019935559407, 85.85335634851224, 1843.1880689019665, 3730.686038046705],
+        data: [12840.360459905956, 35.67585679730655, 3077.442547351106, 800.1791372781541, 635.6322512682335, 21922.290770650212, 15587.394199545686, 5.377046402480916, 88.29826893225497, 1888.597174273659, 3822.246704419072],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -344,6 +364,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

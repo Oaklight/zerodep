@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,16 +145,16 @@ td { white-space: nowrap; }
 <h1>tabulate</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>tabulate</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Large Table</td><td>zerodep</td><td>reference</td><td>4.96 ms</td><td>23.15 ms</td><td>201.7</td><td>43.2</td><td title="CV=6.2% | rounds=179">4.81 ms</td><td title="CV=6.2% | rounds=179">7.92 ms</td><td title="CV=6.2% | rounds=179">306.0 µs</td><td title="CV=6.2% | rounds=179">5.02 ms</td><td title="CV=2.1% | rounds=43">22.84 ms</td><td title="CV=2.1% | rounds=43">26.15 ms</td><td title="CV=2.1% | rounds=43">480.0 µs</td><td title="CV=2.1% | rounds=43">23.27 ms</td><td class="ratio-cell faster">4.7x faster</td></tr>
-<tr><td>Medium Table</td><td>zerodep</td><td>reference</td><td>328.6 µs</td><td>1.50 ms</td><td>3.0K</td><td>667.7</td><td title="CV=5.9% | rounds=2345">308.9 µs</td><td title="CV=5.9% | rounds=2345">610.9 µs</td><td title="CV=5.9% | rounds=2345">19.4 µs</td><td title="CV=5.9% | rounds=2345">348.3 µs</td><td title="CV=1.9% | rounds=589">1.43 ms</td><td title="CV=1.9% | rounds=589">1.76 ms</td><td title="CV=1.9% | rounds=589">28.6 µs</td><td title="CV=1.9% | rounds=589">1.54 ms</td><td class="ratio-cell faster">4.6x faster</td></tr>
-<tr><td>Small Table</td><td>zerodep</td><td>reference</td><td>43.6 µs</td><td>144.3 µs</td><td>23.0K</td><td>6.9K</td><td title="CV=9.4% | rounds=7121">39.4 µs</td><td title="CV=9.4% | rounds=7121">146.0 µs</td><td title="CV=9.4% | rounds=7121">4.1 µs</td><td title="CV=9.4% | rounds=7121">50.1 µs</td><td title="CV=5.1% | rounds=1414">135.4 µs</td><td title="CV=5.1% | rounds=1414">239.9 µs</td><td title="CV=5.1% | rounds=1414">7.4 µs</td><td title="CV=5.1% | rounds=1414">155.2 µs</td><td class="ratio-cell faster">3.3x faster</td></tr>
+<tr><td>Large Table</td><td>zerodep</td><td>reference</td><td>4.77 ms</td><td>22.66 ms</td><td>209.7</td><td>44.1</td><td title="CV=1.5% | rounds=186">4.68 ms</td><td title="CV=1.5% | rounds=186">5.01 ms</td><td title="CV=1.5% | rounds=186">71.1 µs</td><td title="CV=1.5% | rounds=186">4.92 ms</td><td title="CV=2.1% | rounds=45">22.16 ms</td><td title="CV=2.1% | rounds=45">25.11 ms</td><td title="CV=2.1% | rounds=45">468.6 µs</td><td title="CV=2.1% | rounds=45">23.05 ms</td><td class="ratio-cell faster">4.8x faster</td></tr>
+<tr><td>Medium Table</td><td>zerodep</td><td>reference</td><td>322.5 µs</td><td>1.47 ms</td><td>3.1K</td><td>679.6</td><td title="CV=6.3% | rounds=2402">309.1 µs</td><td title="CV=6.3% | rounds=2402">595.8 µs</td><td title="CV=6.3% | rounds=2402">20.3 µs</td><td title="CV=6.3% | rounds=2402">341.9 µs</td><td title="CV=4.8% | rounds=538">1.43 ms</td><td title="CV=4.8% | rounds=538">2.29 ms</td><td title="CV=4.8% | rounds=538">70.0 µs</td><td title="CV=4.8% | rounds=538">1.54 ms</td><td class="ratio-cell faster">4.6x faster</td></tr>
+<tr><td>Small Table</td><td>zerodep</td><td>reference</td><td>41.6 µs</td><td>139.0 µs</td><td>24.0K</td><td>7.2K</td><td title="CV=10.7% | rounds=6044">38.0 µs</td><td title="CV=10.7% | rounds=6044">119.1 µs</td><td title="CV=10.7% | rounds=6044">4.4 µs</td><td title="CV=10.7% | rounds=6044">48.1 µs</td><td title="CV=5.5% | rounds=1476">131.8 µs</td><td title="CV=5.5% | rounds=1476">242.6 µs</td><td title="CV=5.5% | rounds=1476">7.7 µs</td><td title="CV=5.5% | rounds=1476">151.0 µs</td><td class="ratio-cell faster">3.3x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -206,13 +226,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [201.67985119583864, 3043.6249039375066, 22955.613250701],
+        data: [209.68196673697935, 3100.988951854041, 24043.1722449666],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "reference" + ' (ops/s)',
-        data: [43.19306275375723, 667.7356914804225, 6928.837952894103],
+        data: [44.12992820152269, 679.6074553995866, 7194.363584609917],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -333,6 +353,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

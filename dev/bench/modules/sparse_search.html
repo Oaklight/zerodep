@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,41 +145,41 @@ td { white-space: nowrap; }
 <h1>sparse_search</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>sparse_search</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Indexing Performance</td><td>index_1k_ours</td><td>rank-bm25</td><td>183.96 ms</td><td>11.23 ms</td><td>5.4</td><td>89.1</td><td title="CV=51.5% | rounds=5">79.14 ms</td><td title="CV=51.5% | rounds=5">257.25 ms</td><td title="CV=51.5% | rounds=5">94.80 ms</td><td title="CV=51.5% | rounds=5">257.25 ms</td><td title="CV=1.0% | rounds=83">11.11 ms</td><td title="CV=1.0% | rounds=83">11.96 ms</td><td title="CV=1.0% | rounds=83">109.4 µs</td><td title="CV=1.0% | rounds=83">11.38 ms</td><td class="ratio-cell slower">16.4x slower</td></tr>
-<tr><td>Large Search Performance</td><td>search_1k_ours</td><td>rank-bm25</td><td>2.6 µs</td><td>355.9 µs</td><td>390.7K</td><td>2.8K</td><td title="CV=28.2% | rounds=55845">2.4 µs</td><td title="CV=28.2% | rounds=55845">99.1 µs</td><td title="CV=28.2% | rounds=55845">722.7 ns</td><td title="CV=28.2% | rounds=55845">2.6 µs</td><td title="CV=4.8% | rounds=1581">336.6 µs</td><td title="CV=4.8% | rounds=1581">532.4 µs</td><td title="CV=4.8% | rounds=1581">17.0 µs</td><td title="CV=4.8% | rounds=1581">368.9 µs</td><td class="ratio-cell faster">139.0x faster</td></tr>
-<tr><td>Scale Search10K</td><td>broad_query_ours</td><td>rank-bm25</td><td>50.78 ms</td><td>3.35 ms</td><td>19.7</td><td>298.4</td><td title="CV=2.4% | rounds=18">49.25 ms</td><td title="CV=2.4% | rounds=18">52.98 ms</td><td title="CV=2.4% | rounds=18">1.20 ms</td><td title="CV=2.4% | rounds=18">52.98 ms</td><td title="CV=1.4% | rounds=177">3.28 ms</td><td title="CV=1.4% | rounds=177">3.86 ms</td><td title="CV=1.4% | rounds=177">48.3 µs</td><td title="CV=1.4% | rounds=177">3.41 ms</td><td class="ratio-cell slower">15.2x slower</td></tr>
-<tr><td>Scale Search10K</td><td>selective_query_ours</td><td>rank-bm25</td><td>136.3 µs</td><td>3.16 ms</td><td>7.3K</td><td>316.0</td><td title="CV=4.5% | rounds=3295">131.0 µs</td><td title="CV=4.5% | rounds=3295">211.5 µs</td><td title="CV=4.5% | rounds=3295">6.1 µs</td><td title="CV=4.5% | rounds=3295">145.9 µs</td><td title="CV=1.7% | rounds=199">3.10 ms</td><td title="CV=1.7% | rounds=199">3.59 ms</td><td title="CV=1.7% | rounds=199">53.6 µs</td><td title="CV=1.7% | rounds=199">3.23 ms</td><td class="ratio-cell faster">23.2x faster</td></tr>
-<tr><td>Scale Search1K</td><td>broad_query_ours</td><td>rank-bm25</td><td>3.69 ms</td><td>283.3 µs</td><td>270.7</td><td>3.5K</td><td title="CV=1.1% | rounds=204">3.62 ms</td><td title="CV=1.1% | rounds=204">3.87 ms</td><td title="CV=1.1% | rounds=204">40.4 µs</td><td title="CV=1.1% | rounds=204">3.78 ms</td><td title="CV=2.9% | rounds=1542">268.9 µs</td><td title="CV=2.9% | rounds=1542">393.7 µs</td><td title="CV=2.9% | rounds=1542">8.2 µs</td><td title="CV=2.9% | rounds=1542">293.7 µs</td><td class="ratio-cell slower">13.0x slower</td></tr>
-<tr><td>Scale Search1K</td><td>selective_query_ours</td><td>rank-bm25</td><td>14.6 µs</td><td>281.3 µs</td><td>68.7K</td><td>3.6K</td><td title="CV=13.8% | rounds=18236">13.8 µs</td><td title="CV=13.8% | rounds=18236">115.6 µs</td><td title="CV=13.8% | rounds=18236">2.0 µs</td><td title="CV=13.8% | rounds=18236">14.8 µs</td><td title="CV=3.1% | rounds=1789">268.3 µs</td><td title="CV=3.1% | rounds=1789">359.7 µs</td><td title="CV=3.1% | rounds=1789">8.6 µs</td><td title="CV=3.1% | rounds=1789">295.3 µs</td><td class="ratio-cell faster">19.3x faster</td></tr>
-<tr><td>Search Performance</td><td>search_ours</td><td>rank-bm25</td><td>2.5 µs</td><td>96.9 µs</td><td>393.7K</td><td>10.3K</td><td title="CV=24.6% | rounds=51473">2.4 µs</td><td title="CV=24.6% | rounds=51473">28.1 µs</td><td title="CV=24.6% | rounds=51473">625.8 ns</td><td title="CV=24.6% | rounds=51473">2.6 µs</td><td title="CV=5.4% | rounds=4524">91.4 µs</td><td title="CV=5.4% | rounds=4524">150.7 µs</td><td title="CV=5.4% | rounds=4524">5.2 µs</td><td title="CV=5.4% | rounds=4524">105.5 µs</td><td class="ratio-cell faster">38.2x faster</td></tr>
+<tr><td>Indexing Performance</td><td>index_1k_ours</td><td>rank-bm25</td><td>161.52 ms</td><td>11.11 ms</td><td>6.2</td><td>90.0</td><td title="CV=52.4% | rounds=5">68.84 ms</td><td title="CV=52.4% | rounds=5">235.03 ms</td><td title="CV=52.4% | rounds=5">84.60 ms</td><td title="CV=52.4% | rounds=5">235.03 ms</td><td title="CV=5.3% | rounds=87">10.73 ms</td><td title="CV=5.3% | rounds=87">14.87 ms</td><td title="CV=5.3% | rounds=87">590.2 µs</td><td title="CV=5.3% | rounds=87">12.19 ms</td><td class="ratio-cell slower">14.5x slower</td></tr>
+<tr><td>Large Search Performance</td><td>search_1k_ours</td><td>rank-bm25</td><td>2.5 µs</td><td>348.3 µs</td><td>400.0K</td><td>2.9K</td><td title="CV=23.1% | rounds=66512">2.3 µs</td><td title="CV=23.1% | rounds=66512">65.9 µs</td><td title="CV=23.1% | rounds=66512">578.2 ns</td><td title="CV=23.1% | rounds=66512">2.6 µs</td><td title="CV=3.5% | rounds=1638">327.3 µs</td><td title="CV=3.5% | rounds=1638">552.0 µs</td><td title="CV=3.5% | rounds=1638">12.3 µs</td><td title="CV=3.5% | rounds=1638">366.0 µs</td><td class="ratio-cell faster">139.3x faster</td></tr>
+<tr><td>Scale Search10K</td><td>broad_query_ours</td><td>rank-bm25</td><td>42.94 ms</td><td>3.29 ms</td><td>23.3</td><td>304.3</td><td title="CV=3.7% | rounds=19">40.92 ms</td><td title="CV=3.7% | rounds=19">46.01 ms</td><td title="CV=3.7% | rounds=19">1.59 ms</td><td title="CV=3.7% | rounds=19">46.01 ms</td><td title="CV=1.9% | rounds=185">3.18 ms</td><td title="CV=1.9% | rounds=185">3.67 ms</td><td title="CV=1.9% | rounds=185">62.4 µs</td><td title="CV=1.9% | rounds=185">3.40 ms</td><td class="ratio-cell slower">13.1x slower</td></tr>
+<tr><td>Scale Search10K</td><td>selective_query_ours</td><td>rank-bm25</td><td>136.1 µs</td><td>3.15 ms</td><td>7.3K</td><td>317.5</td><td title="CV=12.6% | rounds=3512">125.9 µs</td><td title="CV=12.6% | rounds=3512">408.9 µs</td><td title="CV=12.6% | rounds=3512">17.1 µs</td><td title="CV=12.6% | rounds=3512">159.5 µs</td><td title="CV=2.1% | rounds=214">3.06 ms</td><td title="CV=2.1% | rounds=214">3.55 ms</td><td title="CV=2.1% | rounds=214">66.1 µs</td><td title="CV=2.1% | rounds=214">3.26 ms</td><td class="ratio-cell faster">23.1x faster</td></tr>
+<tr><td>Scale Search1K</td><td>broad_query_ours</td><td>rank-bm25</td><td>3.62 ms</td><td>276.1 µs</td><td>276.0</td><td>3.6K</td><td title="CV=7.1% | rounds=160">3.51 ms</td><td title="CV=7.1% | rounds=160">5.73 ms</td><td title="CV=7.1% | rounds=160">257.9 µs</td><td title="CV=7.1% | rounds=160">3.70 ms</td><td title="CV=3.2% | rounds=1724">259.0 µs</td><td title="CV=3.2% | rounds=1724">361.8 µs</td><td title="CV=3.2% | rounds=1724">8.9 µs</td><td title="CV=3.2% | rounds=1724">291.5 µs</td><td class="ratio-cell slower">13.1x slower</td></tr>
+<tr><td>Scale Search1K</td><td>selective_query_ours</td><td>rank-bm25</td><td>14.1 µs</td><td>276.8 µs</td><td>70.7K</td><td>3.6K</td><td title="CV=12.6% | rounds=21494">13.2 µs</td><td title="CV=12.6% | rounds=21494">74.9 µs</td><td title="CV=12.6% | rounds=21494">1.8 µs</td><td title="CV=12.6% | rounds=21494">14.7 µs</td><td title="CV=4.8% | rounds=1961">257.4 µs</td><td title="CV=4.8% | rounds=1961">434.5 µs</td><td title="CV=4.8% | rounds=1961">13.2 µs</td><td title="CV=4.8% | rounds=1961">293.0 µs</td><td class="ratio-cell faster">19.6x faster</td></tr>
+<tr><td>Search Performance</td><td>search_ours</td><td>rank-bm25</td><td>2.5 µs</td><td>95.5 µs</td><td>398.9K</td><td>10.5K</td><td title="CV=21.0% | rounds=61320">2.3 µs</td><td title="CV=21.0% | rounds=61320">25.8 µs</td><td title="CV=21.0% | rounds=61320">526.1 ns</td><td title="CV=21.0% | rounds=61320">2.6 µs</td><td title="CV=6.0% | rounds=5121">89.7 µs</td><td title="CV=6.0% | rounds=5121">172.5 µs</td><td title="CV=6.0% | rounds=5121">5.7 µs</td><td title="CV=6.0% | rounds=5121">104.4 µs</td><td class="ratio-cell faster">38.1x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Calibration Performance</td><td>calibrate_corpus</td><td>909.2 µs</td><td>1.1K</td><td title="CV=5.8% | rounds=1557">849.2 µs</td><td title="CV=5.8% | rounds=1557">1.49 ms</td><td title="CV=5.8% | rounds=1557">52.9 µs</td><td title="CV=5.8% | rounds=1557">943.1 µs</td></tr>
-<tr><td>Calibration Performance</td><td>search_raw</td><td>33.3 µs</td><td>30.0K</td><td title="CV=9.8% | rounds=17255">31.8 µs</td><td title="CV=9.8% | rounds=17255">129.4 µs</td><td title="CV=9.8% | rounds=17255">3.3 µs</td><td title="CV=9.8% | rounds=17255">36.2 µs</td></tr>
-<tr><td>Calibration Performance</td><td>search_calibrated</td><td>62.5 µs</td><td>16.0K</td><td title="CV=7.7% | rounds=10684">59.5 µs</td><td title="CV=7.7% | rounds=10684">239.6 µs</td><td title="CV=7.7% | rounds=10684">4.8 µs</td><td title="CV=7.7% | rounds=10684">72.0 µs</td></tr>
-<tr><td>Indexing Performance</td><td>bm25s</td><td>44.12 ms</td><td>22.7</td><td title="CV=1.8% | rounds=17">43.72 ms</td><td title="CV=1.8% | rounds=17">47.12 ms</td><td title="CV=1.8% | rounds=17">790.1 µs</td><td title="CV=1.8% | rounds=17">47.12 ms</td></tr>
-<tr><td>Large Search Performance</td><td>bm25s</td><td>21.3 µs</td><td>46.9K</td><td title="CV=16.7% | rounds=7788">19.9 µs</td><td title="CV=16.7% | rounds=7788">157.4 µs</td><td title="CV=16.7% | rounds=7788">3.6 µs</td><td title="CV=16.7% | rounds=7788">24.9 µs</td></tr>
-<tr><td>MMRPerformance</td><td>mmr_100_candidates</td><td>3.76 ms</td><td>265.6</td><td title="CV=2.7% | rounds=262">3.68 ms</td><td title="CV=2.7% | rounds=262">4.79 ms</td><td title="CV=2.7% | rounds=262">103.3 µs</td><td title="CV=2.7% | rounds=262">3.81 ms</td></tr>
-<tr><td>MMRPerformance</td><td>mmr_500_candidates</td><td>24.11 ms</td><td>41.5</td><td title="CV=0.6% | rounds=42">23.94 ms</td><td title="CV=0.6% | rounds=42">24.63 ms</td><td title="CV=0.6% | rounds=42">134.1 µs</td><td title="CV=0.6% | rounds=42">24.32 ms</td></tr>
-<tr><td>RRFPerformance</td><td>rrf_2_lists_1000_results</td><td>733.8 µs</td><td>1.4K</td><td title="CV=2.1% | rounds=557">711.2 µs</td><td title="CV=2.1% | rounds=557">853.5 µs</td><td title="CV=2.1% | rounds=557">15.7 µs</td><td title="CV=2.1% | rounds=557">761.6 µs</td></tr>
-<tr><td>RRFPerformance</td><td>rrf_10_lists_100_results</td><td>351.2 µs</td><td>2.8K</td><td title="CV=5.7% | rounds=2205">328.1 µs</td><td title="CV=5.7% | rounds=2205">661.1 µs</td><td title="CV=5.7% | rounds=2205">20.1 µs</td><td title="CV=5.7% | rounds=2205">361.8 µs</td></tr>
-<tr><td>RRFPerformance</td><td>rrf_overlapping_docs</td><td>678.2 µs</td><td>1.5K</td><td title="CV=2.0% | rounds=1223">640.1 µs</td><td title="CV=2.0% | rounds=1223">816.5 µs</td><td title="CV=2.0% | rounds=1223">13.4 µs</td><td title="CV=2.0% | rounds=1223">697.2 µs</td></tr>
-<tr><td>Scale Search10K</td><td>bm25s</td><td>84.7 µs</td><td>11.8K</td><td title="CV=10.7% | rounds=3982">80.3 µs</td><td title="CV=10.7% | rounds=3982">299.6 µs</td><td title="CV=10.7% | rounds=3982">9.0 µs</td><td title="CV=10.7% | rounds=3982">95.2 µs</td></tr>
-<tr><td>Scale Search10K</td><td>bm25s</td><td>252.8 µs</td><td>4.0K</td><td title="CV=7.6% | rounds=2421">232.3 µs</td><td title="CV=7.6% | rounds=2421">419.0 µs</td><td title="CV=7.6% | rounds=2421">19.2 µs</td><td title="CV=7.6% | rounds=2421">274.9 µs</td></tr>
-<tr><td>Scale Search1K</td><td>bm25s</td><td>34.9 µs</td><td>28.7K</td><td title="CV=26.6% | rounds=5541">32.7 µs</td><td title="CV=26.6% | rounds=5541">640.1 µs</td><td title="CV=26.6% | rounds=5541">9.3 µs</td><td title="CV=26.6% | rounds=5541">41.5 µs</td></tr>
-<tr><td>Scale Search1K</td><td>bm25s</td><td>42.8 µs</td><td>23.4K</td><td title="CV=9.7% | rounds=5890">40.5 µs</td><td title="CV=9.7% | rounds=5890">184.2 µs</td><td title="CV=9.7% | rounds=5890">4.1 µs</td><td title="CV=9.7% | rounds=5890">52.2 µs</td></tr>
-<tr><td>Search Performance</td><td>bm25s</td><td>22.5 µs</td><td>44.4K</td><td title="CV=19.0% | rounds=4590">20.3 µs</td><td title="CV=19.0% | rounds=4590">104.2 µs</td><td title="CV=19.0% | rounds=4590">4.3 µs</td><td title="CV=19.0% | rounds=4590">31.7 µs</td></tr>
+<tr><td>Calibration Performance</td><td>calibrate_corpus</td><td>775.4 µs</td><td>1.3K</td><td title="CV=7.0% | rounds=1875">709.9 µs</td><td title="CV=7.0% | rounds=1875">1.47 ms</td><td title="CV=7.0% | rounds=1875">54.6 µs</td><td title="CV=7.0% | rounds=1875">826.1 µs</td></tr>
+<tr><td>Calibration Performance</td><td>search_raw</td><td>32.7 µs</td><td>30.6K</td><td title="CV=9.5% | rounds=15038">30.7 µs</td><td title="CV=9.5% | rounds=15038">94.8 µs</td><td title="CV=9.5% | rounds=15038">3.1 µs</td><td title="CV=9.5% | rounds=15038">35.3 µs</td></tr>
+<tr><td>Calibration Performance</td><td>search_calibrated</td><td>61.0 µs</td><td>16.4K</td><td title="CV=7.0% | rounds=11045">57.6 µs</td><td title="CV=7.0% | rounds=11045">160.4 µs</td><td title="CV=7.0% | rounds=11045">4.3 µs</td><td title="CV=7.0% | rounds=11045">69.3 µs</td></tr>
+<tr><td>Indexing Performance</td><td>bm25s</td><td>42.88 ms</td><td>23.3</td><td title="CV=1.8% | rounds=16">42.00 ms</td><td title="CV=1.8% | rounds=16">45.45 ms</td><td title="CV=1.8% | rounds=16">772.4 µs</td><td title="CV=1.8% | rounds=16">45.45 ms</td></tr>
+<tr><td>Large Search Performance</td><td>bm25s</td><td>20.9 µs</td><td>47.8K</td><td title="CV=15.1% | rounds=8479">19.2 µs</td><td title="CV=15.1% | rounds=8479">144.0 µs</td><td title="CV=15.1% | rounds=8479">3.2 µs</td><td title="CV=15.1% | rounds=8479">23.5 µs</td></tr>
+<tr><td>MMRPerformance</td><td>mmr_100_candidates</td><td>3.70 ms</td><td>270.4</td><td title="CV=1.8% | rounds=268">3.60 ms</td><td title="CV=1.8% | rounds=268">4.05 ms</td><td title="CV=1.8% | rounds=268">68.1 µs</td><td title="CV=1.8% | rounds=268">3.82 ms</td></tr>
+<tr><td>MMRPerformance</td><td>mmr_500_candidates</td><td>23.45 ms</td><td>42.6</td><td title="CV=1.3% | rounds=44">22.96 ms</td><td title="CV=1.3% | rounds=44">24.47 ms</td><td title="CV=1.3% | rounds=44">314.5 µs</td><td title="CV=1.3% | rounds=44">23.98 ms</td></tr>
+<tr><td>RRFPerformance</td><td>rrf_2_lists_1000_results</td><td>713.3 µs</td><td>1.4K</td><td title="CV=2.6% | rounds=1041">681.9 µs</td><td title="CV=2.6% | rounds=1041">841.3 µs</td><td title="CV=2.6% | rounds=1041">18.4 µs</td><td title="CV=2.6% | rounds=1041">749.4 µs</td></tr>
+<tr><td>RRFPerformance</td><td>rrf_10_lists_100_results</td><td>349.7 µs</td><td>2.9K</td><td title="CV=3.7% | rounds=2260">331.1 µs</td><td title="CV=3.7% | rounds=2260">493.3 µs</td><td title="CV=3.7% | rounds=2260">13.0 µs</td><td title="CV=3.7% | rounds=2260">370.8 µs</td></tr>
+<tr><td>RRFPerformance</td><td>rrf_overlapping_docs</td><td>654.2 µs</td><td>1.5K</td><td title="CV=2.4% | rounds=1231">631.1 µs</td><td title="CV=2.4% | rounds=1231">814.7 µs</td><td title="CV=2.4% | rounds=1231">15.6 µs</td><td title="CV=2.4% | rounds=1231">685.5 µs</td></tr>
+<tr><td>Scale Search10K</td><td>bm25s</td><td>82.4 µs</td><td>12.1K</td><td title="CV=7.2% | rounds=4033">77.5 µs</td><td title="CV=7.2% | rounds=4033">248.2 µs</td><td title="CV=7.2% | rounds=4033">5.9 µs</td><td title="CV=7.2% | rounds=4033">92.0 µs</td></tr>
+<tr><td>Scale Search10K</td><td>bm25s</td><td>244.4 µs</td><td>4.1K</td><td title="CV=4.4% | rounds=2596">224.9 µs</td><td title="CV=4.4% | rounds=2596">415.7 µs</td><td title="CV=4.4% | rounds=2596">10.9 µs</td><td title="CV=4.4% | rounds=2596">262.9 µs</td></tr>
+<tr><td>Scale Search1K</td><td>bm25s</td><td>34.1 µs</td><td>29.3K</td><td title="CV=12.1% | rounds=5680">31.6 µs</td><td title="CV=12.1% | rounds=5680">152.5 µs</td><td title="CV=12.1% | rounds=5680">4.1 µs</td><td title="CV=12.1% | rounds=5680">40.7 µs</td></tr>
+<tr><td>Scale Search1K</td><td>bm25s</td><td>43.2 µs</td><td>23.2K</td><td title="CV=22.8% | rounds=5561">38.9 µs</td><td title="CV=22.8% | rounds=5561">235.6 µs</td><td title="CV=22.8% | rounds=5561">9.8 µs</td><td title="CV=22.8% | rounds=5561">52.2 µs</td></tr>
+<tr><td>Search Performance</td><td>bm25s</td><td>21.3 µs</td><td>47.0K</td><td title="CV=14.2% | rounds=5156">19.5 µs</td><td title="CV=14.2% | rounds=5156">82.4 µs</td><td title="CV=14.2% | rounds=5156">3.0 µs</td><td title="CV=14.2% | rounds=5156">24.8 µs</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -230,13 +250,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [5.435867135092354, 390692.21354186436, 7335.597069664284, 68698.23319891354, 393727.60179948824],
+        data: [6.190994321866281, 399985.5814720161, 7346.034459594987, 276.0450787621097, 398910.56554849783],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "rank-bm25" + ' (ops/s)',
-        data: [89.05787882487442, 2810.164059443506, 315.989380717836, 3555.2310065566335, 10317.424340069207],
+        data: [90.01460207562768, 2871.2702782053952, 317.54447263430296, 3621.7676073594125, 10474.864020519162],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -357,6 +377,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

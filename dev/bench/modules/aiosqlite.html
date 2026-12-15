@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,24 +145,24 @@ td { white-space: nowrap; }
 <h1>aiosqlite</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>aiosqlite</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Bulk Insert</td><td>zerodep</td><td>aiosqlite</td><td>3.33 ms</td><td>3.57 ms</td><td>300.0</td><td>280.1</td><td title="CV=9.2% | rounds=261">2.84 ms</td><td title="CV=9.2% | rounds=261">5.71 ms</td><td title="CV=9.2% | rounds=261">307.9 µs</td><td title="CV=9.2% | rounds=261">3.73 ms</td><td title="CV=85.9% | rounds=267">2.99 ms</td><td title="CV=85.9% | rounds=267">53.39 ms</td><td title="CV=85.9% | rounds=267">3.07 ms</td><td title="CV=85.9% | rounds=267">3.76 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>Bulk Select</td><td>zerodep</td><td>aiosqlite</td><td>1.04 ms</td><td>1.00 ms</td><td>958.9</td><td>997.4</td><td title="CV=17.3% | rounds=790">929.6 µs</td><td title="CV=17.3% | rounds=790">2.66 ms</td><td title="CV=17.3% | rounds=790">180.1 µs</td><td title="CV=17.3% | rounds=790">1.17 ms</td><td title="CV=7.9% | rounds=729">915.9 µs</td><td title="CV=7.9% | rounds=729">2.06 ms</td><td title="CV=7.9% | rounds=729">78.9 µs</td><td title="CV=7.9% | rounds=729">1.09 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Concurrent Tasks</td><td>zerodep</td><td>aiosqlite</td><td>138.09 ms</td><td>138.19 ms</td><td>7.2</td><td>7.2</td><td title="CV=0.5% | rounds=8">137.15 ms</td><td title="CV=0.5% | rounds=8">138.91 ms</td><td title="CV=0.5% | rounds=8">717.0 µs</td><td title="CV=0.5% | rounds=8">138.91 ms</td><td title="CV=0.5% | rounds=8">137.12 ms</td><td title="CV=0.5% | rounds=8">139.23 ms</td><td title="CV=0.5% | rounds=8">716.0 µs</td><td title="CV=0.5% | rounds=8">139.23 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Cursor Iteration</td><td>zerodep</td><td>aiosqlite</td><td>44.59 ms</td><td>2.18 ms</td><td>22.4</td><td>458.8</td><td title="CV=8.2% | rounds=24">41.16 ms</td><td title="CV=8.2% | rounds=24">58.68 ms</td><td title="CV=8.2% | rounds=24">3.65 ms</td><td title="CV=8.2% | rounds=24">48.78 ms</td><td title="CV=8.1% | rounds=433">2.06 ms</td><td title="CV=8.1% | rounds=433">5.49 ms</td><td title="CV=8.1% | rounds=433">175.9 µs</td><td title="CV=8.1% | rounds=433">2.34 ms</td><td class="ratio-cell slower">20.5x slower</td></tr>
-<tr><td>Execute Insert</td><td>zerodep</td><td>aiosqlite</td><td>7.29 ms</td><td>7.55 ms</td><td>137.2</td><td>132.4</td><td title="CV=6.4% | rounds=144">6.59 ms</td><td title="CV=6.4% | rounds=144">10.54 ms</td><td title="CV=6.4% | rounds=144">467.8 µs</td><td title="CV=6.4% | rounds=144">8.16 ms</td><td title="CV=5.2% | rounds=129">6.93 ms</td><td title="CV=5.2% | rounds=129">8.85 ms</td><td title="CV=5.2% | rounds=129">389.8 µs</td><td title="CV=5.2% | rounds=129">8.36 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Large Result Fetchall</td><td>zerodep</td><td>aiosqlite</td><td>7.58 ms</td><td>6.16 ms</td><td>132.0</td><td>162.3</td><td title="CV=175.6% | rounds=116">6.07 ms</td><td title="CV=175.6% | rounds=116">149.62 ms</td><td title="CV=175.6% | rounds=116">13.30 ms</td><td title="CV=175.6% | rounds=116">6.64 ms</td><td title="CV=1.9% | rounds=150">5.93 ms</td><td title="CV=1.9% | rounds=150">6.67 ms</td><td title="CV=1.9% | rounds=150">115.8 µs</td><td title="CV=1.9% | rounds=150">6.38 ms</td><td class="ratio-cell slower">1.2x slower</td></tr>
-<tr><td>Large Result Iteration</td><td>zerodep</td><td>aiosqlite</td><td>424.13 ms</td><td>16.41 ms</td><td>2.4</td><td>60.9</td><td title="CV=2.7% | rounds=5">407.03 ms</td><td title="CV=2.7% | rounds=5">438.65 ms</td><td title="CV=2.7% | rounds=5">11.25 ms</td><td title="CV=2.7% | rounds=5">438.65 ms</td><td title="CV=2.4% | rounds=65">15.52 ms</td><td title="CV=2.4% | rounds=65">18.25 ms</td><td title="CV=2.4% | rounds=65">390.5 µs</td><td title="CV=2.4% | rounds=65">16.92 ms</td><td class="ratio-cell slower">25.8x slower</td></tr>
-<tr><td>Large Row Insert</td><td>zerodep</td><td>aiosqlite</td><td>19.01 ms</td><td>18.84 ms</td><td>52.6</td><td>53.1</td><td title="CV=12.0% | rounds=115">11.45 ms</td><td title="CV=12.0% | rounds=115">25.80 ms</td><td title="CV=12.0% | rounds=115">2.27 ms</td><td title="CV=12.0% | rounds=115">20.24 ms</td><td title="CV=13.3% | rounds=115">10.80 ms</td><td title="CV=13.3% | rounds=115">25.69 ms</td><td title="CV=13.3% | rounds=115">2.50 ms</td><td title="CV=13.3% | rounds=115">20.07 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Large Row Select</td><td>zerodep</td><td>aiosqlite</td><td>1.48 ms</td><td>1.40 ms</td><td>675.1</td><td>714.6</td><td title="CV=22.7% | rounds=556">1.35 ms</td><td title="CV=22.7% | rounds=556">6.16 ms</td><td title="CV=22.7% | rounds=556">335.5 µs</td><td title="CV=22.7% | rounds=556">1.56 ms</td><td title="CV=8.2% | rounds=579">1.30 ms</td><td title="CV=8.2% | rounds=579">3.04 ms</td><td title="CV=8.2% | rounds=579">114.9 µs</td><td title="CV=8.2% | rounds=579">1.55 ms</td><td class="ratio-cell slower">1.1x slower</td></tr>
-<tr><td>Mixed Read Write</td><td>zerodep</td><td>aiosqlite</td><td>47.01 ms</td><td>49.00 ms</td><td>21.3</td><td>20.4</td><td title="CV=4.5% | rounds=23">44.48 ms</td><td title="CV=4.5% | rounds=23">52.16 ms</td><td title="CV=4.5% | rounds=23">2.10 ms</td><td title="CV=4.5% | rounds=23">51.81 ms</td><td title="CV=4.0% | rounds=22">45.60 ms</td><td title="CV=4.0% | rounds=22">53.30 ms</td><td title="CV=4.0% | rounds=22">1.98 ms</td><td title="CV=4.0% | rounds=22">51.79 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Single Insert Select</td><td>zerodep</td><td>aiosqlite</td><td>2.64 ms</td><td>2.71 ms</td><td>378.7</td><td>368.9</td><td title="CV=12.6% | rounds=314">2.10 ms</td><td title="CV=12.6% | rounds=314">5.18 ms</td><td title="CV=12.6% | rounds=314">332.5 µs</td><td title="CV=12.6% | rounds=314">3.17 ms</td><td title="CV=9.4% | rounds=362">2.26 ms</td><td title="CV=9.4% | rounds=362">3.72 ms</td><td title="CV=9.4% | rounds=362">254.7 µs</td><td title="CV=9.4% | rounds=362">3.20 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Bulk Insert</td><td>zerodep</td><td>aiosqlite</td><td>2.64 ms</td><td>2.62 ms</td><td>378.2</td><td>382.1</td><td title="CV=64.1% | rounds=371">2.19 ms</td><td title="CV=64.1% | rounds=371">30.71 ms</td><td title="CV=64.1% | rounds=371">1.69 ms</td><td title="CV=64.1% | rounds=371">3.26 ms</td><td title="CV=40.7% | rounds=368">2.25 ms</td><td title="CV=40.7% | rounds=368">17.40 ms</td><td title="CV=40.7% | rounds=368">1.06 ms</td><td title="CV=40.7% | rounds=368">2.82 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Bulk Select</td><td>zerodep</td><td>aiosqlite</td><td>977.7 µs</td><td>965.2 µs</td><td>1.0K</td><td>1.0K</td><td title="CV=15.5% | rounds=835">897.2 µs</td><td title="CV=15.5% | rounds=835">2.37 ms</td><td title="CV=15.5% | rounds=835">151.9 µs</td><td title="CV=15.5% | rounds=835">1.03 ms</td><td title="CV=7.4% | rounds=858">897.1 µs</td><td title="CV=7.4% | rounds=858">2.23 ms</td><td title="CV=7.4% | rounds=858">71.9 µs</td><td title="CV=7.4% | rounds=858">1.05 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Concurrent Tasks</td><td>zerodep</td><td>aiosqlite</td><td>138.12 ms</td><td>144.27 ms</td><td>7.2</td><td>6.9</td><td title="CV=2.7% | rounds=8">135.58 ms</td><td title="CV=2.7% | rounds=8">147.16 ms</td><td title="CV=2.7% | rounds=8">3.76 ms</td><td title="CV=2.7% | rounds=8">147.16 ms</td><td title="CV=12.1% | rounds=8">135.66 ms</td><td title="CV=12.1% | rounds=8">186.41 ms</td><td title="CV=12.1% | rounds=8">17.45 ms</td><td title="CV=12.1% | rounds=8">186.41 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Cursor Iteration</td><td>zerodep</td><td>aiosqlite</td><td>42.18 ms</td><td>2.15 ms</td><td>23.7</td><td>465.0</td><td title="CV=5.2% | rounds=22">39.44 ms</td><td title="CV=5.2% | rounds=22">46.96 ms</td><td title="CV=5.2% | rounds=22">2.18 ms</td><td title="CV=5.2% | rounds=22">46.42 ms</td><td title="CV=8.4% | rounds=451">2.02 ms</td><td title="CV=8.4% | rounds=451">4.94 ms</td><td title="CV=8.4% | rounds=451">180.3 µs</td><td title="CV=8.4% | rounds=451">2.40 ms</td><td class="ratio-cell slower">19.6x slower</td></tr>
+<tr><td>Execute Insert</td><td>zerodep</td><td>aiosqlite</td><td>6.27 ms</td><td>6.75 ms</td><td>159.4</td><td>148.1</td><td title="CV=8.7% | rounds=52">5.77 ms</td><td title="CV=8.7% | rounds=52">8.87 ms</td><td title="CV=8.7% | rounds=52">544.8 µs</td><td title="CV=8.7% | rounds=52">7.29 ms</td><td title="CV=25.3% | rounds=156">6.11 ms</td><td title="CV=25.3% | rounds=156">21.36 ms</td><td title="CV=25.3% | rounds=156">1.71 ms</td><td title="CV=25.3% | rounds=156">7.70 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Large Result Fetchall</td><td>zerodep</td><td>aiosqlite</td><td>7.08 ms</td><td>6.08 ms</td><td>141.3</td><td>164.4</td><td title="CV=149.9% | rounds=140">5.94 ms</td><td title="CV=149.9% | rounds=140">131.69 ms</td><td title="CV=149.9% | rounds=140">10.61 ms</td><td title="CV=149.9% | rounds=140">6.43 ms</td><td title="CV=2.6% | rounds=159">5.89 ms</td><td title="CV=2.6% | rounds=159">6.93 ms</td><td title="CV=2.6% | rounds=159">158.8 µs</td><td title="CV=2.6% | rounds=159">6.42 ms</td><td class="ratio-cell slower">1.2x slower</td></tr>
+<tr><td>Large Result Iteration</td><td>zerodep</td><td>aiosqlite</td><td>441.33 ms</td><td>16.72 ms</td><td>2.3</td><td>59.8</td><td title="CV=5.5% | rounds=5">416.16 ms</td><td title="CV=5.5% | rounds=5">471.78 ms</td><td title="CV=5.5% | rounds=5">24.15 ms</td><td title="CV=5.5% | rounds=5">471.78 ms</td><td title="CV=1.7% | rounds=61">16.24 ms</td><td title="CV=1.7% | rounds=61">18.12 ms</td><td title="CV=1.7% | rounds=61">287.9 µs</td><td title="CV=1.7% | rounds=61">17.11 ms</td><td class="ratio-cell slower">26.4x slower</td></tr>
+<tr><td>Large Row Insert</td><td>zerodep</td><td>aiosqlite</td><td>19.34 ms</td><td>19.46 ms</td><td>51.7</td><td>51.4</td><td title="CV=23.0% | rounds=75">10.13 ms</td><td title="CV=23.0% | rounds=75">39.90 ms</td><td title="CV=23.0% | rounds=75">4.45 ms</td><td title="CV=23.0% | rounds=75">21.07 ms</td><td title="CV=23.5% | rounds=168">9.28 ms</td><td title="CV=23.5% | rounds=168">40.08 ms</td><td title="CV=23.5% | rounds=168">4.57 ms</td><td title="CV=23.5% | rounds=168">20.93 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Large Row Select</td><td>zerodep</td><td>aiosqlite</td><td>1.45 ms</td><td>1.37 ms</td><td>689.8</td><td>728.4</td><td title="CV=20.0% | rounds=581">1.32 ms</td><td title="CV=20.0% | rounds=581">5.81 ms</td><td title="CV=20.0% | rounds=581">289.4 µs</td><td title="CV=20.0% | rounds=581">1.57 ms</td><td title="CV=11.5% | rounds=629">1.29 ms</td><td title="CV=11.5% | rounds=629">4.22 ms</td><td title="CV=11.5% | rounds=629">157.7 µs</td><td title="CV=11.5% | rounds=629">1.46 ms</td><td class="ratio-cell slower">1.1x slower</td></tr>
+<tr><td>Mixed Read Write</td><td>zerodep</td><td>aiosqlite</td><td>32.76 ms</td><td>35.39 ms</td><td>30.5</td><td>28.3</td><td title="CV=12.3% | rounds=32">28.98 ms</td><td title="CV=12.3% | rounds=32">46.60 ms</td><td title="CV=12.3% | rounds=32">4.04 ms</td><td title="CV=12.3% | rounds=32">42.75 ms</td><td title="CV=14.8% | rounds=30">30.52 ms</td><td title="CV=14.8% | rounds=30">56.90 ms</td><td title="CV=14.8% | rounds=30">5.23 ms</td><td title="CV=14.8% | rounds=30">45.63 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Single Insert Select</td><td>zerodep</td><td>aiosqlite</td><td>1.88 ms</td><td>2.12 ms</td><td>532.7</td><td>472.6</td><td title="CV=50.0% | rounds=512">1.48 ms</td><td title="CV=50.0% | rounds=512">17.07 ms</td><td title="CV=50.0% | rounds=512">938.1 µs</td><td title="CV=50.0% | rounds=512">2.15 ms</td><td title="CV=52.7% | rounds=483">1.60 ms</td><td title="CV=52.7% | rounds=483">21.67 ms</td><td title="CV=52.7% | rounds=483">1.11 ms</td><td title="CV=52.7% | rounds=483">2.58 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -214,13 +234,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [299.9829988946658, 958.8647623810571, 7.24151279764557, 22.428573970341215, 137.23595827834959, 132.00511260806113, 2.3577803681138345, 52.61478450079369, 675.1203004576417, 21.271352385837336, 378.7182698433083],
+        data: [378.19157565432226, 1022.8507917034333, 7.240333173017421, 23.706499237947696, 159.42248982310073, 141.291758916865, 2.265858694930333, 51.71291248430051, 689.8326250910262, 30.5295050230845, 532.6506012122593],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "aiosqlite" + ' (ops/s)',
-        data: [280.1108799301348, 997.3946191847216, 7.236534639426843, 458.84571944181, 132.40263735620732, 162.32314214605077, 60.93935232780771, 53.09144891368366, 714.6302619903394, 20.409599529344433, 368.94401296109555],
+        data: [382.0737591295598, 1036.0612442705055, 6.931515651485656, 464.9660657559423, 148.13533845073724, 164.42565087065194, 59.8139415766903, 51.38696574104471, 728.3602698990459, 28.260121106147068, 472.5623656992097],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -341,6 +361,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

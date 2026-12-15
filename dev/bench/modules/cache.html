@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,23 +145,23 @@ td { white-space: nowrap; }
 <h1>cache</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>cache</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Decorator Overhead</td><td>zerodep_lru</td><td>cachetools</td><td>193.0 µs</td><td>220.8 µs</td><td>5.2K</td><td>4.5K</td><td title="CV=3.9% | rounds=2847">181.2 µs</td><td title="CV=3.9% | rounds=2847">305.8 µs</td><td title="CV=3.9% | rounds=2847">7.5 µs</td><td title="CV=3.9% | rounds=2847">203.6 µs</td><td title="CV=4.1% | rounds=2669">211.8 µs</td><td title="CV=4.1% | rounds=2669">310.2 µs</td><td title="CV=4.1% | rounds=2669">9.0 µs</td><td title="CV=4.1% | rounds=2669">234.4 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>Decorator Overhead</td><td>zerodep_ttl</td><td>cachetools</td><td>248.1 µs</td><td>246.4 µs</td><td>4.0K</td><td>4.1K</td><td title="CV=3.4% | rounds=2200">239.4 µs</td><td title="CV=3.4% | rounds=2200">353.3 µs</td><td title="CV=3.4% | rounds=2200">8.5 µs</td><td title="CV=3.4% | rounds=2200">258.8 µs</td><td title="CV=4.1% | rounds=2143">231.8 µs</td><td title="CV=4.1% | rounds=2143">351.8 µs</td><td title="CV=4.1% | rounds=2143">10.2 µs</td><td title="CV=4.1% | rounds=2143">259.9 µs</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Eviction Pressure</td><td>zerodep_lfu</td><td>cachetools</td><td>1.43 ms</td><td>1.51 ms</td><td>699.9</td><td>660.2</td><td title="CV=2.4% | rounds=818">1.34 ms</td><td title="CV=2.4% | rounds=818">1.85 ms</td><td title="CV=2.4% | rounds=818">34.7 µs</td><td title="CV=2.4% | rounds=818">1.47 ms</td><td title="CV=2.6% | rounds=529">1.48 ms</td><td title="CV=2.6% | rounds=529">2.05 ms</td><td title="CV=2.6% | rounds=529">39.0 µs</td><td title="CV=2.6% | rounds=529">1.56 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>Eviction Pressure</td><td>zerodep_lru</td><td>cachetools</td><td>1.33 ms</td><td>1.43 ms</td><td>752.0</td><td>700.1</td><td title="CV=2.1% | rounds=758">1.30 ms</td><td title="CV=2.1% | rounds=758">1.72 ms</td><td title="CV=2.1% | rounds=758">27.4 µs</td><td title="CV=2.1% | rounds=758">1.37 ms</td><td title="CV=3.3% | rounds=695">1.39 ms</td><td title="CV=3.3% | rounds=695">2.38 ms</td><td title="CV=3.3% | rounds=695">47.2 µs</td><td title="CV=3.3% | rounds=695">1.47 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>Key Function</td><td>zerodep_hashkey</td><td>cachetools</td><td>549.8 µs</td><td>569.0 µs</td><td>1.8K</td><td>1.8K</td><td title="CV=2.9% | rounds=1825">514.4 µs</td><td title="CV=2.9% | rounds=1825">837.9 µs</td><td title="CV=2.9% | rounds=1825">15.7 µs</td><td title="CV=2.9% | rounds=1825">570.3 µs</td><td title="CV=6.3% | rounds=1733">541.1 µs</td><td title="CV=6.3% | rounds=1733">886.3 µs</td><td title="CV=6.3% | rounds=1733">35.6 µs</td><td title="CV=6.3% | rounds=1733">589.2 µs</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Key Function</td><td>zerodep_typedkey</td><td>cachetools</td><td>1.10 ms</td><td>1.40 ms</td><td>907.4</td><td>714.6</td><td title="CV=5.8% | rounds=707">1.05 ms</td><td title="CV=5.8% | rounds=707">1.70 ms</td><td title="CV=5.8% | rounds=707">64.0 µs</td><td title="CV=5.8% | rounds=707">1.14 ms</td><td title="CV=1.3% | rounds=578">1.37 ms</td><td title="CV=1.3% | rounds=578">1.58 ms</td><td title="CV=1.3% | rounds=578">18.3 µs</td><td title="CV=1.3% | rounds=578">1.43 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
-<tr><td>LRUGet Set</td><td>zerodep</td><td>cachetools</td><td>762.4 µs</td><td>835.5 µs</td><td>1.3K</td><td>1.2K</td><td title="CV=3.3% | rounds=1483">731.7 µs</td><td title="CV=3.3% | rounds=1483">1.18 ms</td><td title="CV=3.3% | rounds=1483">25.0 µs</td><td title="CV=3.3% | rounds=1483">784.3 µs</td><td title="CV=2.5% | rounds=1473">809.6 µs</td><td title="CV=2.5% | rounds=1473">1.40 ms</td><td title="CV=2.5% | rounds=1473">20.9 µs</td><td title="CV=2.5% | rounds=1473">861.8 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>Mixed Workload</td><td>zerodep</td><td>cachetools</td><td>645.6 µs</td><td>696.9 µs</td><td>1.5K</td><td>1.4K</td><td title="CV=5.6% | rounds=1647">623.2 µs</td><td title="CV=5.6% | rounds=1647">1.26 ms</td><td title="CV=5.6% | rounds=1647">36.1 µs</td><td title="CV=5.6% | rounds=1647">665.7 µs</td><td title="CV=2.7% | rounds=1507">674.4 µs</td><td title="CV=2.7% | rounds=1507">919.8 µs</td><td title="CV=2.7% | rounds=1507">18.7 µs</td><td title="CV=2.7% | rounds=1507">719.2 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
-<tr><td>TTLExpiry</td><td>zerodep</td><td>cachetools</td><td>3.09 ms</td><td>3.09 ms</td><td>324.0</td><td>323.5</td><td title="CV=3.4% | rounds=275">3.01 ms</td><td title="CV=3.4% | rounds=275">3.79 ms</td><td title="CV=3.4% | rounds=275">103.5 µs</td><td title="CV=3.4% | rounds=275">3.13 ms</td><td title="CV=2.9% | rounds=314">3.03 ms</td><td title="CV=2.9% | rounds=314">3.76 ms</td><td title="CV=2.9% | rounds=314">88.5 µs</td><td title="CV=2.9% | rounds=314">3.12 ms</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Threaded Contention</td><td>zerodep</td><td>cachetools</td><td>9.85 ms</td><td>10.70 ms</td><td>101.6</td><td>93.5</td><td title="CV=14.1% | rounds=99">9.51 ms</td><td title="CV=14.1% | rounds=99">23.47 ms</td><td title="CV=14.1% | rounds=99">1.39 ms</td><td title="CV=14.1% | rounds=99">10.01 ms</td><td title="CV=11.6% | rounds=95">10.32 ms</td><td title="CV=11.6% | rounds=95">22.56 ms</td><td title="CV=11.6% | rounds=95">1.24 ms</td><td title="CV=11.6% | rounds=95">10.79 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Decorator Overhead</td><td>zerodep_lru</td><td>cachetools</td><td>187.4 µs</td><td>214.5 µs</td><td>5.3K</td><td>4.7K</td><td title="CV=4.3% | rounds=2823">178.7 µs</td><td title="CV=4.3% | rounds=2823">315.5 µs</td><td title="CV=4.3% | rounds=2823">8.1 µs</td><td title="CV=4.3% | rounds=2823">197.8 µs</td><td title="CV=5.2% | rounds=2790">202.8 µs</td><td title="CV=5.2% | rounds=2790">310.9 µs</td><td title="CV=5.2% | rounds=2790">11.1 µs</td><td title="CV=5.2% | rounds=2790">232.3 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Decorator Overhead</td><td>zerodep_ttl</td><td>cachetools</td><td>241.8 µs</td><td>239.3 µs</td><td>4.1K</td><td>4.2K</td><td title="CV=4.3% | rounds=2358">230.4 µs</td><td title="CV=4.3% | rounds=2358">352.5 µs</td><td title="CV=4.3% | rounds=2358">10.4 µs</td><td title="CV=4.3% | rounds=2358">257.4 µs</td><td title="CV=4.6% | rounds=2116">228.7 µs</td><td title="CV=4.6% | rounds=2116">333.4 µs</td><td title="CV=4.6% | rounds=2116">11.1 µs</td><td title="CV=4.6% | rounds=2116">255.9 µs</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Eviction Pressure</td><td>zerodep_lfu</td><td>cachetools</td><td>1.40 ms</td><td>1.49 ms</td><td>716.1</td><td>671.8</td><td title="CV=2.7% | rounds=853">1.29 ms</td><td title="CV=2.7% | rounds=853">1.80 ms</td><td title="CV=2.7% | rounds=853">38.0 µs</td><td title="CV=2.7% | rounds=853">1.46 ms</td><td title="CV=2.9% | rounds=558">1.44 ms</td><td title="CV=2.9% | rounds=558">1.92 ms</td><td title="CV=2.9% | rounds=558">43.4 µs</td><td title="CV=2.9% | rounds=558">1.56 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Eviction Pressure</td><td>zerodep_lru</td><td>cachetools</td><td>1.32 ms</td><td>1.40 ms</td><td>757.6</td><td>714.4</td><td title="CV=8.6% | rounds=765">1.25 ms</td><td title="CV=8.6% | rounds=765">2.40 ms</td><td title="CV=8.6% | rounds=765">113.1 µs</td><td title="CV=8.6% | rounds=765">1.37 ms</td><td title="CV=2.9% | rounds=735">1.35 ms</td><td title="CV=2.9% | rounds=735">2.01 ms</td><td title="CV=2.9% | rounds=735">41.2 µs</td><td title="CV=2.9% | rounds=735">1.46 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Key Function</td><td>zerodep_hashkey</td><td>cachetools</td><td>554.5 µs</td><td>551.0 µs</td><td>1.8K</td><td>1.8K</td><td title="CV=6.1% | rounds=1678">514.6 µs</td><td title="CV=6.1% | rounds=1678">882.3 µs</td><td title="CV=6.1% | rounds=1678">33.7 µs</td><td title="CV=6.1% | rounds=1678">582.4 µs</td><td title="CV=2.9% | rounds=1803">525.5 µs</td><td title="CV=2.9% | rounds=1803">733.0 µs</td><td title="CV=2.9% | rounds=1803">16.2 µs</td><td title="CV=2.9% | rounds=1803">580.9 µs</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Key Function</td><td>zerodep_typedkey</td><td>cachetools</td><td>1.07 ms</td><td>1.36 ms</td><td>931.4</td><td>735.0</td><td title="CV=2.2% | rounds=748">1.04 ms</td><td title="CV=2.2% | rounds=748">1.18 ms</td><td title="CV=2.2% | rounds=748">24.0 µs</td><td title="CV=2.2% | rounds=748">1.12 ms</td><td title="CV=2.6% | rounds=719">1.31 ms</td><td title="CV=2.6% | rounds=719">1.72 ms</td><td title="CV=2.6% | rounds=719">35.7 µs</td><td title="CV=2.6% | rounds=719">1.42 ms</td><td class="ratio-cell faster">1.3x faster</td></tr>
+<tr><td>LRUGet Set</td><td>zerodep</td><td>cachetools</td><td>745.5 µs</td><td>820.4 µs</td><td>1.3K</td><td>1.2K</td><td title="CV=2.8% | rounds=1615">716.8 µs</td><td title="CV=2.8% | rounds=1615">1.09 ms</td><td title="CV=2.8% | rounds=1615">21.2 µs</td><td title="CV=2.8% | rounds=1615">778.8 µs</td><td title="CV=3.5% | rounds=1491">783.6 µs</td><td title="CV=3.5% | rounds=1491">1.42 ms</td><td title="CV=3.5% | rounds=1491">28.3 µs</td><td title="CV=3.5% | rounds=1491">859.4 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>Mixed Workload</td><td>zerodep</td><td>cachetools</td><td>626.6 µs</td><td>677.0 µs</td><td>1.6K</td><td>1.5K</td><td title="CV=3.1% | rounds=1603">599.1 µs</td><td title="CV=3.1% | rounds=1603">852.0 µs</td><td title="CV=3.1% | rounds=1603">19.1 µs</td><td title="CV=3.1% | rounds=1603">657.5 µs</td><td title="CV=2.8% | rounds=1616">654.1 µs</td><td title="CV=2.8% | rounds=1616">908.5 µs</td><td title="CV=2.8% | rounds=1616">19.1 µs</td><td title="CV=2.8% | rounds=1616">709.7 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
+<tr><td>TTLExpiry</td><td>zerodep</td><td>cachetools</td><td>3.05 ms</td><td>3.05 ms</td><td>327.5</td><td>328.3</td><td title="CV=3.6% | rounds=304">2.98 ms</td><td title="CV=3.6% | rounds=304">4.54 ms</td><td title="CV=3.6% | rounds=304">109.3 µs</td><td title="CV=3.6% | rounds=304">3.09 ms</td><td title="CV=1.2% | rounds=316">2.99 ms</td><td title="CV=1.2% | rounds=316">3.47 ms</td><td title="CV=1.2% | rounds=316">35.9 µs</td><td title="CV=1.2% | rounds=316">3.09 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Threaded Contention</td><td>zerodep</td><td>cachetools</td><td>9.34 ms</td><td>10.24 ms</td><td>107.1</td><td>97.7</td><td title="CV=2.2% | rounds=105">9.05 ms</td><td title="CV=2.2% | rounds=105">10.36 ms</td><td title="CV=2.2% | rounds=105">208.8 µs</td><td title="CV=2.2% | rounds=105">9.67 ms</td><td title="CV=2.0% | rounds=11">9.94 ms</td><td title="CV=2.0% | rounds=11">10.58 ms</td><td title="CV=2.0% | rounds=11">205.8 µs</td><td title="CV=2.0% | rounds=11">10.58 ms</td><td class="ratio-cell faster">1.1x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -213,13 +233,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [5182.681985280429, 752.0271492043314, 1819.006016828813, 1311.5965784364641, 1548.960460611545, 324.0496177657979, 101.55036230352358],
+        data: [5336.261715491585, 757.6112065469996, 1803.4906214899338, 1341.325692093729, 1596.0042743671615, 327.50651693805685, 107.0770608019852],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "cachetools" + ' (ops/s)',
-        data: [4529.800873427246, 700.0605627933493, 1757.4387249930883, 1196.875659208294, 1434.9095255567322, 323.48825236847324, 93.47478649091417],
+        data: [4662.770130589192, 714.3816983053993, 1814.9783087064864, 1218.897465521045, 1477.212212246458, 328.3230088892703, 97.65952988278741],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -340,6 +360,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

@@ -54,7 +54,27 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .5rem; color: var(--accent); }
 }
 .summary-card .num { font-size: 2rem; font-weight: bold; }
 .summary-card .label { font-size: .85rem; color: var(--meta); }
+.filter-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: .75rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-bar input, .filter-bar select {
+  padding: .35rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--card-bg); color: var(--fg);
+  font-size: .9rem;
+}
+.filter-bar input::placeholder { color: var(--meta); }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important; }
+}
 table {
   width: 100%; border-collapse: collapse;
   font-size: .9rem;
@@ -125,16 +145,16 @@ td { white-space: nowrap; }
 <h1>sse</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 4e731c6 | Commit: 4e731c6b | 2026-12-13T01:34:18.482925+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-13T01:34:18.482925+00:00"></span></p>
+<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
 <h2>sse</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Large Stream</td><td>zerodep</td><td>httpx-sse</td><td>2.50 ms</td><td>1.81 ms</td><td>399.7</td><td>553.0</td><td title="CV=4.9% | rounds=329">2.45 ms</td><td title="CV=4.9% | rounds=329">3.94 ms</td><td title="CV=4.9% | rounds=329">122.9 µs</td><td title="CV=4.9% | rounds=329">2.54 ms</td><td title="CV=5.0% | rounds=526">1.73 ms</td><td title="CV=5.0% | rounds=526">2.91 ms</td><td title="CV=5.0% | rounds=526">91.2 µs</td><td title="CV=5.0% | rounds=526">1.86 ms</td><td class="ratio-cell slower">1.4x slower</td></tr>
-<tr><td>Medium Stream</td><td>zerodep</td><td>httpx-sse</td><td>337.0 µs</td><td>264.9 µs</td><td>3.0K</td><td>3.8K</td><td title="CV=4.3% | rounds=2756">325.8 µs</td><td title="CV=4.3% | rounds=2756">671.2 µs</td><td title="CV=4.3% | rounds=2756">14.5 µs</td><td title="CV=4.3% | rounds=2756">350.9 µs</td><td title="CV=5.7% | rounds=3074">256.6 µs</td><td title="CV=5.7% | rounds=3074">510.0 µs</td><td title="CV=5.7% | rounds=3074">15.1 µs</td><td title="CV=5.7% | rounds=3074">279.3 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
-<tr><td>Small Stream</td><td>zerodep</td><td>httpx-sse</td><td>25.4 µs</td><td>17.9 µs</td><td>39.4K</td><td>55.9K</td><td title="CV=10.4% | rounds=17588">23.9 µs</td><td title="CV=10.4% | rounds=17588">94.6 µs</td><td title="CV=10.4% | rounds=17588">2.6 µs</td><td title="CV=10.4% | rounds=17588">25.6 µs</td><td title="CV=13.1% | rounds=16243">17.1 µs</td><td title="CV=13.1% | rounds=16243">87.8 µs</td><td title="CV=13.1% | rounds=16243">2.3 µs</td><td title="CV=13.1% | rounds=16243">17.9 µs</td><td class="ratio-cell slower">1.4x slower</td></tr>
+<tr><td>Large Stream</td><td>zerodep</td><td>httpx-sse</td><td>2.47 ms</td><td>1.77 ms</td><td>405.2</td><td>565.3</td><td title="CV=2.3% | rounds=316">2.37 ms</td><td title="CV=2.3% | rounds=316">2.81 ms</td><td title="CV=2.3% | rounds=316">56.9 µs</td><td title="CV=2.3% | rounds=316">2.56 ms</td><td title="CV=2.3% | rounds=525">1.72 ms</td><td title="CV=2.3% | rounds=525">2.10 ms</td><td title="CV=2.3% | rounds=525">41.0 µs</td><td title="CV=2.3% | rounds=525">1.84 ms</td><td class="ratio-cell slower">1.4x slower</td></tr>
+<tr><td>Medium Stream</td><td>zerodep</td><td>httpx-sse</td><td>326.6 µs</td><td>260.4 µs</td><td>3.1K</td><td>3.8K</td><td title="CV=2.9% | rounds=2692">315.8 µs</td><td title="CV=2.9% | rounds=2692">429.3 µs</td><td title="CV=2.9% | rounds=2692">9.4 µs</td><td title="CV=2.9% | rounds=2692">342.6 µs</td><td title="CV=3.7% | rounds=3550">247.6 µs</td><td title="CV=3.7% | rounds=3550">347.8 µs</td><td title="CV=3.7% | rounds=3550">9.7 µs</td><td title="CV=3.7% | rounds=3550">276.6 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
+<tr><td>Small Stream</td><td>zerodep</td><td>httpx-sse</td><td>24.7 µs</td><td>17.6 µs</td><td>40.4K</td><td>57.0K</td><td title="CV=9.5% | rounds=17850">23.5 µs</td><td title="CV=9.5% | rounds=17850">101.3 µs</td><td title="CV=9.5% | rounds=17850">2.4 µs</td><td title="CV=9.5% | rounds=17850">25.9 µs</td><td title="CV=9.8% | rounds=25539">16.7 µs</td><td title="CV=9.8% | rounds=25539">86.5 µs</td><td title="CV=9.8% | rounds=25539">1.7 µs</td><td title="CV=9.8% | rounds=25539">18.3 µs</td><td class="ratio-cell slower">1.4x slower</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -206,13 +226,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [399.6986675389803, 2967.370922841672, 39446.99060231489],
+        data: [405.1898656752663, 3061.8784432292296, 40414.89793854436],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "httpx-sse" + ' (ops/s)',
-        data: [553.0244942186528, 3775.3614263658746, 55925.4521121634],
+        data: [565.3243331113985, 3840.3768750013737, 56962.747000383526],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }
@@ -333,6 +353,42 @@ new Chart(document.getElementById('chart_0'), {
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 })();
+// Filter: live filter module sections
+(function() {
+  var input = document.getElementById('bench-filter');
+  var kind = document.getElementById('bench-kind');
+  var count = document.getElementById('bench-filter-count');
+  var sections = Array.from(document.querySelectorAll('.module-section'));
+  var total = sections.length;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var k = kind ? kind.value : 'all';
+    var shown = 0;
+    sections.forEach(function (sec) {
+      var text = sec.innerText.toLowerCase();
+      var hasPairs = !!sec.querySelector('table thead th[rowspan="2"]');
+      var matchesText = !q || text.indexOf(q) !== -1;
+      var matchesKind = k === 'all'
+        || (k === 'compare' && hasPairs)
+        || (k === 'standalone' && !hasPairs);
+      var show = matchesText && matchesKind;
+      sec.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    if (count) count.textContent = shown + ' / ' + total + ' modules';
+  }
+  if (input) input.addEventListener('input', apply);
+  if (kind) kind.addEventListener('change', apply);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/'
+        && !/input|select|textarea/i.test((e.target.tagName || '').toLowerCase())) {
+      e.preventDefault();
+      if (input) input.focus();
+    }
+  });
+  apply();
+})();
+
 (function() {
   // Back-to-top button
   var btt = document.getElementById('back-to-top');

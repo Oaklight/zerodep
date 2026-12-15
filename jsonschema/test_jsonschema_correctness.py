@@ -2641,3 +2641,60 @@ class TestBooleanReferenceAndArraySubschemas:
     def test_false_contains_rejects_nonempty_array(self):
         with pytest.raises(SchemaValidationError):
             schema_validate([1], {"contains": False})
+
+    def test_false_ref_sibling_allof_does_not_overwrite_false(self):
+        schema = {
+            "$defs": {"no": False},
+            "$ref": "#/$defs/no",
+            "allOf": [{"type": "object"}],
+        }
+        resolved = resolve_refs(schema)
+        assert iter_errors({}, resolved, resolved=True)
+        assert iter_errors("not-an-object", resolved, resolved=True)
+        with pytest.raises(SchemaValidationError):
+            schema_validate({}, schema)
+
+    def test_merge_allof_false_constraint_rejects_everything(self):
+        result = merge_allof({"allOf": [False]})
+        assert iter_errors("value", result)
+        assert iter_errors(1, result)
+
+    def test_merge_allof_false_with_dict_constraint_stays_false(self):
+        result = merge_allof({"allOf": [False, {"type": "string"}]})
+        assert iter_errors("ok", result)
+        assert iter_errors(1, result)
+
+    def test_merge_allof_true_constraint_is_noop(self):
+        result = merge_allof({"allOf": [True, {"type": "string"}]})
+        assert iter_errors("ok", result) == []
+        assert iter_errors(1, result)
+
+    def test_flatten_schema_preserves_false_allof(self):
+        result = flatten_schema({"allOf": [False]})
+        assert iter_errors("anything", result)
+        assert iter_errors({}, result)
+
+    def test_flatten_false_ref_with_sibling_allof_rejects(self):
+        result = flatten_schema(
+            {
+                "$defs": {"no": False},
+                "$ref": "#/$defs/no",
+                "allOf": [{"type": "object"}],
+            }
+        )
+        assert iter_errors({}, result)
+        assert iter_errors("value", result)
+
+    def test_boolean_anyof_false_and_string_simplifies(self):
+        result = simplify_unions({"anyOf": [False, {"type": "string"}]})
+        assert iter_errors("ok", result) == []
+        assert iter_errors(1, result)
+
+    def test_boolean_anyof_all_false_rejects(self):
+        result = simplify_unions({"anyOf": [False, False]})
+        assert iter_errors("anything", result)
+
+    def test_flatten_boolean_anyof_true_accepts_everything(self):
+        result = flatten_schema({"anyOf": [True, {"type": "string"}]})
+        assert iter_errors(1, result) == []
+        assert iter_errors("ok", result) == []

@@ -1062,6 +1062,23 @@ class TestMalformedWireInputs:
             0xFFFFFFFF,
         ]
 
+    def test_empty_packed_wire_form_is_accepted(self):
+        @message
+        class M:
+            vals: repeated[int32] = field(1)
+            fixed_vals: repeated[fixed32] = field(2)
+
+        assert M.parse(b"\x0a\x00").vals == []
+        assert M.parse(b"\x12\x00").fixed_vals == []
+
+    def test_packed_varint_exact_eof_truncation_is_rejected(self):
+        @message
+        class M:
+            vals: repeated[int32] = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x01\x80")
+
     def test_packed_varint_cannot_overrun_packed_length(self):
         @message
         class M:
@@ -1245,6 +1262,32 @@ class TestMalformedWireInputs:
 
         with pytest.raises(ValueError):
             M.parse(b"\x00\x01")
+
+    def test_nested_message_field_cannot_read_past_its_end(self):
+        @message
+        class Inner:
+            z: int32 = field(1)
+
+        @message
+        class Outer:
+            inner: Inner = field(1)
+            tail: int32 = field(2)
+
+        # Inner claims 1-byte payload (0x80 truncated varint), followed by
+        # a full outer field 2. The nested decoder must not consume the
+        # following outer bytes as continuation bytes.
+        with pytest.raises(ValueError):
+            Outer.parse(b"\x0a\x01\x80" + b"\x10\x01")
+
+    def test_map_entry_unknown_field_cannot_read_past_entry_end(self):
+        @message
+        class M:
+            entries: map_field[str, int32] = field(1)
+
+        # Map entry claims 2 bytes; unknown field 5 LEN claims 3 bytes and
+        # would consume bytes belonging to the outer message.
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x02\x2a\x03ab" + b"\x2a\x03cd")
 
     def test_packed_enum_value_cannot_overrun_packed_length(self):
         class Color(IntEnum):

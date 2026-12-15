@@ -472,3 +472,25 @@ class TestInvalidPaddedCiphertext:
             aes_ecb_decrypt(b"", b"k" * 16)
         with pytest.raises(ValueError):
             aes_cbc_decrypt(b"", b"k" * 16, b"i" * 16)
+
+    @pytest.mark.parametrize("bad", [b"x", b"x" * 15, b"x" * 17, b""])
+    def test_public_ecb_rejects_misaligned_ciphertext(self, bad: bytes):
+        with pytest.raises(ValueError):
+            openssl_ecb_decrypt(bad, b"k" * 16)
+
+    @pytest.mark.parametrize("bad", [b"x", b"x" * 15, b"x" * 17, b""])
+    def test_public_cbc_rejects_misaligned_ciphertext(self, bad: bytes):
+        with pytest.raises(ValueError):
+            openssl_cbc_decrypt(bad, b"k" * 16, b"i" * 16)
+
+    def test_public_rejects_malformed_pkcs7_padding(self):
+        # FIPS-197 / CBC example ciphertexts whose plaintext ends in an
+        # invalid PKCS#7 byte (0x5a and 0x2a respectively).
+        key = bytes.fromhex("2b7e151628aed2a6abf7158809cf4f3c")
+        ecb_ct = bytes.fromhex("69c4e0d86a7b0430d8cdb78070b4c55a")
+        with pytest.raises(ValueError):
+            openssl_ecb_decrypt(ecb_ct, key)
+        iv = bytes.fromhex("000102030405060708090a0b0c0d0e0f")
+        cbc_ct = bytes.fromhex("7649abac8119b246cee98e9b12e9197d")
+        with pytest.raises(ValueError):
+            openssl_cbc_decrypt(cbc_ct, key, iv)

@@ -49,6 +49,7 @@ finally:
 
 sys.path.insert(0, _this_dir)
 from yaml import (
+    YAMLError,
     dump,
     load,
     load_all,
@@ -348,12 +349,15 @@ def test_dump_multiline_scalar_is_indented_under_mapping():
     assert "\n" in text
     assert "tags: |\n" in text
     assert "\n            a" in text
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
 
 
 def test_dump_multiline_scalar_expands_indentation():
     data = {"a": {"b": "line1\nline2\n"}}
     text = dump(data)
     assert "  b: |\n    line1\n    line2\n" in text
+    assert _reference_safe_load(text) == data
     assert load(text) == data
 
 
@@ -438,6 +442,16 @@ def test_nested_sequence_empty_block_scalar_keeps_next_item():
     assert load("top:\n  - |\n    # c\n  - y\n") == {"top": ["# c\n", "y"]}
 
 
+def test_nested_sequence_mapping_empty_block_scalar_keeps_siblings():
+    cases = [
+        "top:\n  - a: |\n    b: 2\n",
+        "top:\n  - a: |\n    # c\n    b: 2\n",
+        "top:\n  - a: |\n      # c\n    b: 2\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
 def test_multiline_dump_whitespace_edge_cases_both_oracles():
     for value in ["\n", "x\ny\n  \n", "\tfoo\nbar\n", " \n", "\n\n"]:
         data = {"a": {"b": value}}
@@ -462,3 +476,35 @@ def test_explicit_block_scalar_indicator_in_compact_sequence_mapping():
 def test_keep_chomp_all_blank_block_scalar_matches_reference():
     assert load("a: |+\n  \n  \n") == {"a": "\n\n"}
     assert load("a: |+\n  \n  \n") == _reference_safe_load("a: |+\n  \n  \n")
+
+
+def test_folded_block_scalar_blank_and_indented_lines_match_reference():
+    cases = [
+        "a: >\n  x\n  y\n",
+        "a: >\n  x\n\n  y\n",
+        "a: >\n  x\n    y\n",
+        "a: >\n  x\n    \n  y\n",
+        "a: >+\n  x\n    \n",
+        "a: >\n  \n  x\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_folded_keep_all_blank_matches_reference():
+    for source in ["a: >+\n\n", "a: >+\n  \n  \n"]:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_invalid_block_scalar_headers_raise_yaml_error():
+    for source in [
+        "a: |#comment\n  x\n",
+        "a: |foo\n  x\n",
+        "a: |--\n  x\n",
+        "a: >|\n  x\n",
+        "a: |0\n  x\n",
+        "- |foo\n  x\n",
+        "|foo\n  x\n",
+    ]:
+        with pytest.raises(YAMLError):
+            load(source)

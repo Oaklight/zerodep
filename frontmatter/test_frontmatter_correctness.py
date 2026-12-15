@@ -1,5 +1,6 @@
 """Correctness tests: zerodep frontmatter vs python-frontmatter."""
 
+import importlib.util
 import io
 import os
 import sys
@@ -21,6 +22,8 @@ from frontmatter import (
 )
 
 pfm = pytest.importorskip("frontmatter", reason="python-frontmatter not installed")
+
+_HAS_TOMLLIB = importlib.util.find_spec("tomllib") is not None
 
 
 # ── Test vectors ──
@@ -434,18 +437,39 @@ def test_body_whitespace_matches_python_frontmatter_reference_behavior():
 def test_json_and_toml_frontmatter_body_behavior_is_explicit():
     assert loads('{"a": 1}\nbody\n').content == "body"
     assert loads('{"a": 1}\n  body  \n').content == "body"
+    if _HAS_TOMLLIB:
+        toml_doc = loads('+++\ntitle = "x"\n+++\n  body  \n')
+        assert toml_doc.metadata == {"title": "x"}
+        assert toml_doc.content == "body"
 
 
 def test_yaml_docstring_example_matches_stripped_content():
     assert loads("---\ntitle: x\n---\nbody\n").content == "body"
 
 
-def test_toml_and_json_frontmatter_body_behavior_is_explicit():
-    assert loads('+++\ntitle = "x"\n+++\n  body  \n').content == "body"
-    assert loads('{"a": 1}\nbody\n').content == "body"
-    assert loads('{"a": 1}\n  body  \n').content == "body"
+def test_adjacent_empty_fences_match_reference():
+    cases = [
+        "---\n---\nbody\n",
+        "---\n---\n\n  body  \n",
+        "---\n---\n",
+    ]
+    if _HAS_TOMLLIB:
+        cases.append("+++\n+++\n  body  \n")
+    for text in cases:
+        ours = loads(text)
+        theirs = pfm.loads(text)
+        assert ours.metadata == theirs.metadata
+        assert ours.content == theirs.content
 
 
 def test_json_dump_consistent_with_yaml_toml_outer_stripping():
-    text = dumps(Document({"a": 1}, "  body  "), handler="json")
-    assert text.endswith("  body") and not text.endswith("body  ")
+    handlers = ["yaml", "json"]
+    if _HAS_TOMLLIB:
+        handlers.append("toml")
+    for handler in handlers:
+        text = dumps(Document({"a": 1}, "  body  "), handler=handler)
+        assert text.endswith("  body"), (handler, text)
+        assert not text.endswith("body  "), (handler, text)
+        restored = loads(text, handler=handler)
+        assert restored.metadata == {"a": 1}
+        assert restored.content == "body"

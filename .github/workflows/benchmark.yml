@@ -188,8 +188,16 @@ jobs:
           cp bench-output/index.html gh-pages-wt/dev/bench/index.html
           cp bench-output/history.html gh-pages-wt/dev/bench/history.html
           cp bench-output/modules/*.html gh-pages-wt/dev/bench/modules/
+          # Prune and alias-rewrite the history file in place (no-op if small).
+          python _scripts/migrate_bench_data.py \
+            --file gh-pages-wt/dev/bench/data.js \
+            --keep 100 \
+            --archive gh-pages-wt/dev/bench/data-archive.js \
+            --write
+          # Regenerate redirect stubs for renamed modules (search->sparse_search etc).
+          python _scripts/generate_bench_redirects.py gh-pages-wt
           cd gh-pages-wt
-          git add dev/bench/index.html dev/bench/history.html dev/bench/modules/
+          git add dev/bench/index.html dev/bench/history.html dev/bench/modules/ dev/bench/data.js dev/bench/data-archive.js
           if git diff --cached --quiet; then
             echo "No changes to report"
           else

@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.5.0"
+# version = "0.5.1"
 # deps = []
 # tier = "medium"
 # category = "crypto"
@@ -138,7 +138,7 @@ def _pkcs7_pad(data: bytes) -> bytes:
 
 def _pkcs7_unpad(data: bytes) -> bytes:
     if not data:
-        return data
+        raise ValueError("invalid PKCS7 padding")
     pad_len = data[-1]
     if not (1 <= pad_len <= _BLOCK):
         raise ValueError("invalid PKCS7 padding")
@@ -400,6 +400,8 @@ def _py_aes_ecb_decrypt(data: bytes, key: bytes) -> bytes:
         ValueError: If padding is invalid.
     """
     _validate_key(key)
+    if not data or len(data) % _BLOCK:
+        raise ValueError("ciphertext must be a non-empty multiple of 16 bytes")
     rk = _expand_key(key)
     out = bytearray()
     for i in range(0, len(data), _BLOCK):
@@ -449,6 +451,8 @@ def _py_aes_cbc_decrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
     """
     _validate_key(key)
     _validate_iv(iv)
+    if not data or len(data) % _BLOCK:
+        raise ValueError("ciphertext must be a non-empty multiple of 16 bytes")
     rk = _expand_key(key)
     out = bytearray()
     prev = iv

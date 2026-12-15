@@ -1,6 +1,10 @@
 {
   "version": "1",
+<<<<<<< HEAD
   "generated": "2026-12-15T03:38:19.192393+00:00",
+=======
+  "generated": "2026-12-15T19:26:01.105804+00:00",
+>>>>>>> b2e450a (fix: validate malformed inputs and async HTTP framing)
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -38,12 +42,12 @@
         "aes/aes.py"
       ],
       "primary_file": "aes/aes.py",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "deps": [],
       "tier": "medium",
       "category": "crypto",
-      "last_updated": "2026-04-20T23:52:13+08:00",
-      "content_hash": "b09c080a243ceee4f955f5c5eb88c05ecbc022e17d0177c22d01662584e5ecb3"
+      "last_updated": "2026-12-15T12:54:31-06:00",
+      "content_hash": "f8d41f7eadcd0d5ee1b470a3ae9979ab8d053984d19c715af8073ad42815f4e6"
     },
     "aiosqlite": {
       "description": "Async wrapper for sqlite3 — dedicated worker thread, zero dependencies",
@@ -189,12 +193,12 @@
         "httpclient/httpclient.py"
       ],
       "primary_file": "httpclient/httpclient.py",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-02T21:48:51-06:00",
-      "content_hash": "a2c34895b77fe4c4e157d76b86193e819a8300f6158357e275fa3c7b4eacd9d8"
+      "last_updated": "2026-12-15T12:54:31-06:00",
+      "content_hash": "be4fe4681e6d9c63559bbba6c6b3f5ffa306094097a2585f77b83097afffab6a"
     },
     "httpserver": {
       "description": "Zero-dependency async HTTP server with decorator-based routing",
@@ -228,12 +232,12 @@
         "jsonschema/jsonschema.py"
       ],
       "primary_file": "jsonschema/jsonschema.py",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "deps": [],
       "tier": "subsystem",
       "category": "validation",
-      "last_updated": "2026-11-07T17:37:58-06:00",
-      "content_hash": "627564aeda9dd450e788ab73a2afe263ad14fcf81f650e2d9115a41e359f1b55"
+      "last_updated": "2026-12-15T12:54:31-06:00",
+      "content_hash": "d5ca3f64c409f17c498a9ff6172a4b8ac412a5ac9b06227391e2d75df208ad1b"
     },
     "jsonx": {
       "description": "Extended JSON parser — zero dependencies, stdlib only, Python 3.10+",
@@ -375,12 +379,12 @@
         "protobuf/protobuf.py"
       ],
       "primary_file": "protobuf/protobuf.py",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "deps": [],
       "tier": "subsystem",
       "category": "serialization",
-      "last_updated": "2026-04-27T19:31:53+00:00",
-      "content_hash": "73b7b33609328df497b8d8639233e94f2c3bd4c46cbe7d9dbacfce51f1ebc700"
+      "last_updated": "2026-12-15T12:54:31-06:00",
+      "content_hash": "a9615753bcde7213697c345bc277292acc54858b04015ae4e151caa743ff2463"
     },
     "ptyx": {
       "description": "Async pseudo-terminal transport — zero dependencies, stdlib only, Python 3.10+",

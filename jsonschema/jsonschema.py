@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.4"
+# version = "0.4.5"
 # deps = []
 # tier = "subsystem"
 # category = "validation"
@@ -156,15 +156,15 @@ def _collect_defs(schema: dict[str, Any]) -> dict[str, Any]:
     return defs
 
 
-def _resolve_ref(ref: str, root: dict[str, Any]) -> dict[str, Any]:
+def _resolve_ref(ref: str, root: dict[str, Any]) -> dict[str, Any] | bool | None:
     """Resolve a ``$ref`` JSON Pointer against the document *root*.
 
     Supports any local JSON Pointer (RFC 6901) fragment, e.g.
     ``#/$defs/Name``, ``#/definitions/Name``, ``#/components/schemas/Foo``.
-    Returns ``{}`` for unresolvable or non-dict targets.
+    Returns ``None`` for unresolvable targets; a bool target is preserved.
     """
     if not ref.startswith("#/"):
-        return {}
+        return None
     pointer = ref[2:]  # strip "#/"
     segments = [s.replace("~1", "/").replace("~0", "~") for s in pointer.split("/")]
     node: Any = root
@@ -172,8 +172,8 @@ def _resolve_ref(ref: str, root: dict[str, Any]) -> dict[str, Any]:
         if isinstance(node, dict) and seg in node:
             node = node[seg]
         else:
-            return {}
-    return node if isinstance(node, dict) else {}
+            return None
+    return node if isinstance(node, (dict, bool)) else None
 
 
 #: ``scheme://user:password@`` — an absolute URL with userinfo.
@@ -268,7 +268,9 @@ class _ExpansionBudget:
         self.expansions = 0
         self.nodes = 0
         # (ref, resolution stack) -> (inlined target, logical node count)
-        self.memo: dict[tuple[str, frozenset[str]], tuple[dict[str, Any], int]] = {}
+        self.memo: dict[
+            tuple[str, frozenset[str]], tuple[dict[str, Any] | bool, int]
+        ] = {}
 
     def note_expansion(self, ref: str, stack_size: int) -> None:
         """Count one target expansion and its memo-key overhead.
@@ -301,7 +303,7 @@ def _inline_refs(
     root: dict[str, Any],
     _seen: frozenset[str] | None = None,
     _budget: _ExpansionBudget | None = None,
-) -> dict[str, Any]:
+) -> Any:
     """Recursively inline all ``$ref`` pointers in *schema*.
 
     *root* is the top-level document used for JSON Pointer resolution.
@@ -336,7 +338,7 @@ def _inline_refs(
         return _shallow_mapping(siblings, _budget)
 
     resolved = _resolve_ref(ref, root)
-    if not resolved:
+    if resolved is None:
         warnings.warn(
             f"Unresolvable $ref: {_redact_userinfo(ref)!r} — dropped",
             stacklevel=2,
@@ -349,7 +351,11 @@ def _inline_refs(
     if cached is None:
         _budget.note_expansion(ref, len(seen))
         before = _budget.nodes
-        base = _inline_refs(copy.deepcopy(resolved), root, seen, _budget)
+        if isinstance(resolved, bool):
+            _budget.spend(1)
+            base = resolved
+        else:
+            base = _inline_refs(copy.deepcopy(resolved), root, seen, _budget)
         _budget.memo[cache_key] = (base, _budget.nodes - before)
     else:
         base, size = cached
@@ -362,6 +368,16 @@ def _inline_refs(
     # Sibling keys override the target at the top level.  Expanding each value
     # separately gives the same result as merging first and inlining the
     # merged dict, because inlining is a per-value recursion.
+    if isinstance(base, bool):
+        if not siblings:
+            return base
+        merged_siblings = {
+            key: _inline_value(value, root, seen, _budget)
+            for key, value in siblings.items()
+        }
+        if base is True:
+            return merged_siblings
+        return {"allOf": [False], **merged_siblings}
     merged = dict(base)
     for key, value in siblings.items():
         merged[key] = _inline_value(value, root, seen, _budget)
@@ -1197,7 +1213,7 @@ def _check_array_items(
     if prefix_items and isinstance(prefix_items, list):
         for i in range(min(len(prefix_items), len(instance))):
             pi_schema = prefix_items[i]
-            if isinstance(pi_schema, dict):
+            if isinstance(pi_schema, (dict, bool)):
                 _validate_schema(
                     instance[i],
                     pi_schema,
@@ -1309,7 +1325,7 @@ def _check_array(
     if schema.get("uniqueItems"):
         _check_unique_items(instance, errors, path, schema_path)
 
-    if "contains" in schema and isinstance(schema["contains"], dict):
+    if "contains" in schema and isinstance(schema["contains"], (dict, bool)):
         contains_schema = schema["contains"]
         found = False
         for item in instance:

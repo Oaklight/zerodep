@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.4"
+# version = "0.4.5"
 # deps = []
 # tier = "subsystem"
 # category = "serialization"
@@ -1600,23 +1600,34 @@ _FIELD_ENCODERS: dict[FieldKind, Any] = {
 # ============================================================================
 
 
+def _require_bytes(
+    data: bytes | bytearray | memoryview, pos: int, count: int, end: int | None = None
+) -> int:
+    """Return the end of a bounded slice, rejecting truncated input."""
+    limit = len(data) if end is None else min(len(data), end)
+    if count < 0 or pos < 0 or pos > limit or count > limit - pos:
+        raise ValueError("Unexpected end of data")
+    return pos + count
+
+
 def _skip_field(
     wire_type: int, data: bytes | bytearray | memoryview, pos: int
 ) -> tuple[bytes, int]:
     """Skip an unknown field and return its raw bytes."""
     if wire_type == WireType.VARINT:
         start = pos
-        while pos < len(data) and data[pos] & 0x80:
-            pos += 1
-        pos += 1  # last byte
+        _, pos = decode_varint(data, pos)
         return bytes(data[start:pos]), pos
     if wire_type == WireType.FIXED64:
-        return bytes(data[pos : pos + 8]), pos + 8
+        end = _require_bytes(data, pos, 8)
+        return bytes(data[pos:end]), end
     if wire_type == WireType.LEN:
         length, pos = decode_varint(data, pos)
-        return bytes(data[pos : pos + length]), pos + length
+        end = _require_bytes(data, pos, length)
+        return bytes(data[pos:end]), end
     if wire_type == WireType.FIXED32:
-        return bytes(data[pos : pos + 4]), pos + 4
+        end = _require_bytes(data, pos, 4)
+        return bytes(data[pos:end]), end
     raise ValueError(f"Unknown wire type {wire_type}")
 
 
@@ -1636,10 +1647,11 @@ def _decode_string_value(
 ) -> tuple[str, int]:
     """Decode a length-prefixed UTF-8 string value."""
     length, pos = decode_varint(data, pos)
-    raw_bytes = data[pos : pos + length]
+    end = _require_bytes(data, pos, length)
+    raw_bytes = data[pos:end]
     if isinstance(raw_bytes, memoryview):
         raw_bytes = bytes(raw_bytes)
-    return raw_bytes.decode("utf-8"), pos + length
+    return raw_bytes.decode("utf-8"), end
 
 
 def _decode_bytes_value(
@@ -1647,10 +1659,11 @@ def _decode_bytes_value(
 ) -> tuple[bytes, int]:
     """Decode a length-prefixed bytes value."""
     length, pos = decode_varint(data, pos)
-    raw_bytes = data[pos : pos + length]
+    end = _require_bytes(data, pos, length)
+    raw_bytes = data[pos:end]
     if isinstance(raw_bytes, memoryview):
         raw_bytes = bytes(raw_bytes)
-    return raw_bytes, pos + length
+    return raw_bytes, end
 
 
 def _decode_enum_value(
@@ -1688,8 +1701,9 @@ def _decode_map_value(
     """Decode a map entry value field."""
     if value_is_message:
         length, pos = decode_varint(data, pos)
-        value = _decode_message_bytes(value_base, data, pos, pos + length)
-        return value, pos + length
+        end = _require_bytes(data, pos, length)
+        value = _decode_message_bytes(value_base, data, pos, end)
+        return value, end
     if value_is_enum:
         return _decode_enum_value(value_base, data, pos)
     if value_base is str:
@@ -1734,6 +1748,8 @@ def _decode_map_entry(
 
     while pos < end:
         fn, wt, pos = decode_tag(data, pos)
+        if fn < 1:
+            raise ValueError(f"Invalid field number {fn}")
         if fn == 1:
             key, pos = _decode_map_key(mm.key_scalar, wt, data, pos)
         elif fn == 2:
@@ -1748,6 +1764,8 @@ def _decode_map_entry(
             )
         else:
             _, pos = _skip_field(wt, data, pos)
+        if pos > end:
+            raise ValueError("Unexpected end of map entry")
 
     if value is None:
         value = mm.default_value
@@ -1803,9 +1821,10 @@ def _decode_field_message(
     """Decode a singular nested message field and store it in *values*."""
     assert info.message_type is not None
     length, pos = decode_varint(data, pos)
-    msg = _decode_message_bytes(info.message_type, data, pos, pos + length)
+    msg_end = _require_bytes(data, pos, length)
+    msg = _decode_message_bytes(info.message_type, data, pos, msg_end)
     values[info.name] = msg
-    return pos + length
+    return msg_end
 
 
 # struct format char and element size for batch-unpackable packed types
@@ -1830,12 +1849,14 @@ def _decode_field_repeated_scalar(
     assert info.scalar is not None
     if wire_type == WireType.LEN:
         length, pos = decode_varint(data, pos)
-        pack_end = pos + length
+        pack_end = _require_bytes(data, pos, length)
         st = info.scalar.scalar_type
         batch = _PACKED_UNPACK.get(st)
         if batch is not None:
             # Batch unpack for fixed-size types (doubles, floats, fixed32/64)
             fmt_char, elem_size = batch
+            if length % elem_size:
+                raise ValueError("Packed field length is not aligned to element size")
             count = length // elem_size
             vals = struct.unpack_from(f"<{count}{fmt_char}", data, pos)
             values[info.name].extend(vals)
@@ -1846,6 +1867,8 @@ def _decode_field_repeated_scalar(
             lst = values[info.name]
             while pos < pack_end:
                 val, pos = decoder(data, pos)
+                if pos > pack_end:
+                    raise ValueError("Unexpected end of packed field")
                 lst.append(val)
     else:
         val, pos = _decode_scalar_from_wire(info.scalar, wire_type, data, pos)
@@ -1864,9 +1887,11 @@ def _decode_field_repeated_enum(
     inner_base = _get_repeated_enum_base(info)
     if wire_type == WireType.LEN:
         length, pos = decode_varint(data, pos)
-        pack_end = pos + length
+        pack_end = _require_bytes(data, pos, length)
         while pos < pack_end:
             raw_val, pos = decode_varint(data, pos)
+            if pos > pack_end:
+                raise ValueError("Unexpected end of packed field")
             if inner_base is not None:
                 try:
                     raw_val = inner_base(raw_val)
@@ -1893,9 +1918,10 @@ def _decode_field_repeated_message(
     """Decode a single element of a repeated message field."""
     assert info.message_type is not None
     length, pos = decode_varint(data, pos)
-    msg = _decode_message_bytes(info.message_type, data, pos, pos + length)
+    msg_end = _require_bytes(data, pos, length)
+    msg = _decode_message_bytes(info.message_type, data, pos, msg_end)
     values[info.name].append(msg)
-    return pos + length
+    return msg_end
 
 
 def _decode_field_string(
@@ -1954,9 +1980,10 @@ def _decode_field_map(
 ) -> int:
     """Decode a single map entry and store it in *values*."""
     length, pos = decode_varint(data, pos)
-    k, v = _decode_map_entry(info._map_meta, data, pos, pos + length)
+    map_end = _require_bytes(data, pos, length)
+    k, v = _decode_map_entry(info._map_meta, data, pos, map_end)
     values[info.name][k] = v
-    return pos + length
+    return map_end
 
 
 def _init_collection_fields(desc: _MessageDescriptor) -> dict[str, Any]:
@@ -2072,6 +2099,8 @@ def _decode_message_bytes(
     unknown_fields: list[tuple[int, int, bytes]] = []
     fields_by_number = desc.fields_by_number
 
+    if end > len(data):
+        raise ValueError("Unexpected end of message")
     while pos < end:
         # Inline 1-byte tag fast-path: field numbers 1-15 fit in 1 byte
         byte = data[pos]
@@ -2083,12 +2112,18 @@ def _decode_message_bytes(
             field_number, wire_type, pos = decode_tag(data, pos)
         info = fields_by_number.get(field_number)
 
+        if field_number < 1:
+            raise ValueError(f"Invalid field number {field_number}")
         if info is None:
             raw, pos = _skip_field(wire_type, data, pos)
+            if pos > end:
+                raise ValueError("Unexpected end of message")
             unknown_fields.append((field_number, wire_type, raw))
             continue
 
         pos = info._decoder(info, wire_type, data, pos, values)
+        if pos > end:
+            raise ValueError("Unexpected end of message")
 
     return _build_message_instance(cls, desc, values, unknown_fields)
 

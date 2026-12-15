@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.8.2"
+# version = "0.8.3"
 # deps = []
 # tier = "subsystem"
 # category = "network"
@@ -1237,7 +1237,7 @@ class StreamingResponse:
         """Decode chunked transfer encoding from async reader."""
         assert self._async_reader is not None  # guaranteed by aiter_bytes guard
         async for data in _aiter_chunked_frames(
-            self._async_reader, self._async_timeout or 0.0
+            self._async_reader, self._async_timeout
         ):
             yield data
 
@@ -3374,7 +3374,7 @@ async def _async_read_response_headers(
 
 async def _aiter_chunked_frames(
     reader: asyncio.StreamReader,
-    timeout: float,
+    timeout: float | None,
     *,
     url: str = "",
     max_size: int | None = None,
@@ -3433,7 +3433,7 @@ async def _aiter_chunked_frames(
 
 async def _async_read_chunked_body(
     reader: asyncio.StreamReader,
-    timeout: float,
+    timeout: float | None,
     *,
     url: str = "",
     max_size: int | None = None,

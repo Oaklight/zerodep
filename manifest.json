@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-15T21:16:55.528681+00:00",
+  "generated": "2026-12-15T22:19:40.141425+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -42,7 +42,7 @@
       "deps": [],
       "tier": "medium",
       "category": "crypto",
-      "last_updated": "2026-12-15T13:27:29-06:00",
+      "last_updated": "2026-12-15T15:21:21-06:00",
       "content_hash": "822e0dd93a5bcaf37bfe3c89cb54d6a5b25188842ac4d4dba7b4e953fce25851"
     },
     "aiosqlite": {
@@ -189,12 +189,12 @@
         "httpclient/httpclient.py"
       ],
       "primary_file": "httpclient/httpclient.py",
-      "version": "0.8.2",
+      "version": "0.8.3",
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-15T13:27:29-06:00",
-      "content_hash": "a41f89d0b2549f7765f8be3ba46f1617558327207b8f83373bbcf063e44153be"
+      "last_updated": "2026-12-15T15:21:21-06:00",
+      "content_hash": "d4717a888cfc2ffd9f047308888146e7fd5f49bb5505bfc42ca28baf5431d538"
     },
     "httpserver": {
       "description": "Zero-dependency async HTTP server with decorator-based routing",
@@ -228,12 +228,12 @@
         "jsonschema/jsonschema.py"
       ],
       "primary_file": "jsonschema/jsonschema.py",
-      "version": "0.4.6",
+      "version": "0.4.7",
       "deps": [],
       "tier": "subsystem",
       "category": "validation",
-      "last_updated": "2026-12-15T13:27:29-06:00",
-      "content_hash": "1a924bcf4ab4d47716f05e2fee9e72bbe63712ae3f795fd216ea623fcac2e52f"
+      "last_updated": "2026-12-15T15:21:21-06:00",
+      "content_hash": "3782712cfc132bc2c1fb13db749276356453f28d8a56316863ab047fb1909d31"
     },
     "jsonx": {
       "description": "Extended JSON parser — zero dependencies, stdlib only, Python 3.10+",
@@ -379,7 +379,7 @@
       "deps": [],
       "tier": "subsystem",
       "category": "serialization",
-      "last_updated": "2026-12-15T13:27:29-06:00",
+      "last_updated": "2026-12-15T15:21:21-06:00",
       "content_hash": "f46fbdb3a052db5a208fcc16b617f44d057a62391d6df6e8f8e95e6590a34a4c"
     },
     "ptyx": {

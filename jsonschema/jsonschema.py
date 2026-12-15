@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.6"
+# version = "0.4.7"
 # deps = []
 # tier = "subsystem"
 # category = "validation"
@@ -369,8 +369,6 @@ def _inline_refs(
     # separately gives the same result as merging first and inlining the
     # merged dict, because inlining is a per-value recursion.
     if isinstance(base, bool):
-        if not siblings:
-            return base
         merged_siblings = {
             key: _inline_value(value, root, seen, _budget)
             for key, value in siblings.items()
@@ -501,6 +499,27 @@ def resolve_refs(
 # ---------------------------------------------------------------------------
 
 
+def _merge_properties(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Merge two ``properties`` maps with boolean-schema intersection rules."""
+    props = dict(base)
+    for pname, pschema in override.items():
+        if pname not in props:
+            props[pname] = pschema
+            continue
+        current = props[pname]
+        if current is False or pschema is False:
+            props[pname] = False
+        elif pschema is True:
+            continue
+        elif current is True:
+            props[pname] = pschema
+        elif isinstance(current, dict) and isinstance(pschema, dict):
+            props[pname] = _deep_merge_two(current, pschema)
+        else:
+            props[pname] = pschema
+    return props
+
+
 def _deep_merge_two(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """Deep-merge *override* into *base* using allOf intersection semantics.
 
@@ -522,17 +541,7 @@ def _deep_merge_two(base: dict[str, Any], override: dict[str, Any]) -> dict[str,
         bval = merged[key]
 
         if key == "properties" and isinstance(bval, dict) and isinstance(oval, dict):
-            props = dict(bval)
-            for pname, pschema in oval.items():
-                if (
-                    pname in props
-                    and isinstance(props[pname], dict)
-                    and isinstance(pschema, dict)
-                ):
-                    props[pname] = _deep_merge_two(props[pname], pschema)
-                else:
-                    props[pname] = pschema
-            merged[key] = props
+            merged[key] = _merge_properties(bval, oval)
 
         elif key == "required" and isinstance(bval, list) and isinstance(oval, list):
             merged[key] = list(dict.fromkeys(bval + oval))  # union, order-preserving
@@ -557,12 +566,17 @@ def _deep_merge_two(base: dict[str, Any], override: dict[str, Any]) -> dict[str,
         elif key == "enum" and isinstance(bval, list) and isinstance(oval, list):
             merged[key] = [v for v in bval if v in oval] or oval
 
-        elif (
-            key in ("items", "additionalProperties")
-            and isinstance(bval, dict)
-            and isinstance(oval, dict)
-        ):
-            merged[key] = _deep_merge_two(bval, oval)
+        elif key in ("items", "additionalProperties"):
+            if bval is False or oval is False:
+                merged[key] = False
+            elif oval is True:
+                pass
+            elif bval is True:
+                merged[key] = oval
+            elif isinstance(bval, dict) and isinstance(oval, dict):
+                merged[key] = _deep_merge_two(bval, oval)
+            else:
+                merged[key] = oval
 
         else:
             merged[key] = oval
@@ -581,11 +595,6 @@ def _intersect_type(a: str | list[str], b: str | list[str]) -> str | list[str]:
     if len(common) == 1:
         return next(iter(common))
     return sorted(common)
-
-
-def _false_schema() -> dict[str, Any]:
-    """Return a dict schema that rejects every instance."""
-    return {"not": {}}
 
 
 def _merge_allof_node(schema: dict[str, Any]) -> dict[str, Any]:
@@ -671,7 +680,10 @@ def _simplify_node(schema: dict[str, Any]) -> dict[str, Any]:
 
         if keyword == "anyOf":
             if any(v is True for v in variants):
-                # A true branch satisfies anyOf unconditionally.
+                # A true branch satisfies anyOf unconditionally; preserve any
+                # sibling oneOf constraint that base carried.
+                if "oneOf" in schema and "oneOf" not in base:
+                    base["oneOf"] = schema["oneOf"]
                 return base
             variants = [v for v in variants if v is not False]
             if not variants:
@@ -691,7 +703,12 @@ def _simplify_node(schema: dict[str, Any]) -> dict[str, Any]:
             base = _deep_merge_two(base, non_null[0])
         elif len(non_null) > 1:
             base[keyword] = non_null
-        # else: all null — base stays as-is
+        else:
+            # Null is the only variant: keep an explicit null type constraint
+            # alongside the legacy nullable marker so non-null values fail.
+            base = _deep_merge_two(base, {"type": "null"})
+            base["nullable"] = True
+            return base
 
         if has_null:
             base["nullable"] = True

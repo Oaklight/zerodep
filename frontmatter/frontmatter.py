@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.2"
+# version = "0.3.3"
 # deps = ["yaml"]
 # tier = "medium"
 # category = "serialization"
@@ -28,7 +28,7 @@ Example::
     This is the content.
     \"\"\")
     print(doc.metadata)  # {'title': 'Hello World', 'tags': ['python', 'zerodep']}
-    print(doc.content)   # '# Hello\\n\\nThis is the content.\\n'
+    print(doc.content)   # '# Hello\\n\\nThis is the content.'
 
     # Serialize
     doc = Document({"title": "New Post"}, "Some content.")

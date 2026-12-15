@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.1"
+# version = "0.4.2"
 # deps = []
 # tier = "subsystem"
 # category = "serialization"
@@ -369,6 +369,8 @@ class _Parser:
         if raw_value.startswith(("{", "[")):
             return self._parse_flow_from_text(raw_value)
         if raw_value.startswith(("|", ">")):
+            if self._block_header(raw_value) is None:
+                return self._parse_scalar_value(raw_value)
             return self._parse_block_scalar_from_indicator(raw_value, lineno)
         return self._parse_scalar_value(raw_value)
 
@@ -448,9 +450,11 @@ class _Parser:
             return self._parse_node(indent)
         if item_text.startswith(("{", "[")):
             return self._parse_flow_from_text(item_text)
-        if item_text.startswith(("|", ">")):
-            result = self._parse_block_scalar_from_indicator(item_text, cur.lineno)
-            return result
+        if (
+            item_text.startswith(("|", ">"))
+            and self._block_header(item_text) is not None
+        ):
+            return self._parse_block_scalar_from_indicator(item_text, cur.lineno)
         if self._is_mapping_line(item_text):
             return self._parse_sequence_mapping_item(item_text, cur, indent)
         return self._parse_scalar_value(item_text)
@@ -501,46 +505,69 @@ class _Parser:
                 explicit_indent = int(ch)
         return chomp, explicit_indent
 
-    def _collect_scalar_lines(self, raw_lineno: int, explicit_indent: int) -> list[str]:
-        """Collect raw content lines for a block scalar.
+    def _block_header(self, indicator_line: str) -> tuple[str, str, int] | None:
+        """Return (indicator, chomp, explicit_indent) for a valid header."""
+        if not indicator_line or indicator_line[0] not in "|>":
+            return None
+        header = indicator_line[1:]
+        # Allow only whitespace, an optional chomping marker, and an optional
+        # indentation digit (1-9). Comments are stripped by the scanner.
+        header = header.split("#", 1)[0].strip()
+        if " " in header or "\t" in header:
+            return None
+        chomp = "clip"
+        explicit = 0
+        for ch in header:
+            if ch in "+-":
+                if chomp != "clip":
+                    return None
+                chomp = "keep" if ch == "+" else "strip"
+            elif ch.isdigit() and ch != "0":
+                if explicit:
+                    return None
+                explicit = int(ch)
+            else:
+                return None
+        return indicator_line[0], chomp, explicit
 
-        Args:
-            raw_lineno: 1-based line number of the indicator (content starts
-                on the *next* raw line).
-            explicit_indent: Explicit indentation width from the header, or
-                ``0`` to auto-detect.
-
-        Returns:
-            List of content lines with leading indentation stripped.
-        """
+    def _collect_scalar_lines(
+        self, raw_lineno: int, explicit_indent: int
+    ) -> tuple[list[str], int]:
+        """Return block-scalar content lines and the last raw index consumed."""
         if raw_lineno >= len(self._raw_lines):
-            return []
-
+            return [], raw_lineno
         content_indent = self._detect_scalar_indent(raw_lineno, explicit_indent)
         if content_indent == 0:
-            return []
-
+            return [], raw_lineno
         content_lines: list[str] = []
+        end = raw_lineno
         for j in range(raw_lineno, len(self._raw_lines)):
             raw = self._raw_lines[j]
             if not raw.strip():
                 content_lines.append("")
+                end = j + 1
                 continue
             line_indent = len(raw) - len(raw.lstrip())
             if line_indent < content_indent:
                 break
             content_lines.append(raw[content_indent:])
-        return content_lines
+            end = j + 1
+        return content_lines, end
 
     def _detect_scalar_indent(self, raw_lineno: int, explicit: int) -> int:
         """Determine the content indentation for a block scalar."""
         if explicit > 0:
-            return explicit
+            # The explicit block indentation indicator is relative to the
+            # indentation of the line containing the scalar indicator.
+            parent = 0
+            if raw_lineno - 1 < len(self._raw_lines):
+                marker = self._raw_lines[raw_lineno - 1]
+                parent = len(marker) - len(marker.lstrip(" "))
+            return parent + explicit
         for j in range(raw_lineno, len(self._raw_lines)):
             raw = self._raw_lines[j]
-            stripped = raw.lstrip()
-            if stripped and not stripped.startswith("#"):
-                return len(raw) - len(stripped)
+            if raw.strip():
+                return len(raw) - len(raw.lstrip())
         return 0
 
     @staticmethod
@@ -557,58 +584,42 @@ class _Parser:
         return "".join(parts)
 
     @staticmethod
-    def _apply_chomping(text: str, chomp: str) -> str:
+    def _apply_chomping(text: str, chomp: str, had_trailing_blank: bool = False) -> str:
         """Apply the chomping rule (strip / keep / clip) to block scalar text."""
         if chomp == "strip":
             return text
         if chomp == "keep":
-            return text + "\n"
-        # clip
+            return text + ("\n" if had_trailing_blank else "") if text else "\n"
         return text + "\n" if text else ""
 
     def _parse_block_scalar_from_indicator(
         self, indicator_line: str, lineno: int
     ) -> str:
         """Parse a | or > block scalar, reading content lines from raw_lines."""
-        indicator = indicator_line[0]
-        header = indicator_line[1:].strip()
-
-        chomp, explicit_indent = self._parse_chomping_indicator(header)
-        content_lines = self._collect_scalar_lines(lineno, explicit_indent)
-
-        # Skip consumed content lines in the scanner.  Blank/comment lines
-        # are not in ``_lines``, so use raw line positions rather than a
-        # count of collected content lines.
-        consumed_end = lineno
-        j = lineno
-        while j < len(self._raw_lines):
-            raw = self._raw_lines[j]
-            if not raw.strip():
-                consumed_end = j + 1
-                j += 1
-                continue
-            line_indent = len(raw) - len(raw.lstrip())
-            if line_indent < (
-                explicit_indent or self._detect_scalar_indent(lineno, explicit_indent)
-            ):
-                break
-            consumed_end = j + 1
-            j += 1
+        parsed = self._block_header(indicator_line)
+        if parsed is None:
+            raise self._error("invalid block scalar header", lineno)
+        indicator, chomp, explicit_indent = parsed
+        content_lines, consumed_end = self._collect_scalar_lines(
+            lineno, explicit_indent
+        )
+        # Consume physical lines that belong to the scalar.  The block scalar
+        # ends before the first nonblank line with lower indentation.
         while True:
             nxt = self._peek()
             if nxt is None or nxt.lineno > consumed_end:
                 break
             self._advance()
 
-        # Remove trailing empty lines
-        while content_lines and not content_lines[-1]:
-            content_lines.pop()
-
+        if chomp != "keep":
+            while content_lines and not content_lines[-1]:
+                content_lines.pop()
         if indicator == "|":
             text = "\n".join(content_lines)
         else:
             text = self._fold_lines(content_lines)
-
+        if chomp == "keep":
+            return text + "\n"
         return self._apply_chomping(text, chomp)
 
     # ── Flow collections ──
@@ -968,10 +979,26 @@ class _Dumper:
         # Check if quoting is needed
         if _NEEDS_QUOTE_RE.search(s):
             if "\n" in s:
-                # Use literal block scalar for multiline; content must be indented
-                # beyond the key so the line is not parsed as a sibling mapping.
-                pad = " " * (self._indent * level)
-                return "|\n" + "\n".join(pad + line for line in s.split("\n"))
+                # Use a literal block scalar.  At root level level is zero;
+                # always indent content one level beyond its parent line.
+                pad_width = max(1, level) * self._indent
+                pad = " " * pad_width
+                lines = s.split("\n")
+                content = list(lines)
+                if content and content[-1] == "":
+                    content.pop()
+                trailing_lf = s.endswith("\n")
+                trailing_newlines = len(s) - len(s.rstrip("\n"))
+                extra_blank = max(0, trailing_newlines - 1)
+                chomp = "-" if not trailing_lf else ("+" if extra_blank else "")
+                header = "|" + chomp
+                # Explicit indentation prevents a leading-space first line from
+                # changing YAML's auto-detected block indentation.
+                first_nonempty = next((x for x in content if x), "")
+                leading = len(first_nonempty) - len(first_nonempty.lstrip(" "))
+                if leading:
+                    header += str(min(9, max(1, self._indent)))
+                return header + "\n" + "\n".join(pad + line for line in content)
             # Use single quotes, escaping internal single quotes
             return "'" + s.replace("'", "''") + "'"
 

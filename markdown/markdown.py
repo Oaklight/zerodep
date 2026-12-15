@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.3"
+# version = "0.4.4"
 # deps = []
 # tier = "medium"
 # category = "text"
@@ -590,22 +590,21 @@ def _try_parse_atx_heading(
         return None
     level = len(m.group(1))
     raw_content = (m.group(2) or "").strip()
-    # A closing sequence of unescaped hashes is stripped only when it is
-    # separated from the heading text by whitespace (or the heading is only
-    # hashes). Escaped hashes remain content.
-    if raw_content and set(raw_content) <= {"#"}:
-        content = ""
-    else:
-        content = re.sub(r"(?<!\\)[ \t]+((?<!\\)#+)[ \t]*$", "", raw_content).rstrip()
-        content = re.sub(
-            r"(?<!\\)#+[ \t]*$",
-            lambda mm: (
-                ""
-                if mm.start() == 0 or raw_content[mm.start() - 1] in " \t"
-                else mm.group(0)
-            ),
-            content,
-        )
+    content = raw_content
+    while content and content[-1] in " \t":
+        content = content[:-1]
+    run_start = len(content)
+    while run_start > 0 and content[run_start - 1] == "#":
+        run_start -= 1
+    if run_start < len(content):
+        backslashes = 0
+        i = run_start - 1
+        while i >= 0 and content[i] == "\\":
+            backslashes += 1
+            i -= 1
+        escaped = backslashes % 2 == 1
+        if not escaped and (run_start == 0 or content[run_start - 1] in " \t"):
+            content = content[:run_start].rstrip(" \t")
     tag = f"h{level}"
     h = f"<{tag}>{_parse_inline(content, ref_links)}</{tag}>\n"
     return h, idx + 1, False
@@ -869,7 +868,7 @@ def _parse_blocks(
 
         # Paragraph accumulation (continuation indentation is insignificant
         # after a paragraph has started; Mistune strips it too).
-        para_lines.append(line.lstrip() if para_lines else line.lstrip())
+        para_lines.append(line.lstrip())
         idx += 1
 
     flush_paragraph()

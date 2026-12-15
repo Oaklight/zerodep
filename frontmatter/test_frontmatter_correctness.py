@@ -417,3 +417,15 @@ def test_plain_text_without_frontmatter_preserves_existing_contract():
     doc = loads("plain body\n")
     assert doc.metadata == {}
     assert doc.content == "plain body\n"
+
+
+def test_body_whitespace_matches_python_frontmatter_reference_behavior():
+    # Evidence checked against python-frontmatter 1.1.0: surrounding
+    # whitespace is stripped, while internal line whitespace is preserved.
+    assert loads("---\ntitle: x\n---\n    indented first line\n").content == (
+        "indented first line"
+    )
+    assert loads("---\ntitle: x\n---\nline one   \nline two\t\n").content == (
+        "line one   \nline two"
+    )
+    assert loads("---\ntitle: x\n---\n  body  \n").content == "body"

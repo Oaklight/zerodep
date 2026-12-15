@@ -1,6 +1,6 @@
 # Independent review notes
 
-Changes are on isolated branch `fix/high-risk-correctness-audit`; no merge or push performed. Final commits: `130955b` (regression tests), `b2e450a` (source fixes, patch version bumps, regenerated manifest), plus documentation commit.
+Changes are on isolated branch `fix/high-risk-correctness-audit`; no merge or push performed. Commits: `130955b` (initial regression tests), `b2e450a` (initial source fixes, patch version bumps, regenerated manifest), `d8b6bec` (audit docs), plus the independent-review fix commit adding all review regression tests, fixes, docs, and second patch bump.
 
 A second reviewer should inspect:
 1. `aes/aes.py` padded decrypt alignment validation and exception compatibility with `RuntimeError` OpenSSL behavior.
@@ -10,3 +10,6 @@ A second reviewer should inspect:
 5. Added tests and `audit/DEFECT_REGISTER.md` / `audit/HIGH_RISK_CORRECTNESS_AUDIT.md` evidence. No oracle was weakened to obtain passes. JSON Schema numeric equality difference is explicitly left as a compatibility decision, not silently changed.
 
 Hook/commit hygiene: an earlier draft history used `--no-verify`; it was discarded and recreated from `1b01f5b` with hooks enabled. Final `pre-commit run --all-files` passes all hooks with the pinned local `ty 0.0.54`. The conda environment's `ty 1.4.0` reports 26 diagnostics only in untouched legacy modules (`a2a`, `acp`, `aiosqlite`, `profiler`, `prompt`, `validate`), identical on baseline `1b01f5b`; no diagnostics are in changed modules. `manifest.json` was regenerated with `zerodep bump --patch ...` followed by `zerodep manifest`, not hand-edited. Earlier hook failures and the exact diagnostics are documented in `HIGH_RISK_CORRECTNESS_AUDIT.md` rather than relying on bypass.
+
+
+Independent review B at `d8b6bec` was rejected with nine findings; all are addressed in the `c07c493`/`f450097` (see `HIGH_RISK_CORRECTNESS_AUDIT.md` section "Independent review findings resolution"): bodyless async streaming keep-alive; JSON Schema false-ref sibling/allOf/boolean flatten-simplify; strict async streaming chunk parser with trailers/final blank/terminators and reuse; async redirect/Digest bodyless; centralized Content-Length validation; public AES OpenSSL `ValueError` consistency; protobuf parent end-bounds threading and exact packed-varint/empty packed tests; soup manifest timestamp explanation; reconciled baseline/fixed counts and external/unverified perf artifact caveat.

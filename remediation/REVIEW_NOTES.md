@@ -1,6 +1,6 @@
 # E1–E3 remediation review notes (Workstream A)
 
-Scope: `yaml`, `markdown`, and `frontmatter` only; frozen research snapshots and historical benchmark records are unchanged. Final source versions: `yaml 0.4.4`, `markdown 0.4.5`, `frontmatter 0.3.5` (base was `0.4.0`, `0.4.1`, `0.3.1`).
+Scope: `yaml`, `markdown`, and `frontmatter` only; frozen research snapshots and historical benchmark records are unchanged. Final source versions: `yaml 0.4.5`, `markdown 0.4.5`, `frontmatter 0.3.6` (base was `0.4.0`, `0.4.1`, `0.3.1`).
 
 ## Adjudication
 
@@ -29,29 +29,40 @@ Independent reviews A and A2 rejected earlier heads. Their findings were address
 | Finding | Resolution | Evidence |
 |---|---|---|
 | H1 root multiline dump | Root block scalar padded at least one level; PyYAML + round-trip tests. | `0dba03e`, `yaml/test_yaml_correctness.py` |
-| H2/H2-R/H2-R2 block scalar sibling loss | Parent-indent guard for auto-detected scalars; nested mapping, nested sequence, and nested sequence-mapping cases; empty, blank-only, comment-only cases. | `0dba03e`, `bdea33e`, `460ca4e` |
+| H2/H2-R/H2-R2/H2-R3 block scalar sibling loss | Parent-indent guard for inline and own-line scalars; enclosing collection/key column threaded through `_parse_node` and compact sequence mappings; nested mapping, nested sequence, sequence-mapping, own-line, 3-level, and extra-space-after-`-` cases; empty, blank-only, comment-only cases. A2's parent guard alone did not fix own-line forms; A3 finding H2-R3 is fixed in `f0957db`. | `0dba03e`, `bdea33e`, `460ca4e`, `cf98c74`, `f0957db` |
 | H3/H3-R multiline dump edge cases | Double-quoted escaping for blank-only, leading-whitespace/tab, trailing whitespace, and internal blank lines; explicit indent and chomping; both-oracle tests including compact sequence mappings. | `0dba03e`, `bdea33e`, `460ca4e` |
 | H4 Markdown closing hashes | Single maximal-trailing-unescaped-hash scan with backslash parity; repeated runs, escapes, and fuzz cases match mistune. | `80d5d5a` |
-| M1/M1-R frontmatter JSON/TOML/empty fences | TOML assertion (guarded on `tomllib`), JSON dump outer-strip consistency, adjacent empty fence reference test, module contract documented. | `0dba03e`, `bdea33e`, `460ca4e` |
-| M2/M2-R release-note versions | Release notes list final versions and the bump chain. | `remediation/PROPOSED_RELEASE_NOTES.md` |
+| M1/M1-R/M1-R3 frontmatter JSON/TOML/empty fences and reference import | Real reference `python-frontmatter` import (no local shadowing), YAML-only reference comparison, TOML extension assertions tested against own contract, closing-fence variants `--- ` / `----` / `---\t` / opening variants accepted, module contract corrected. A3 found the earlier reference test self-referential and TOML docstring inaccurate; both are corrected in `cf98c74`/`f0957db`. | `0dba03e`, `bdea33e`, `460ca4e`, `cf98c74`, `f0957db` |
+| M2/M2-R release-note versions | Release notes list final versions (`yaml 0.4.5`, `markdown 0.4.5`, `frontmatter 0.3.6`) and the bump chain. | `remediation/PROPOSED_RELEASE_NOTES.md` |
 | M3/M3-R evidence counts, artifacts, confound, run order | Counts below are measured; raw JSON locations/hashes and benchmark limits are stated below. | this file, `SHA256SUMS` |
-| M4/M4-R manifest timestamps | Soup metadata carry-over explained; manifest regenerated after final source commit so scoped modules carry current timestamps. | `manifest.json`, `manifest --check` |
-| M5/M5-R oracle coverage | PyYAML assertions added to older dump tests; residual nested/whitespace/folded cases covered. | `0dba03e`, `460ca4e` |
-| Low: dead chomping code, all-blank keep, tabs, invalid headers | Unused `_parse_chomping_indicator`/`_apply_chomping` removed; all-blank keep fixed; indentation detection uses spaces only; invalid block headers now raise `YAMLError` and are tested; folded scalar blank/indented-line behavior aligned with PyYAML. | `0dba03e`, `bdea33e`, `460ca4e` |
+| M4/M4-R manifest timestamps | Soup metadata carry-over explained; manifest regenerated after final source commits (the pre-commit formatter rewrote one line, then manifest was regenerated) so scoped modules carry current timestamps. | `manifest.json`, `manifest --check` |
+| M5/M5-R/M5-R3 oracle coverage | PyYAML assertions added to older dump tests; residual nested/own-line/whitespace/folded cases covered; hard-coded nested assertions converted to reference comparisons. | `0dba03e`, `460ca4e`, `cf98c74` |
+| Low: dead chomping code, all-blank keep, tabs, invalid headers, residual parity | Unused `_parse_chomping_indicator`/`_apply_chomping` removed; all-blank keep fixed; indentation detection uses spaces only; auto-indentation accounts for whitespace-only lines and tabs; shallow comment-only lines and tab-only blank lines match PyYAML; invalid block headers including `| 2` raise `YAMLError` and are tested; folded scalar blank/indented-line behavior aligned with PyYAML. `\r` and flow-style multiline dump limits remain pre-existing documented notes, not fixed here. | `0dba03e`, `bdea33e`, `460ca4e`, `f0957db` |
 
 ## Verification
 
 - `ts-build02` (`~/miniforge3/envs/zerodep/bin/python`, CPython 3.12.16), run from the synced worktree at final source head:
-  - Four suites: `yaml/test_yaml_correctness.py yaml/test_yaml_safe_names.py markdown/test_markdown_correctness.py frontmatter/test_frontmatter_correctness.py` → **187 passed** (37 + 7 + 86 + 57). `skills/test_skills_correctness.py` → **94 passed, 1 skipped**.
+  - Four suites: `yaml/test_yaml_correctness.py yaml/test_yaml_safe_names.py markdown/test_markdown_correctness.py frontmatter/test_frontmatter_correctness.py` → **192 passed** (40 + 7 + 86 + 59). `skills/test_skills_correctness.py` → **94 passed, 1 skipped**.
   - `zerodep.py manifest --check` → matches the source tree; `zerodep.py version-check --strict` → exit 0, all modules up-to-date.
-  - Local CPython 3.10.20 run of the same five files → 281 passed, 1 skipped (the TOML-specific assertion is guarded because `tomllib` is absent on 3.10).
+  - Local CPython 3.10.20 run of the same four files → 191 passed, 1 skipped (the TOML-specific assertion is guarded because `tomllib` is absent on 3.10). This 3.10 claim was not reproduced on `ts-build02` (its environment is CPython 3.12.16); it is recorded as local evidence only, **未验证** on `ts-build02`.
   - External frozen CommonMark ATX corpus and python-frontmatter pilot files are outside this worktree, so the earlier 17/18 and 4/4 claims are **未验证** here. Reproducible targeted tests and PyYAML/mistune checks above are recorded in this worktree.
 - No production modules outside `yaml/`, `markdown/`, `frontmatter/`, and generated `manifest.json` changed. `manifest.json` also carries an inherited `soup.last_updated` correction from base staleness (soup source and `content_hash` unchanged); `manifest --check` passes.
-- Version bump chain: base `yaml 0.4.0/markdown 0.4.1/frontmatter 0.3.1`; `fb0026f` `0.4.1/0.4.2/0.3.2`; `b4dc03d` markdown `0.4.3`; `80d5d5a` `0.4.2/0.4.4/0.3.3`; `0dba03e` `0.4.3/0.4.5/0.3.4`; `bdea33e` `yaml 0.4.4/frontmatter 0.3.5` (markdown `0.4.5`).
+- Version bump chain: base `yaml 0.4.0/markdown 0.4.1/frontmatter 0.3.1`; `fb0026f` `0.4.1/0.4.2/0.3.2`; `b4dc03d` markdown `0.4.3`; `80d5d5a` `0.4.2/0.4.4/0.3.3`; `0dba03e` `0.4.3/0.4.5/0.3.4`; `bdea33e` `yaml 0.4.4/frontmatter 0.3.5` (markdown `0.4.5`); `f0957db` `yaml 0.4.5/frontmatter 0.3.6` (markdown `0.4.5`).
 
 ## Review status
 
-Independent review A and A2 both rejected earlier heads; their findings are addressed in the commits listed above, but **no new independent approval has been recorded (`未确认`)**. Author verification is `已验证` for the commands and test suites listed here. Proposed review focus remains: (1) whether anchor/merge support should stay explicitly unsupported, (2) whether Markdown example 69 should be aligned to CommonMark or kept as a mistune-specific boundary, and (3) whether frontmatter no-frontmatter whitespace behavior should change in a later compatibility decision.
+Independent reviews A, A2, and A3 rejected earlier heads. The findings of A3 are addressed in `cf98c74` and `f0957db` after the A2 resolution table above had overstated some items; the A3-specific resolutions are listed below. **No independent approval has been recorded (`未确认`)** for the A3 fix head. Author verification is `已验证` for the commands and test suites listed here. Proposed review focus remains: (1) whether anchor/merge support should stay explicitly unsupported, (2) whether Markdown example 69 should be aligned to CommonMark or kept as a mistune-specific boundary, and (3) whether frontmatter no-frontmatter whitespace behavior should change in a later compatibility decision.
+
+### A3-specific resolution
+
+| A3 finding | Resolution | Evidence |
+|---|---|---|
+| H2-R3 own-line nested block scalars and compact sequence-mapping spacing | Thread enclosing parent/key column through `_parse_node`/`_parse_block_scalar`; use actual key column after `- `; reject `| 2` header whitespace; add PyYAML-oracle tests for own-line empty/comment/explicit-indent 2- and 3-level mappings, sequence items, and extra-space compact sequence mappings. | `cf98c74`, `f0957db`, `yaml/test_yaml_correctness.py` |
+| H3-R2 frontmatter closing-fence regression | `_starts_with_fence` and `_is_closing_fence` accept 3+ fence characters with optional trailing spaces/tabs and optional opening trailing whitespace; tests compare trailing-space, `----`, tab, and opening-space cases against real `python-frontmatter`. | `cf98c74`, `f0957db`, `frontmatter/test_frontmatter_correctness.py` |
+| M1-R3 self-referential reference test | Test temporarily removes local `frontmatter`/`frontmatter/../yaml` path entries and top-level module names to import installed `python-frontmatter` + PyYAML; verifies reference module path; compares YAML cases only; TOML adjacent-fence tested as zerodep extension contract. | `cf98c74` |
+| M2-R3 TOML docstring claim | Module docstring now states fenced YAML matches python-frontmatter; JSON and TOML are zerodep extensions, and python-frontmatter does not detect `+++` out of the box. | `f0957db` |
+| M3-R3 overstated A2 resolution table | Table and defect register updated with A3-specific findings and honest residual status; prior claim that all nested cases were resolved was corrected. | `remediation/REVIEW_NOTES.md`, `remediation/DEFECT_REGISTER.md` |
+| Low residual tab/comment/header/fence items | Tab-only whitespace lines, shallow comment lines, and `| 2` now match PyYAML or raise `YAMLError`; nested tests use oracle comparisons; `\r` and flow-style multiline dump limits noted as pre-existing. | `cf98c74`, `f0957db` |
 
 ## Targeted benchmark summary
 
@@ -61,4 +72,4 @@ Historical benchmark artifacts are not regenerated at final head. Six raw pytest
 - Recorded tree hashes: base `1b01f5b` = `3eb6a3640921eb2991042523f41fcce04be5dd34`; `b4dc03d` = `25c093ae38a580ab359174626484e877b68bc589`. These are the claimed baseline and repaired source tree digests, not values embedded in the raw JSON.
 - Aggregate >5% mean changes: YAML 23/56 items, Markdown 2/10, frontmatter 0/12. Excluding the four confounded fixture-dump items, YAML has 19/56 >5% items. These are single-run measurements, not a statistical claim.
 - Fixture-dump numbers are confounded and excluded from performance conclusions: `_get_fixture_data` pre-parses fixtures with zerodep's `load`, and base vs repaired trees produce different objects for Docker Compose (parsed `repr` length 49 vs 2932) and Kubernetes (1384 vs 4109 for `load`; parsed fixture dump input differs). The large ratios (`TestFixtureDumpDockerCompose` ~52x zerodep and ~41x PyYAML; `TestFixtureDumpK8sDeployment` ~2.7–3.0x) compare different inputs, not parser/dumper speed. Scale-curve data is generated independently of parser repairs, but remains a single noisy run.
-- No before/after performance claim is made for the later A2 fixes (`0dba03e`, `bdea33e`), which were not re-benchmarked.
+- No before/after performance claim is made for the later A2/A3 fixes (`0dba03e`, `bdea33e`, `cf98c74`, `f0957db`), which were not re-benchmarked.

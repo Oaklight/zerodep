@@ -431,15 +431,51 @@ def test_dump_multiline_scalar_leading_indent_roundtrips_and_pyyaml_accepts():
 
 
 def test_nested_empty_and_comment_block_scalars_keep_siblings():
-    assert load("top:\n  a: |\n  b: 2\n") == {"top": {"a": "", "b": 2}}
-    assert load("top:\n  a: |\n  # c\n  b: 2\n") == {"top": {"a": "", "b": 2}}
-    assert load("top:\n  a: |\n    # c\n  b: 2\n") == {"top": {"a": "# c\n", "b": 2}}
+    cases = [
+        "top:\n  a: |\n  b: 2\n",
+        "top:\n  a: |\n  # c\n  b: 2\n",
+        "top:\n  a: |\n    # c\n  b: 2\n",
+    ]
+    for source in cases:
+        parsed = load(source)
+        assert parsed == _reference_safe_load(source), source
 
 
 def test_nested_sequence_empty_block_scalar_keeps_next_item():
-    assert load("top:\n  - |\n  - y\n") == {"top": ["", "y"]}
-    assert load("top:\n  - |\n  # c\n  - y\n") == {"top": ["", "y"]}
-    assert load("top:\n  - |\n    # c\n  - y\n") == {"top": ["# c\n", "y"]}
+    cases = [
+        "top:\n  - |\n  - y\n",
+        "top:\n  - |\n  # c\n  - y\n",
+        "top:\n  - |\n    # c\n  - y\n",
+    ]
+    for source in cases:
+        parsed = load(source)
+        assert parsed == _reference_safe_load(source), source
+
+
+def test_own_line_nested_block_scalars_keep_siblings_and_indent():
+    cases = [
+        "top:\n  a:\n    |\n  b: 2\n",
+        "top:\n  a:\n    |2\n  b: 2\n",
+        "top:\n  a:\n    |2\n      x\n  b: 2\n",
+        "top:\n  a:\n    |\n  # c\n  b: 2\n",
+        "top:\n  a:\n    |\n    # c\n  b: 2\n",
+        "top:\n  -\n    |2\n      x\n  - y\n",
+        "a:\n  b:\n    c:\n      |2\n        x\n    d: 2\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_compact_sequence_mapping_multiline_spacing_both_oracles():
+    cases = [
+        "-   a: |2\n      x\n    b: 2\n",
+        "-   a: |\n    b: 2\n",
+        "-   a:\n      |2\n        x\n    b: 2\n",
+        "-   a:\n      |\n        x\n    b: 2\n",
+    ]
+    for source in cases:
+        parsed = load(source)
+        assert parsed == _reference_safe_load(source), source
 
 
 def test_nested_sequence_mapping_empty_block_scalar_keeps_siblings():
@@ -503,8 +539,19 @@ def test_invalid_block_scalar_headers_raise_yaml_error():
         "a: |--\n  x\n",
         "a: >|\n  x\n",
         "a: |0\n  x\n",
+        "a: | 2\n    x\n",
         "- |foo\n  x\n",
         "|foo\n  x\n",
     ]:
         with pytest.raises(YAMLError):
             load(source)
+
+
+def test_block_scalar_tab_whitespace_lines_and_shallow_comment_match_reference():
+    cases = [
+        "a: |\n \t \n  x\n",
+        "a: |\n  \t  \n  x\n",
+        "a: |\n  \n #c\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source

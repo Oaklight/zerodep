@@ -7,9 +7,50 @@ import sys
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(__file__))
+_this_dir = os.path.dirname(__file__)
+_project_root = os.path.abspath(os.path.join(_this_dir, ".."))
 
-from frontmatter import (
+# Load the installed python-frontmatter reference before the local zerodep
+# module shadows the ``frontmatter`` module name.
+_saved_path = sys.path[:]
+_excluded_reference_paths = {
+    os.path.abspath(_this_dir),
+    _project_root,
+    os.path.join(_project_root, "yaml"),
+}
+sys.path = [p for p in sys.path if os.path.abspath(p) not in _excluded_reference_paths]
+# Remove only the top-level ``yaml`` and ``frontmatter`` module names.  Any
+# cached ``yaml.*`` submodules from PyYAML are left in place; removing them
+# breaks the extension constructors used by python-frontmatter in a combined
+# pytest process.
+_cached_frontmatter = {
+    name: sys.modules.pop(name)
+    for name in list(sys.modules)
+    if name == "frontmatter" or name.startswith("frontmatter.")
+}
+_cached_yaml_top = sys.modules.pop("yaml", None)
+try:
+    import frontmatter as pfm
+
+    if not hasattr(pfm, "loads") or not hasattr(pfm, "Post"):
+        raise ImportError("Not python-frontmatter")
+except ImportError:
+    pfm = None
+finally:
+    sys.path = _saved_path
+    for _name in list(sys.modules):
+        if _name == "frontmatter" or _name.startswith("frontmatter."):
+            sys.modules.pop(_name, None)
+    sys.modules.pop("yaml", None)
+    if _cached_yaml_top is not None:
+        sys.modules["yaml"] = _cached_yaml_top
+    sys.modules.update(_cached_frontmatter)
+if pfm is None:
+    pytest.skip("python-frontmatter not installed", allow_module_level=True)
+
+sys.path.insert(0, _this_dir)
+
+from frontmatter import (  # noqa: E402
     Document,
     FrontmatterError,
     HandlerError,
@@ -20,8 +61,6 @@ from frontmatter import (
     load,
     loads,
 )
-
-pfm = pytest.importorskip("frontmatter", reason="python-frontmatter not installed")
 
 _HAS_TOMLLIB = importlib.util.find_spec("tomllib") is not None
 
@@ -158,12 +197,34 @@ COMPARISON_CASES = [
 ]
 
 
+def _normalize_reference_metadata(metadata):
+    """Normalize reference YAML scalar types excluded from zerodep's subset.
+
+    python-frontmatter uses PyYAML safe_load, which resolves ISO dates to
+    ``datetime.date``/``datetime.datetime``.  Zerodep's documented common
+    subset returns those as strings, so compare their ISO string forms while
+    keeping the rest of the metadata exact.
+    """
+    import datetime
+
+    def normalize(value):
+        if isinstance(value, (datetime.date, datetime.datetime)):
+            return value.isoformat()
+        if isinstance(value, dict):
+            return {k: normalize(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [normalize(v) for v in value]
+        return value
+
+    return normalize(metadata)
+
+
 class TestCompareWithReference:
     @pytest.mark.parametrize("text", COMPARISON_CASES)
     def test_metadata_matches(self, text: str):
         ours = loads(text)
         theirs = pfm.loads(text)
-        assert ours.metadata == theirs.metadata
+        assert ours.metadata == _normalize_reference_metadata(theirs.metadata)
 
     @pytest.mark.parametrize("text", COMPARISON_CASES)
     def test_content_matches(self, text: str):
@@ -453,13 +514,34 @@ def test_adjacent_empty_fences_match_reference():
         "---\n---\n\n  body  \n",
         "---\n---\n",
     ]
-    if _HAS_TOMLLIB:
-        cases.append("+++\n+++\n  body  \n")
     for text in cases:
         ours = loads(text)
         theirs = pfm.loads(text)
         assert ours.metadata == theirs.metadata
         assert ours.content == theirs.content
+
+
+def test_toml_adjacent_empty_fences_follow_extension_contract():
+    if not _HAS_TOMLLIB:
+        pytest.skip("tomllib not available")
+    doc = loads("+++\n+++\n  body  \n")
+    assert doc.metadata == {}
+    assert doc.content == "body"
+
+
+def test_closing_fence_variants_match_reference():
+    cases = [
+        "--- \ntitle: x\n--- \nbody\n",
+        "---\ntitle: x\n----\nbody\n",
+        "---\ntitle: x\n---\t\nbody\n",
+        "---  \ntitle: x\n---  \nbody\n",
+        "----\ntitle: x\n----\nbody\n",
+    ]
+    for text in cases:
+        ours = loads(text)
+        theirs = pfm.loads(text)
+        assert ours.metadata == theirs.metadata, text
+        assert ours.content == theirs.content, text
 
 
 def test_json_dump_consistent_with_yaml_toml_outer_stripping():

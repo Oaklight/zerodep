@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.5"
+# version = "0.4.6"
 # deps = []
 # tier = "subsystem"
 # category = "serialization"
@@ -405,10 +405,16 @@ class _Parser:
                 value = self._parse_inline_value(raw_value, cur.lineno, indent)
             else:
                 nxt = self._peek()
-                if nxt is None or nxt.indent <= indent or nxt.text in ("---", "..."):
+                if nxt is None or nxt.text in ("---", "..."):
                     value = None
-                else:
+                elif nxt.indent > indent:
                     value = self._parse_node(indent)
+                elif nxt.indent == indent and nxt.text.startswith(("|", ">")):
+                    # The indicator may align with the mapping key's own
+                    # indentation; content is deeper than that key.
+                    value = self._parse_node(indent)
+                else:
+                    value = None
             result[key] = value
         return result
 
@@ -458,9 +464,13 @@ class _Parser:
             item_column = indent + 2
         if not item_text:
             nxt = self._peek()
-            if nxt is None or nxt.indent <= indent or nxt.text in ("---", "..."):
+            if nxt is None or nxt.text in ("---", "..."):
                 return None
-            return self._parse_node(indent)
+            if nxt.indent > indent:
+                return self._parse_node(indent)
+            if nxt.indent == indent and nxt.text.startswith(("|", ">")):
+                return self._parse_node(indent)
+            return None
         if item_text.startswith(("{", "[")):
             return self._parse_flow_from_text(item_text)
         if item_text.startswith(("|", ">")):
@@ -504,8 +514,10 @@ class _Parser:
         if cur is None:
             return ""
         self._advance()
+        # parse_stream passes -1 as the sentinel for root block-collection
+        # termination; block scalars always use file/root indentation 0.
         return self._parse_block_scalar_from_indicator(
-            cur.text, cur.lineno, parent_indent
+            cur.text, cur.lineno, max(parent_indent, 0)
         )
 
     def _block_header(self, indicator_line: str) -> tuple[str, str, int] | None:

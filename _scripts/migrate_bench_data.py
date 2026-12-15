@@ -84,7 +84,10 @@ def main() -> None:
         "--keep", type=int, default=100, help="entries to keep (default 100)"
     )
     p.add_argument(
-        "--archive", type=Path, default=None, help="where to write dropped entries"
+        "--archive",
+        type=Path,
+        default=None,
+        help="where to write dropped entries (default: data-archive.js next to --file)",
     )
     p.add_argument("--write", action="store_true", help="modify --file in place")
     p.add_argument(
@@ -127,14 +130,15 @@ def main() -> None:
         "window.BENCHMARK_DATA = " + json.dumps(data, indent=2) + ";\n",
         encoding="utf-8",
     )
-    if args.archive:
-        args.archive.parent.mkdir(parents=True, exist_ok=True)
+    archive = args.archive or (args.file.parent / "data-archive.js")
+    if archive is not None:
+        archive.parent.mkdir(parents=True, exist_ok=True)
         json.dump(
             {"archived": archived, "archived_at": data.get("lastUpdate")},
-            args.archive.open("w", encoding="utf-8"),
+            archive.open("w", encoding="utf-8"),
             indent=2,
         )
-        print(f"archived {len(archived)} entries to {args.archive}")
+        print(f"archived {len(archived)} entries to {archive}")
 
 
 if __name__ == "__main__":

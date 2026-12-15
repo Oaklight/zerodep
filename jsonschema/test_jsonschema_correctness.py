@@ -2626,3 +2626,18 @@ class TestPatternMatcher:
     def test_pattern_matcher_is_keyword_only(self):
         with pytest.raises(TypeError):
             iter_errors("abc", {"pattern": "abc"}, False, lambda p, t: True)  # noqa: E501
+
+
+class TestBooleanReferenceAndArraySubschemas:
+    def test_boolean_defs_are_preserved_and_enforced(self):
+        with pytest.raises(SchemaValidationError):
+            schema_validate({}, {"$defs": {"no": False}, "$ref": "#/$defs/no"})
+        assert iter_errors({}, {"$defs": {"yes": True}, "$ref": "#/$defs/yes"}) == []
+
+    def test_boolean_prefix_items_false_is_enforced(self):
+        with pytest.raises(SchemaValidationError):
+            schema_validate([1], {"prefixItems": [False]})
+
+    def test_false_contains_rejects_nonempty_array(self):
+        with pytest.raises(SchemaValidationError):
+            schema_validate([1], {"contains": False})

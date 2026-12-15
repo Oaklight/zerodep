@@ -201,3 +201,55 @@ def test_async_stream_read_rejects_a_short_body(short_url):
 
     with pytest.raises(httpclient.HttpConnectionError):
         asyncio.run(run())
+
+
+def test_async_head_and_304_tolerate_a_declared_length():
+    server = _NoBodyServer()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    base = f"http://{host}:{port}"
+    try:
+
+        async def run():
+            r = await httpclient.async_head(f"{base}/head")
+            r304 = await httpclient.async_get(f"{base}/not-modified")
+            return r.content, r304.status_code, r304.content
+
+        assert asyncio.run(run()) == (b"", 304, b"")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_async_truncated_chunked_body_is_rejected():
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            self.rfile.readline()
+            while True:
+                header = self.rfile.readline()
+                if header in (b"\r\n", b"\n", b""):
+                    break
+            self.wfile.write(
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+                b"Connection: close\r\n\r\n5\r\nhello\r\n"
+            )
+            self.wfile.flush()
+
+    server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    try:
+
+        async def run():
+            return (await httpclient.async_get(f"http://{host}:{port}/")).content
+
+        with pytest.raises(httpclient.HttpConnectionError):
+            asyncio.run(run())
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

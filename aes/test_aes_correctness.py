@@ -454,3 +454,21 @@ class TestIvValidation:
     def test_ctr(self, bad_len: int):
         with pytest.raises(ValueError, match="nonce must be"):
             aes_ctr_encrypt(b"data", b"\x00" * 16, b"\x00" * bad_len)
+
+
+class TestInvalidPaddedCiphertext:
+    @pytest.mark.parametrize("bad", [b"x", b"x" * 15, b"x" * 17])
+    def test_pure_ecb_rejects_misaligned_ciphertext(self, bad: bytes):
+        with pytest.raises(ValueError):
+            aes_ecb_decrypt(bad, b"k" * 16)
+
+    @pytest.mark.parametrize("bad", [b"x", b"x" * 15, b"x" * 17])
+    def test_pure_cbc_rejects_misaligned_ciphertext(self, bad: bytes):
+        with pytest.raises(ValueError):
+            aes_cbc_decrypt(bad, b"k" * 16, b"i" * 16)
+
+    def test_pure_rejects_empty_ciphertext(self):
+        with pytest.raises(ValueError):
+            aes_ecb_decrypt(b"", b"k" * 16)
+        with pytest.raises(ValueError):
+            aes_cbc_decrypt(b"", b"k" * 16, b"i" * 16)

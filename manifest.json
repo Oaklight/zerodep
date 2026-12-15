@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-15T03:38:19.192393+00:00",
+  "generated": "2026-12-15T19:06:57.520483+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -174,14 +174,14 @@
         "frontmatter/frontmatter.py"
       ],
       "primary_file": "frontmatter/frontmatter.py",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "deps": [
         "yaml"
       ],
       "tier": "medium",
       "category": "serialization",
       "last_updated": "2026-11-22T11:32:40-06:00",
-      "content_hash": "9e7b261e344ab14a4561fb16a047bf63e215256e2cc817df8fa2cdced6ff3a4c"
+      "content_hash": "eb308fc8631509c23c7abb1710340b4f48f4a96a6cff4d82095a8595408faef1"
     },
     "httpclient": {
       "description": "Zero-dependency sync + async HTTP REST client",
@@ -280,12 +280,12 @@
         "markdown/markdown.py"
       ],
       "primary_file": "markdown/markdown.py",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "deps": [],
       "tier": "medium",
       "category": "text",
       "last_updated": "2026-04-27T19:31:53+00:00",
-      "content_hash": "994c0166db9726b626d6f0b2c20979ac28e20fddb7eacd28793aaa01500eb1da"
+      "content_hash": "be9b84c72338d34138088b1d7071d497f716c741388d02ef75e8674836e0d5a7"
     },
     "mcp": {
       "description": "MCP (Model Context Protocol) client -- Zero-dependency Python implementation",
@@ -698,12 +698,12 @@
         "yaml/yaml.py"
       ],
       "primary_file": "yaml/yaml.py",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "deps": [],
       "tier": "subsystem",
       "category": "serialization",
       "last_updated": "2026-11-19T21:55:24-06:00",
-      "content_hash": "0b5ac3e3980f027dbf90f8516a4c465f5b49d9250a0164f4b0696b586d9e7b78"
+      "content_hash": "93fa40b7e16c5eef488573bbb6eaff604e1d69c118016a49cc3018a9af8b8c20"
     }
   }
 }

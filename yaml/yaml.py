@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.0"
+# version = "0.4.1"
 # deps = []
 # tier = "subsystem"
 # category = "serialization"
@@ -382,9 +382,14 @@ class _Parser:
         result: dict[Any, Any] = {}
         while True:
             cur = self._peek()
-            if self._at_block_end(cur, indent):
+            if cur is None or cur.indent < indent or cur.text in ("---", "..."):
                 break
-            assert cur is not None  # guaranteed by _at_block_end
+            if cur.indent > indent:
+                # Deeper lines after an inline scalar belong to an unsupported
+                # construct (for example an anchor).  Do not discard the
+                # remaining siblings at this mapping level.
+                self._advance()
+                continue
             if not self._is_mapping_line(cur.text):
                 break
 
@@ -443,6 +448,9 @@ class _Parser:
             return self._parse_node(indent)
         if item_text.startswith(("{", "[")):
             return self._parse_flow_from_text(item_text)
+        if item_text.startswith(("|", ">")):
+            result = self._parse_block_scalar_from_indicator(item_text, cur.lineno)
+            return result
         if self._is_mapping_line(item_text):
             return self._parse_sequence_mapping_item(item_text, cur, indent)
         return self._parse_scalar_value(item_text)
@@ -466,7 +474,10 @@ class _Parser:
     # ── Block scalars ──
 
     def _parse_block_scalar(self) -> str:
-        cur = self._advance()
+        cur = self._peek()
+        if cur is None:
+            return ""
+        self._advance()
         return self._parse_block_scalar_from_indicator(cur.text, cur.lineno)
 
     @staticmethod
@@ -565,15 +576,29 @@ class _Parser:
         chomp, explicit_indent = self._parse_chomping_indicator(header)
         content_lines = self._collect_scalar_lines(lineno, explicit_indent)
 
-        # Skip consumed content lines in the scanner
+        # Skip consumed content lines in the scanner.  Blank/comment lines
+        # are not in ``_lines``, so use raw line positions rather than a
+        # count of collected content lines.
+        consumed_end = lineno
+        j = lineno
+        while j < len(self._raw_lines):
+            raw = self._raw_lines[j]
+            if not raw.strip():
+                consumed_end = j + 1
+                j += 1
+                continue
+            line_indent = len(raw) - len(raw.lstrip())
+            if line_indent < (
+                explicit_indent or self._detect_scalar_indent(lineno, explicit_indent)
+            ):
+                break
+            consumed_end = j + 1
+            j += 1
         while True:
             nxt = self._peek()
-            if nxt is None:
+            if nxt is None or nxt.lineno > consumed_end:
                 break
-            if nxt.lineno <= lineno + len(content_lines):
-                self._advance()
-            else:
-                break
+            self._advance()
 
         # Remove trailing empty lines
         while content_lines and not content_lines[-1]:
@@ -813,7 +838,7 @@ class _Dumper:
             return self._represent_mapping(data, level)
         if isinstance(data, (list, tuple)):
             return self._represent_sequence(data, level)
-        return self._represent_scalar(data)
+        return self._represent_scalar(data, level)
 
     def _represent_mapping(self, data: dict, level: int) -> str:
         if id(data) in self._seen:
@@ -827,7 +852,7 @@ class _Dumper:
             items = []
             keys = sorted(data.keys(), key=str) if self._sort_keys else data.keys()
             for key in keys:
-                k = self._represent_scalar(key)
+                k = self._represent_scalar(key, level)
                 v = self._represent(data[key], level)
                 items.append(f"{k}: {v}")
             self._seen.discard(id(data))
@@ -837,7 +862,7 @@ class _Dumper:
         prefix = " " * (self._indent * level)
         keys = sorted(data.keys(), key=str) if self._sort_keys else data.keys()
         for key in keys:
-            k = self._represent_scalar(key)
+            k = self._represent_scalar(key, level)
             val = data[key]
             if isinstance(val, dict) and val:
                 lines.append(f"{prefix}{k}:")
@@ -866,13 +891,13 @@ class _Dumper:
         """Represent a dict that appears as a sequence item (``- key: val``)."""
         keys = sorted(item.keys(), key=str) if self._sort_keys else list(item.keys())
         first_key = keys[0]
-        k = self._represent_scalar(first_key)
+        k = self._represent_scalar(first_key, level)
         lines = self._represent_key_value_line(
             k, item[first_key], f"{prefix}- ", level + 2
         )
         inner_prefix = prefix + " " * self._indent
         for rk in keys[1:]:
-            rk_s = self._represent_scalar(rk)
+            rk_s = self._represent_scalar(rk, level)
             lines.extend(
                 self._represent_key_value_line(rk_s, item[rk], inner_prefix, level + 2)
             )
@@ -906,7 +931,7 @@ class _Dumper:
         self._seen.discard(id(data))
         return "\n".join(lines)
 
-    def _represent_scalar(self, data: Any) -> str:
+    def _represent_scalar(self, data: Any, level: int = 0) -> str:
         if data is None:
             return "null"
         if isinstance(data, bool):
@@ -920,10 +945,10 @@ class _Dumper:
                 return ".inf" if data > 0 else "-.inf"
             return str(data)
         if isinstance(data, str):
-            return self._represent_str(data)
+            return self._represent_str(data, level)
         return str(data)
 
-    def _represent_str(self, s: str) -> str:
+    def _represent_str(self, s: str, level: int = 0) -> str:
         if not s:
             return "''"
 
@@ -943,8 +968,10 @@ class _Dumper:
         # Check if quoting is needed
         if _NEEDS_QUOTE_RE.search(s):
             if "\n" in s:
-                # Use literal block scalar for multiline
-                return "|\n" + "\n".join("  " + line for line in s.split("\n"))
+                # Use literal block scalar for multiline; content must be indented
+                # beyond the key so the line is not parsed as a sibling mapping.
+                pad = " " * (self._indent * level)
+                return "|\n" + "\n".join(pad + line for line in s.split("\n"))
             # Use single quotes, escaping internal single quotes
             return "'" + s.replace("'", "''") + "'"
 

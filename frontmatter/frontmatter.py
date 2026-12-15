@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.1"
+# version = "0.3.2"
 # deps = ["yaml"]
 # tier = "medium"
 # category = "serialization"
@@ -422,9 +422,9 @@ def loads(text: str, *, handler: str | None = None) -> Document:
             return Document(metadata={}, content=text)
         raw, body = parts
         if not raw.strip():
-            return Document(metadata={}, content=body)
+            return Document(metadata={}, content=body.strip())
         metadata = _parse_yaml(raw)
-        return Document(metadata=metadata, content=body)
+        return Document(metadata=metadata, content=body.strip())
 
     if handler == "toml":
         parts = _split_fenced(text, _TOML_FENCE)
@@ -432,9 +432,9 @@ def loads(text: str, *, handler: str | None = None) -> Document:
             return Document(metadata={}, content=text)
         raw, body = parts
         if not raw.strip():
-            return Document(metadata={}, content=body)
+            return Document(metadata={}, content=body.strip())
         metadata = _parse_toml(raw)
-        return Document(metadata=metadata, content=body)
+        return Document(metadata=metadata, content=body.strip())
 
     if handler == "json":
         parts = _split_json(text)
@@ -442,7 +442,7 @@ def loads(text: str, *, handler: str | None = None) -> Document:
             return Document(metadata={}, content=text)
         raw, body = parts
         metadata = _parse_json(raw)
-        return Document(metadata=metadata, content=body)
+        return Document(metadata=metadata, content=body.strip())
 
     raise HandlerError(
         f"unknown handler: {handler!r} (expected yaml/toml/json)", handler=handler
@@ -527,10 +527,10 @@ def dumps(
             raw += "\n"
         parts.append(raw)
     parts.append(fence)
-    parts.append("\n")
+    parts.append("\n\n")
     if doc.content:
         parts.append(doc.content)
-    return "".join(parts)
+    return "".join(parts).strip()
 
 
 def dump(

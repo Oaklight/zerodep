@@ -433,7 +433,8 @@ def test_nested_empty_and_comment_block_scalars_keep_siblings():
 
 def test_nested_sequence_empty_block_scalar_keeps_next_item():
     assert load("top:\n  - |\n  - y\n") == {"top": ["", "y"]}
-    assert load("top:\n  - |\n  # c\n  - y\n") == {"top": ["# c\n", "y"]}
+    assert load("top:\n  - |\n  # c\n  - y\n") == {"top": ["", "y"]}
+    assert load("top:\n  - |\n    # c\n  - y\n") == {"top": ["# c\n", "y"]}
 
 
 def test_multiline_dump_whitespace_edge_cases_both_oracles():

@@ -23,7 +23,7 @@ Example 69 (`"    # foo\n"`) remains discrepant under the external CommonMark or
 ## Verification
 
 - `ts-build02` (`~/miniforge3/envs/zerodep/bin/python`, CPython 3.12.16), command run on the synced worktree:
-  - `yaml/test_yaml_benchmark.py` / `markdown/test_markdown_benchmark.py` / `frontmatter/test_frontmatter_benchmark.py` baseline and post-fix JSONs are stored in `remediation/measurements/` (before files were lost during an rsync delete and were **not** recovered; only post-fix measurements exist). Do not claim before/after performance deltas from missing baselines.
+  - `yaml/test_yaml_benchmark.py` / `markdown/test_markdown_benchmark.py` / `frontmatter/test_frontmatter_benchmark.py` baseline and post-fix JSONs are stored in `remediation/measurements/` (baseline regenerated from parent commit `1b01f5b` in a fresh `git archive` tree; post-fix JSONs are from the repaired source tree).
   - Relevant correctness suites after fixes: `yaml/test_yaml_correctness.py yaml/test_yaml_safe_names.py markdown/test_markdown_correctness.py frontmatter/test_frontmatter_correctness.py` → 156 passed. `skills/test_skills_correctness.py` also passed in the combined run (146 passed, 1 skipped with frontmatter subset).
   - External frozen CommonMark ATX corpus: 17/18 pass; remaining example 69 difference is the documented trailing-newline comparator boundary above. External python-frontmatter pilot cases: 4/4 now match.
 - No production modules outside `yaml/`, `markdown/`, `frontmatter/`, and generated `manifest.json` were changed. No push/merge/release.
@@ -31,3 +31,11 @@ Example 69 (`"    # foo\n"`) remains discrepant under the external CommonMark or
 ## Review status
 
 Independent human review is **未确认**: these local notes are the author check, not a second-reviewer approval. Proposed review focus: (1) whether anchor/merge support should remain explicitly unsupported, (2) whether Markdown example 69 should be aligned to CommonMark or documented as a mistune-specific contract, and (3) whether the frontmatter no-frontmatter whitespace behavior should be changed in a later compatibility decision.
+
+## Targeted benchmark summary (after fixed tree vs parent `1b01f5b` archive)
+
+Measurements are from one pytest-benchmark run per module in each tree on ts-build02. Regression threshold listed here is >5% mean change; absolute means and raw JSON are retained, not just ratios.
+
+- **yaml**: 56 before items, 56 after items; changes >5%: [('test_load_zerodep[500KB]', 0.0, 0.0, 0.855), ('test_pyyaml', 0.0, 0.0, 2.976), ('test_dump_zerodep[1KB]', 0.0, 0.0, 1.07), ('test_load_pyyaml[50KB]', 0.0, 0.0, 0.944), ('test_load_pyyaml[100B]', 0.0, 0.0, 0.943), ('test_dump_zerodep[500B]', 0.0, 0.0, 1.061), ('test_dump_zerodep[500KB]', 0.0, 0.0, 1.285), ('test_zerodep', 0.0, 0.0, 2.713), ('test_dump_zerodep[100B]', 0.0, 0.0, 1.056), ('test_dump_pyyaml[50KB]', 0.0, 0.0, 1.067), ('test_dump_pyyaml[1KB]', 0.0, 0.0, 0.935), ('test_dump_zerodep[5KB]', 0.0, 0.0, 1.055), ('test_load_pyyaml[10KB]', 0.0, 0.0, 0.837), ('test_dump_zerodep[100KB]', 0.0, 0.0, 1.268), ('test_load_pyyaml[500B]', 0.0, 0.0, 0.947), ('test_load_zerodep[100B]', 0.0, 0.0, 0.919)].
+- **markdown**: 10 before items, 10 after items; changes >5%: [('test_mistune', 0.0, 0.0, 0.93)].
+- **frontmatter**: 12 before items, 12 after items; changes >5%: none.

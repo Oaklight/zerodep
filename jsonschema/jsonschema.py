@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.5"
+# version = "0.4.6"
 # deps = []
 # tier = "subsystem"
 # category = "validation"
@@ -377,6 +377,12 @@ def _inline_refs(
         }
         if base is True:
             return merged_siblings
+        sibling_allof = merged_siblings.get("allOf")
+        if isinstance(sibling_allof, list):
+            return {**merged_siblings, "allOf": [False, *sibling_allof]}
+        if "allOf" in merged_siblings:
+            rest = {k: v for k, v in merged_siblings.items() if k != "allOf"}
+            return {**rest, "allOf": [False, sibling_allof]}
         return {"allOf": [False], **merged_siblings}
     merged = dict(base)
     for key, value in siblings.items():
@@ -577,14 +583,27 @@ def _intersect_type(a: str | list[str], b: str | list[str]) -> str | list[str]:
     return sorted(common)
 
 
+def _false_schema() -> dict[str, Any]:
+    """Return a dict schema that rejects every instance."""
+    return {"not": {}}
+
+
 def _merge_allof_node(schema: dict[str, Any]) -> dict[str, Any]:
     """Merge a single ``allOf`` array into one schema, including sibling keys."""
     all_of = schema["allOf"]
     # Start with sibling keys (everything except ``allOf``).
     base: dict[str, Any] = {k: v for k, v in schema.items() if k != "allOf"}
+    impossible = False
     for sub in all_of:
+        if sub is True:
+            continue
+        if sub is False:
+            impossible = True
+            continue
         if isinstance(sub, dict):
             base = _deep_merge_two(base, sub)
+    if impossible:
+        return {**base, "not": {}}
     return base
 
 
@@ -640,13 +659,33 @@ def _simplify_node(schema: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(variants, list):
             continue
 
-        non_null = [v for v in variants if v.get("type") != "null"]
-        has_null = len(non_null) < len(variants)
-
-        # Sibling keys (description, title, etc.) form the base.
         base: dict[str, Any] = {
             k: v for k, v in schema.items() if k not in ("anyOf", "oneOf")
         }
+
+        if keyword == "oneOf" and any(isinstance(v, bool) for v in variants):
+            # Boolean oneOf variants have no exact dict representation:
+            # preserve the keyword and its variants untouched.
+            base[keyword] = list(variants)
+            return base
+
+        if keyword == "anyOf":
+            if any(v is True for v in variants):
+                # A true branch satisfies anyOf unconditionally.
+                return base
+            variants = [v for v in variants if v is not False]
+            if not variants:
+                return {**base, "not": {}}
+            if not all(isinstance(v, dict) for v in variants):
+                base[keyword] = variants
+                return base
+
+        if not all(isinstance(v, dict) for v in variants):
+            base[keyword] = list(variants)
+            return base
+
+        non_null = [v for v in variants if v.get("type") != "null"]
+        has_null = len(non_null) < len(variants)
 
         if len(non_null) == 1:
             base = _deep_merge_two(base, non_null[0])

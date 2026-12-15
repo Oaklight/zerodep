@@ -70,7 +70,7 @@ pytest mcp/test_mcp_stdio_benchmark.py --benchmark-only -v
 
 ## 最新 CI 结果
 
-<iframe
+<iframe loading="lazy" title="Benchmark: mcp"
   src="https://oaklight.github.io/zerodep/dev/bench/modules/mcp.html"
   width="100%" height="600" frameborder="0"
   style="border: 1px solid #dee2e6; border-radius: 8px;">

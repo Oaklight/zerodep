@@ -326,7 +326,8 @@ nav:
           - profiler / 性能分析器: api/profiler.md
   - 性能测试:
       - 网络与通信:
-          - httpclient / HTTP 客户端: benchmarks/httpclient.md
+          - 概览: benchmarks/index.md
+      - httpclient / HTTP 客户端: benchmarks/httpclient.md
           - sse / SSE 客户端: benchmarks/sse.md
           - httpserver / HTTP 服务器: benchmarks/httpserver.md
           - websocket / WebSocket 客户端: benchmarks/websocket.md

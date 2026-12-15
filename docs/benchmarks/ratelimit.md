@@ -85,4 +85,4 @@ zerodep ratelimit 与 [`limits`](https://pypi.org/project/limits/) / [`limiter`]
 
 ## CI Benchmark 看板
 
-<iframe src="https://oaklight.github.io/zerodep/dev/bench/modules/ratelimit.html" style="width:100%;height:400px;border:none;"></iframe>
+<iframe loading="lazy" title="Benchmark: ratelimit" src="https://oaklight.github.io/zerodep/dev/bench/modules/ratelimit.html" style="width:100%;height:400px;border:none;"></iframe>

@@ -57,7 +57,7 @@ pytest semantic_search/test_semantic_search_benchmark.py --benchmark-only -v
 
 ## 最新 CI 结果
 
-<iframe
+<iframe loading="lazy" title="Benchmark: semantic_search"
   src="https://oaklight.github.io/zerodep/dev/bench/modules/semantic_search.html"
   width="100%" height="600" frameborder="0"
   style="border: 1px solid #dee2e6; border-radius: 8px;">

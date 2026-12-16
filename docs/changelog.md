@@ -10,6 +10,18 @@
 
 - **cli**：`zerodep genie <args>` 现在会运行 zerodep-genie 流水线。命令按 `ZERODEP_GENIE_PATH`、最新安装的 `zerodep.commands` entry point、同级源码检出的顺序解析；参数与退出码原样传递，`zerodep --help` 不读取任何插件元数据。（[#368](https://github.com/Oaklight/zerodep/pull/368)）
 
+### 问题修复
+
+- **yaml**（v0.4.6）：修复块标量解析（根级、独占行与对齐指示符标量；折叠/保留/chomping、空白与缩进行；序列项与嵌套标量解码；畸形标头拒绝）及多行转储缩进与空白；不支持的锚点之后保留后续映射。
+- **markdown**（v0.4.5）：修复 ATX 标题解析（最多三个空格缩进、打断段落、闭合井号串与转义、空标题及段落续行缩进）。
+- **frontmatter**（v0.3.6）：对齐带围栏 YAML 正文空白与序列化空行至 python-frontmatter，接受更宽松的闭合围栏，并将 JSON/TOML 支持继续记录为 zerodep 扩展。
+- **aes**（v0.5.2）：纯 Python 与 OpenSSL 路径对空、未对齐或畸形填充密文统一抛出受控的 `ValueError`，不再抛出 `IndexError` 或 `RuntimeError`。
+- **protobuf**（v0.4.6）：通过边界检查拒绝截断的嵌套、打包、映射与未知线格式字段、未对齐的固定类型打包字段、零字段编号及过长 varint。
+- **jsonschema**（v0.4.7）：保留并执行布尔 `$ref` 目标、`prefixItems`、`contains`、布尔 `allOf`/`anyOf`，并在 flatten/simplify 中保留布尔约束。
+- **httpclient**（v0.8.3）：修复异步无正文流的 keep-alive、截断与 Content-Length 校验、严格分块/尾部字段解析与连接复用、重定向/Digest 无正文处理，以及 `timeout=None` 流式读取。
+- **jsonschema**（v0.4.8）：`simplify_unions` 与 `flatten_schema` 现在会保留同级的 `anyOf` 与 `oneOf` 约束，不再在两者同时存在时丢弃其中一个联合约束。
+- **httpclient**（v0.8.4）：同步分块解码现在采用与异步路径一致的严格帧校验（仅十六进制分块大小、CRLF 分块终止符、尾部字段与最终空行），畸形帧抛出受控的 `HttpConnectionError`，不再接受畸形帧或泄露 `ValueError`/`IndexError`。
+
 ### 基础设施
 
 - **基准测试**：基准设施全面整理，历史对比可跨模块重命名复用。新增别名表（`_scripts/benchmark_aliases.yaml`）、`pairing_id` 回退、参考库版本捕获和 `migrate_bench_data.py`（每次 CI 运行时自动精简旧数据）；报告生成器加入可访问性加固（表格 `caption`、`scope="col"`、iframe `title`）；新增 `ptyx`、`semantic_search`、`mcp` stdio 对比文档，并为基准页补齐 Benchmarks 索引导航。

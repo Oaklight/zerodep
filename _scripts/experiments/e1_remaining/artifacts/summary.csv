@@ -1,6 +1,6 @@
 historical_module_regime,remaining_pairs,equivalent,discrepant,unverified,not_replayable
-Faster,15,5,0,10,0
-Parity,41,13,6,22,0
-Slower,39,0,0,39,0
-Mixed,163,29,1,133,0
-All,258,47,7,204,0
+Faster,15,12,3,0,0
+Parity,41,21,14,0,6
+Slower,39,34,4,1,0
+Mixed,163,124,25,0,14
+All,258,191,46,1,20

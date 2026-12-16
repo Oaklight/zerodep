@@ -10,6 +10,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **cli**: `zerodep genie <args>` now runs the zerodep-genie pipeline. The command is resolved from `ZERODEP_GENIE_PATH`, the newest installed `zerodep.commands` entry point, or a sibling checkout; arguments and exit codes pass through, and `zerodep --help` reads no plugin metadata. ([#368](https://github.com/Oaklight/zerodep/pull/368))
 
+### Bug Fixes
+
+- **yaml** (v0.4.6): repair block-scalar parsing (root, own-line and aligned-indicator scalars; folded/keep/chomping, blank and indented lines; sequence-item and nested scalar decoding; malformed header rejection) and multiline dump indentation/whitespace, while retaining later mappings after unsupported anchors.
+- **markdown** (v0.4.5): repair ATX heading parsing (up to three spaces of indentation, paragraph interruption, closing hash runs and escapes, empty headings, and paragraph continuation indentation).
+- **frontmatter** (v0.3.6): align fenced YAML body whitespace and serialization blank line with python-frontmatter, accept permissive closing fences, and keep JSON/TOML support documented as zerodep extensions.
+- **aes** (v0.5.2): reject empty, misaligned or malformed padded ciphertext with a controlled `ValueError` on both pure-Python and OpenSSL paths instead of `IndexError` or `RuntimeError`.
+- **protobuf** (v0.4.6): reject truncated nested, packed, map and unknown wire fields, misaligned packed fixed types, zero field numbers and overlong varints with bounds checks.
+- **jsonschema** (v0.4.7): preserve and enforce boolean `$ref` targets, `prefixItems`, `contains`, boolean `allOf`/`anyOf`, and keep boolean constraints through flatten/simplify.
+- **httpclient** (v0.8.3): fix async bodyless streaming/keep-alive, truncation and Content-Length validation, strict chunked/trailer framing and connection reuse, redirect/Digest bodyless handling, and `timeout=None` streaming.
+- **jsonschema** (v0.4.8): `simplify_unions` and `flatten_schema` now preserve sibling `anyOf` and `oneOf` constraints instead of dropping one union when both are present.
+- **httpclient** (v0.8.4): synchronous chunked decoding now applies the async strict framing contract (hex-only chunk sizes, CRLF chunk terminators, trailers, final blank line) and raises controlled `HttpConnectionError` instead of accepting malformed framing or leaking `ValueError`/`IndexError`.
+
 ### Infrastructure
 
 - **benchmark**: benchmark infrastructure reworked so historical comparisons survive renames and the report is safer to consume. Runs an alias table (`_scripts/benchmark_aliases.yaml`), a `pairing_id` fallback for old methods, ref-version capture, and a dedicated data.js migrator (`_scripts/migrate_bench_data.py`) that prunes old entries and rewrites module paths on every benchmark CI run. The report generator now hardens tables (caption, `scope="col"`) and iframe titles; docs for `ptyx`, `semantic_search` and `mcp` stdio comparisons were added, and all benchmark pages gained accessible iframe titles and a Benchmarks overview index.

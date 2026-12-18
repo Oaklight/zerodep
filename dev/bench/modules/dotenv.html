@@ -145,16 +145,16 @@ td { white-space: nowrap; }
 <h1>dotenv</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: b306c2f | Commit: b306c2ff | 2026-12-15T05:33:23.961265+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-15T05:33:23.961265+00:00"></span></p>
+<p class="meta">Version: 5d88146 | Commit: 5d88146d | 2026-12-18T16:10:28.465466+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-18T16:10:28.465466+00:00"></span></p>
 <h2>dotenv</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Parse (Large)</td><td>zerodep</td><td>python-dotenv</td><td>1.12 ms</td><td>52.92 ms</td><td>889.3</td><td>18.9</td><td title="CV=2.1% | rounds=823">1.09 ms</td><td title="CV=2.1% | rounds=823">1.29 ms</td><td title="CV=2.1% | rounds=823">24.0 µs</td><td title="CV=2.1% | rounds=823">1.17 ms</td><td title="CV=0.8% | rounds=19">52.27 ms</td><td title="CV=0.8% | rounds=19">53.80 ms</td><td title="CV=0.8% | rounds=19">434.5 µs</td><td title="CV=0.8% | rounds=19">53.80 ms</td><td class="ratio-cell faster">47.1x faster</td></tr>
-<tr><td>Parse (Medium)</td><td>zerodep</td><td>python-dotenv</td><td>162.3 µs</td><td>5.15 ms</td><td>6.2K</td><td>194.0</td><td title="CV=5.9% | rounds=3485">155.2 µs</td><td title="CV=5.9% | rounds=3485">319.9 µs</td><td title="CV=5.9% | rounds=3485">9.6 µs</td><td title="CV=5.9% | rounds=3485">174.1 µs</td><td title="CV=1.9% | rounds=187">5.03 ms</td><td title="CV=1.9% | rounds=187">5.56 ms</td><td title="CV=1.9% | rounds=187">96.4 µs</td><td title="CV=1.9% | rounds=187">5.32 ms</td><td class="ratio-cell faster">31.8x faster</td></tr>
-<tr><td>Parse (Small)</td><td>zerodep</td><td>python-dotenv</td><td>22.8 µs</td><td>1.00 ms</td><td>43.9K</td><td>998.0</td><td title="CV=10.0% | rounds=16638">21.6 µs</td><td title="CV=10.0% | rounds=16638">74.1 µs</td><td title="CV=10.0% | rounds=16638">2.3 µs</td><td title="CV=10.0% | rounds=16638">23.6 µs</td><td title="CV=3.3% | rounds=764">968.0 µs</td><td title="CV=3.3% | rounds=764">1.50 ms</td><td title="CV=3.3% | rounds=764">33.5 µs</td><td title="CV=3.3% | rounds=764">1.05 ms</td><td class="ratio-cell faster">44.0x faster</td></tr>
+<tr><td>Parse (Large)</td><td>zerodep</td><td>python-dotenv</td><td>1.36 ms</td><td>68.53 ms</td><td>732.8</td><td>14.6</td><td title="CV=5.4% | rounds=650">1.33 ms</td><td title="CV=5.4% | rounds=650">2.46 ms</td><td title="CV=5.4% | rounds=650">73.5 µs</td><td title="CV=5.4% | rounds=650">1.42 ms</td><td title="CV=0.7% | rounds=15">67.74 ms</td><td title="CV=0.7% | rounds=15">69.48 ms</td><td title="CV=0.7% | rounds=15">457.5 µs</td><td title="CV=0.7% | rounds=15">69.48 ms</td><td class="ratio-cell faster">50.2x faster</td></tr>
+<tr><td>Parse (Medium)</td><td>zerodep</td><td>python-dotenv</td><td>192.0 µs</td><td>6.91 ms</td><td>5.2K</td><td>144.7</td><td title="CV=5.8% | rounds=2874">184.8 µs</td><td title="CV=5.8% | rounds=2874">332.2 µs</td><td title="CV=5.8% | rounds=2874">11.1 µs</td><td title="CV=5.8% | rounds=2874">212.9 µs</td><td title="CV=7.6% | rounds=132">6.66 ms</td><td title="CV=7.6% | rounds=132">10.55 ms</td><td title="CV=7.6% | rounds=132">527.0 µs</td><td title="CV=7.6% | rounds=132">7.36 ms</td><td class="ratio-cell faster">36.0x faster</td></tr>
+<tr><td>Parse (Small)</td><td>zerodep</td><td>python-dotenv</td><td>27.3 µs</td><td>1.29 ms</td><td>36.6K</td><td>773.4</td><td title="CV=11.1% | rounds=14041">26.4 µs</td><td title="CV=11.1% | rounds=14041">157.7 µs</td><td title="CV=11.1% | rounds=14041">3.0 µs</td><td title="CV=11.1% | rounds=14041">28.3 µs</td><td title="CV=2.9% | rounds=626">1.25 ms</td><td title="CV=2.9% | rounds=626">1.64 ms</td><td title="CV=2.9% | rounds=626">37.3 µs</td><td title="CV=2.9% | rounds=626">1.35 ms</td><td class="ratio-cell faster">47.3x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -226,13 +226,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [889.2742146353635, 6162.407336531203, 43916.16519745994],
+        data: [732.8254963135358, 5209.671051345258, 36576.23486751575],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "python-dotenv" + ' (ops/s)',
-        data: [18.89534646083443, 194.00447813796512, 997.9930998843671],
+        data: [14.5920027725292, 144.66057283197858, 773.4332603843286],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.3.1"
+# version = "0.3.6"
 # deps = ["yaml"]
 # tier = "medium"
 # category = "serialization"
@@ -28,7 +28,7 @@ Example::
     This is the content.
     \"\"\")
     print(doc.metadata)  # {'title': 'Hello World', 'tags': ['python', 'zerodep']}
-    print(doc.content)   # '# Hello\\n\\nThis is the content.\\n'
+    print(doc.content)   # '# Hello\\n\\nThis is the content.'
 
     # Serialize
     doc = Document({"title": "New Post"}, "Some content.")
@@ -42,7 +42,12 @@ Example::
     \"\"\")
 
     # JSON frontmatter
-    doc = loads('{\"title\": \"Hello\"}\\nContent here.')
+    doc = loads('{"title": "Hello"}\nContent here.')
+
+Fenced YAML/TOML bodies and JSON bodies have surrounding whitespace stripped on
+load; serialization strips outer content whitespace consistently. Fenced YAML
+behavior matches python-frontmatter; JSON and TOML support are zerodep
+extensions (python-frontmatter does not detect ``+++`` TOML out of the box).
 
 Requires Python 3.10+.
 """
@@ -291,13 +296,9 @@ def detect_handler(text: str) -> str | None:
         is detected.
     """
     stripped = text.lstrip(_BOM)
-    if stripped.startswith(_YAML_FENCE + "\n") or stripped.startswith(
-        _YAML_FENCE + "\r\n"
-    ):
+    if _starts_with_fence(stripped, _YAML_FENCE):
         return "yaml"
-    if stripped.startswith(_TOML_FENCE + "\n") or stripped.startswith(
-        _TOML_FENCE + "\r\n"
-    ):
+    if _starts_with_fence(stripped, _TOML_FENCE):
         return "toml"
     if stripped.startswith("{"):
         return "json"
@@ -316,35 +317,62 @@ def check(text: str) -> bool:
     return detect_handler(text) is not None
 
 
+def _starts_with_fence(text: str, fence: str) -> bool:
+    """Return True when *text* starts with a fenced frontmatter opening line.
+
+    The opening fence must be at least three copies of the fence character,
+    followed only by optional spaces/tabs and a line break (matching
+    python-frontmatter's closing-fence boundary for YAML).
+    """
+    line_end = text.find("\n")
+    if line_end == -1:
+        return False
+    line = text[:line_end].rstrip("\r")
+    core = line.rstrip(" \t")
+    return (
+        len(core) >= 3
+        and core == fence[0] * len(core)
+        and core[0] == fence[0]
+        and (len(line) == len(core) or line[len(core) :].strip(" \t") == "")
+    )
+
+
+def _is_closing_fence(line: str, fence: str) -> bool:
+    """Return True if *line* is a valid closing fence for *fence*."""
+    line = line.rstrip("\r")
+    core = line.rstrip(" \t")
+    return len(core) >= 3 and core == fence[0] * len(core)
+
+
 def _split_fenced(text: str, fence: str) -> tuple[str, str] | None:
     """Split text at a fenced frontmatter block.
 
     Returns (raw_frontmatter, body) or None if no valid block found.
     """
     stripped = text.lstrip(_BOM)
-    if not (stripped.startswith(fence + "\n") or stripped.startswith(fence + "\r\n")):
+    if not _starts_with_fence(stripped, fence):
         return None
 
-    # Find the closing fence
-    start = stripped.index("\n") + 1
-    end = stripped.find("\n" + fence, start)
-    if end == -1:
+    # Find the closing fence on its own line; this also supports adjacent
+    # empty fences (``---\n---\nbody``) and reference-compatible fences such
+    # as ``----`` or ``---   ``.
+    opening_end = stripped.find("\n")
+    if opening_end == -1:
         return None
-
-    raw = stripped[start:end]
-
-    # Body starts after closing fence line
-    body_start = end + 1 + len(fence)
-    if body_start < len(stripped) and stripped[body_start] == "\n":
-        body_start += 1
-    elif (
-        body_start + 1 < len(stripped)
-        and stripped[body_start : body_start + 2] == "\r\n"
-    ):
-        body_start += 2
-
-    body = stripped[body_start:]
-    return raw, body
+    start = opening_end + 1
+    pos = start
+    while True:
+        line_end = stripped.find("\n", pos)
+        line = stripped[pos:] if line_end == -1 else stripped[pos:line_end]
+        if _is_closing_fence(line, fence):
+            raw = stripped[start:pos]
+            if raw.endswith("\n"):
+                raw = raw[:-1]
+            body_start = len(stripped) if line_end == -1 else line_end + 1
+            return raw, stripped[body_start:]
+        if line_end == -1:
+            return None
+        pos = line_end + 1
 
 
 def _split_json(text: str) -> tuple[str, str] | None:
@@ -422,9 +450,9 @@ def loads(text: str, *, handler: str | None = None) -> Document:
             return Document(metadata={}, content=text)
         raw, body = parts
         if not raw.strip():
-            return Document(metadata={}, content=body)
+            return Document(metadata={}, content=body.strip())
         metadata = _parse_yaml(raw)
-        return Document(metadata=metadata, content=body)
+        return Document(metadata=metadata, content=body.strip())
 
     if handler == "toml":
         parts = _split_fenced(text, _TOML_FENCE)
@@ -432,9 +460,9 @@ def loads(text: str, *, handler: str | None = None) -> Document:
             return Document(metadata={}, content=text)
         raw, body = parts
         if not raw.strip():
-            return Document(metadata={}, content=body)
+            return Document(metadata={}, content=body.strip())
         metadata = _parse_toml(raw)
-        return Document(metadata=metadata, content=body)
+        return Document(metadata=metadata, content=body.strip())
 
     if handler == "json":
         parts = _split_json(text)
@@ -442,7 +470,7 @@ def loads(text: str, *, handler: str | None = None) -> Document:
             return Document(metadata={}, content=text)
         raw, body = parts
         metadata = _parse_json(raw)
-        return Document(metadata=metadata, content=body)
+        return Document(metadata=metadata, content=body.strip())
 
     raise HandlerError(
         f"unknown handler: {handler!r} (expected yaml/toml/json)", handler=handler
@@ -511,10 +539,9 @@ def dumps(
         raw = _dump_toml(doc.metadata, **kwargs) if doc.metadata else ""
     elif handler == "json":
         raw_json = _dump_json(doc.metadata, **kwargs) if doc.metadata else ""
-        # JSON uses { } as delimiters, no fence
-        if doc.content:
-            return raw_json + doc.content
-        return raw_json
+        # JSON uses { } as delimiters, no fence.  Outer content whitespace is
+        # stripped consistently with YAML/TOML serialization.
+        return (raw_json + doc.content).strip()
     else:
         raise HandlerError(
             f"unknown handler: {handler!r} (expected yaml/toml/json)", handler=handler
@@ -527,10 +554,10 @@ def dumps(
             raw += "\n"
         parts.append(raw)
     parts.append(fence)
-    parts.append("\n")
+    parts.append("\n\n")
     if doc.content:
         parts.append(doc.content)
-    return "".join(parts)
+    return "".join(parts).strip()
 
 
 def dump(

@@ -49,6 +49,7 @@ finally:
 
 sys.path.insert(0, _this_dir)
 from yaml import (
+    YAMLError,
     dump,
     load,
     load_all,
@@ -340,3 +341,253 @@ class TestEdgeCases:
     def test_mapping_inline_flow_map(self):
         text = "config: {debug: true, port: 8080}"
         assert _ours(text) == _theirs(text)
+
+
+def test_dump_multiline_scalar_is_indented_under_mapping():
+    data = {"jobs": {"build": {"steps": [{"with": {"tags": "a\nb\n"}}]}}}
+    text = dump(data)
+    assert "\n" in text
+    assert "tags: |\n" in text
+    assert "\n            a" in text
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_dump_multiline_scalar_expands_indentation():
+    data = {"a": {"b": "line1\nline2\n"}}
+    text = dump(data)
+    assert "  b: |\n    line1\n    line2\n" in text
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_sequence_item_block_scalar_is_decoded_and_following_mapping_kept():
+    source = (
+        "spec:\n"
+        "  containers:\n"
+        "    - name: api\n"
+        "      command:\n"
+        "        - sh\n"
+        "        - -c\n"
+        "        - |\n"
+        "          until ready; do\n"
+        "            sleep 2\n"
+        "          done\n"
+        "      ports:\n"
+        "        - containerPort: 80\n"
+    )
+    assert load(source)["spec"]["containers"][0]["command"][-1] == (
+        "until ready; do\n  sleep 2\ndone\n"
+    )
+    assert load(source)["spec"]["containers"][0]["ports"] == [{"containerPort": 80}]
+
+
+def test_root_sequence_block_scalar_is_decoded():
+    assert load("- |\n  one\n  two\n- x\n") == ["one\ntwo\n", "x"]
+
+
+def test_anchor_unsupported_but_sibling_mapping_is_kept():
+    source = "x-common: &common\n  TZ: UTC\nservices:\n  app:\n    image: x\n"
+    parsed = load(source)
+    assert parsed["x-common"] == "&common"
+    assert parsed["services"] == {"app": {"image": "x"}}
+
+
+def _reference_safe_load(text):
+    """Use installed PyYAML itself, independent of the module under test."""
+    return _safe_load(text)
+
+
+def test_dump_root_multiline_scalar_is_valid_yaml():
+    data = "a\nb\n"
+    text = dump(data)
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_dump_nested_multiline_scalar_is_valid_yaml_with_pyyaml():
+    data = {"a": {"b": "line1\nline2\n"}}
+    text = dump(data)
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_block_scalar_empty_followed_by_sibling_key_and_item():
+    assert load("a: |\nb: 2\n") == {"a": "", "b": 2}
+    assert load("- |\n- x\n") == ["", "x"]
+
+
+def test_block_scalar_comment_only_followed_by_sibling_key_and_item():
+    assert load("a: |\n  # c\nb: 2\n") == {"a": "# c\n", "b": 2}
+    assert load("- |\n  # c\n- x\n") == ["# c\n", "x"]
+
+
+def test_dump_multiline_scalar_leading_indent_roundtrips_and_pyyaml_accepts():
+    for value in ["  indented\nline\n", "line1\nline2", "line1\nline2\n\n"]:
+        data = {"a": {"b": value}}
+        text = dump(data)
+        assert _reference_safe_load(text) == data, (value, text)
+        assert load(text) == data, (value, text)
+
+
+def test_nested_empty_and_comment_block_scalars_keep_siblings():
+    cases = [
+        "top:\n  a: |\n  b: 2\n",
+        "top:\n  a: |\n  # c\n  b: 2\n",
+        "top:\n  a: |\n    # c\n  b: 2\n",
+    ]
+    for source in cases:
+        parsed = load(source)
+        assert parsed == _reference_safe_load(source), source
+
+
+def test_nested_sequence_empty_block_scalar_keeps_next_item():
+    cases = [
+        "top:\n  - |\n  - y\n",
+        "top:\n  - |\n  # c\n  - y\n",
+        "top:\n  - |\n    # c\n  - y\n",
+    ]
+    for source in cases:
+        parsed = load(source)
+        assert parsed == _reference_safe_load(source), source
+
+
+def test_own_line_nested_block_scalars_keep_siblings_and_indent():
+    cases = [
+        "top:\n  a:\n    |\n  b: 2\n",
+        "top:\n  a:\n    |2\n  b: 2\n",
+        "top:\n  a:\n    |2\n      x\n  b: 2\n",
+        "top:\n  a:\n    |\n  # c\n  b: 2\n",
+        "top:\n  a:\n    |\n    # c\n  b: 2\n",
+        "top:\n  -\n    |2\n      x\n  - y\n",
+        "a:\n  b:\n    c:\n      |2\n        x\n    d: 2\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_compact_sequence_mapping_multiline_spacing_both_oracles():
+    cases = [
+        "-   a: |2\n      x\n    b: 2\n",
+        "-   a: |\n    b: 2\n",
+        "-   a:\n      |2\n        x\n    b: 2\n",
+        "-   a:\n      |\n        x\n    b: 2\n",
+    ]
+    for source in cases:
+        parsed = load(source)
+        assert parsed == _reference_safe_load(source), source
+
+
+def test_nested_sequence_mapping_empty_block_scalar_keeps_siblings():
+    cases = [
+        "top:\n  - a: |\n    b: 2\n",
+        "top:\n  - a: |\n    # c\n    b: 2\n",
+        "top:\n  - a: |\n      # c\n    b: 2\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_multiline_dump_whitespace_edge_cases_both_oracles():
+    for value in ["\n", "x\ny\n  \n", "\tfoo\nbar\n", " \n", "\n\n"]:
+        data = {"a": {"b": value}}
+        text = dump(data)
+        assert _reference_safe_load(text) == data, (value, text)
+        assert load(text) == data, (value, text)
+
+
+def test_compact_sequence_mapping_multiline_roundtrip_both_oracles():
+    data = [{"a": "  x\ny\n"}]
+    text = dump(data)
+    assert _reference_safe_load(text) == data
+    assert load(text) == data
+
+
+def test_explicit_block_scalar_indicator_in_compact_sequence_mapping():
+    source = "- a: |2\n      x\n    y\n"
+    assert load(source) == [{"a": "  x\ny\n"}]
+    assert _reference_safe_load(source) == load(source)
+
+
+def test_keep_chomp_all_blank_block_scalar_matches_reference():
+    assert load("a: |+\n  \n  \n") == {"a": "\n\n"}
+    assert load("a: |+\n  \n  \n") == _reference_safe_load("a: |+\n  \n  \n")
+
+
+def test_folded_block_scalar_blank_and_indented_lines_match_reference():
+    cases = [
+        "a: >\n  x\n  y\n",
+        "a: >\n  x\n\n  y\n",
+        "a: >\n  x\n    y\n",
+        "a: >\n  x\n    \n  y\n",
+        "a: >+\n  x\n    \n",
+        "a: >\n  \n  x\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_folded_keep_all_blank_matches_reference():
+    for source in ["a: >+\n\n", "a: >+\n  \n  \n"]:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_invalid_block_scalar_headers_raise_yaml_error():
+    for source in [
+        "a: |#comment\n  x\n",
+        "a: |foo\n  x\n",
+        "a: |--\n  x\n",
+        "a: >|\n  x\n",
+        "a: |0\n  x\n",
+        "a: | 2\n    x\n",
+        "- |foo\n  x\n",
+        "|foo\n  x\n",
+    ]:
+        with pytest.raises(YAMLError):
+            load(source)
+
+
+def test_block_scalar_tab_whitespace_lines_and_shallow_comment_match_reference():
+    cases = [
+        "a: |\n \t \n  x\n",
+        "a: |\n  \t  \n  x\n",
+        "a: |\n  \n #c\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_root_block_scalar_explicit_and_marker_indent_match_reference():
+    cases = [
+        "|2\n  x\n",
+        "|1\n x\n",
+        ">2\n  a\n  b\n",
+        "|2-\n  x\n",
+        "|+2\n  x\n",
+        "---\n|2\n  x\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source
+
+
+def test_root_block_scalar_unindented_and_comment_lines_match_reference():
+    for source in ["|\n#comment\n", "---\n|\n#comment\n"]:
+        assert load(source) == _reference_safe_load(source), source
+    # PyYAML rejects an unindented plain scalar after a root block-scalar
+    # indicator.  The subset returns an empty first document without treating
+    # that line as scalar content.
+    assert load("|\nfoo\n") == ""
+
+
+def test_aligned_indicator_own_line_block_scalars_match_reference():
+    cases = [
+        "a:\n  b:\n  |\n    x\n  c: 1\n",
+        "a:\n  b:\n  |2\n    x\n  c: 1\n",
+        "a:\n  b:\n  >\n    x\n    y\n  c: 1\n",
+        "a:\n  b:\n  |\n  # c\n  c: 1\n",
+        "a:\n  -\n  |\n    x\n  - y\n",
+        "a:\n  -\n  |2\n    x\n  - y\n",
+        "a:\n  b:\n    c:\n    |2\n      x\n  d: 1\n",
+    ]
+    for source in cases:
+        assert load(source) == _reference_safe_load(source), source

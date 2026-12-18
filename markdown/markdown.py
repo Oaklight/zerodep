@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.1"
+# version = "0.4.5"
 # deps = []
 # tier = "medium"
 # category = "text"
@@ -61,7 +61,7 @@ _SAFE_DATA_PREFIXES = (
 
 # ── Block-level patterns ─────────────────────────────────────────────────────
 
-_ATX_HEADING_RE = re.compile(r"^(#{1,6})(?:\s+|$)(.*?)(?:\s+#+\s*)?$")
+_ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
 _SETEXT_HEADING_RE = re.compile(r"^(=+|-+)\s*$")
 _FENCED_CODE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})\s*(\S*)\s*$")
 _THEMATIC_BREAK_RE = re.compile(
@@ -585,13 +585,26 @@ def _try_parse_atx_heading(
     para_lines: list[str],
 ) -> _BlockResult | None:
     """Try to parse an ATX heading."""
-    if para_lines:
-        return None
     m = _ATX_HEADING_RE.match(lines[idx])
     if not m:
         return None
     level = len(m.group(1))
-    content = re.sub(r"\s+#+\s*$", "", m.group(2).strip())
+    raw_content = (m.group(2) or "").strip()
+    content = raw_content
+    while content and content[-1] in " \t":
+        content = content[:-1]
+    run_start = len(content)
+    while run_start > 0 and content[run_start - 1] == "#":
+        run_start -= 1
+    if run_start < len(content):
+        backslashes = 0
+        i = run_start - 1
+        while i >= 0 and content[i] == "\\":
+            backslashes += 1
+            i -= 1
+        escaped = backslashes % 2 == 1
+        if not escaped and (run_start == 0 or content[run_start - 1] in " \t"):
+            content = content[:run_start].rstrip(" \t")
     tag = f"h{level}"
     h = f"<{tag}>{_parse_inline(content, ref_links)}</{tag}>\n"
     return h, idx + 1, False
@@ -853,8 +866,9 @@ def _parse_blocks(
             out.append(block_html)
             continue
 
-        # Paragraph accumulation
-        para_lines.append(line)
+        # Paragraph accumulation (continuation indentation is insignificant
+        # after a paragraph has started; Mistune strips it too).
+        para_lines.append(line.lstrip())
         idx += 1
 
     flush_paragraph()

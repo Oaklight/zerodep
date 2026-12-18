@@ -1,0 +1,7 @@
+# Keep this archive reproducible and small.
+**/__pycache__/
+**/*.pyc
+**/venv/
+**/.venv/
+**/pyinstaller-venv/
+_scripts/experiments/results/venvs/

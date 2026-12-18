@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stderr": "",
+  "stdout": "Processing /tmp/tmp.hMYHPkHTLh/pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl\nInstalling collected packages: pyyaml\nSuccessfully installed pyyaml-6.0.3\n"
+}

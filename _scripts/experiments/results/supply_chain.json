@@ -1,0 +1,921 @@
+{
+  "metadata": {
+    "python_version": "3.12.14",
+    "timestamp": "2026-09-22T20:57:39.840374+00:00",
+    "hostname": "lambda10"
+  },
+  "modules": {
+    "a2a": {
+      "references": {
+        "a2a-protocol==0.1.0": {
+          "transitive_deps": [
+            "a2a-protocol",
+            "annotated-types",
+            "dataclasses",
+            "pydantic",
+            "pydantic_core",
+            "typing-inspection",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 7,
+          "total_third_party_loc": 59052,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Adrian Garcia Badaracco",
+            "Alex Hall",
+            "David Hewitt",
+            "David Montague",
+            "Eric Jolibois",
+            "Eric V. Smith",
+            "Hasan Ramezani",
+            "Legion Team",
+            "Marcelo Trylesinski",
+            "Michael Lee\"",
+            "Samuel Colvin",
+            "Serge Matveenko",
+            "Sydney Runkle",
+            "Terrence Dorsey",
+            "Victorien Plot",
+            "Zac Hatfield-Dodds",
+            "eric@python.org"
+          ],
+          "maintainer_count": 17
+        }
+      }
+    },
+    "acp": {
+      "references": {
+        "agent-client-protocol==0.9.0": {
+          "transitive_deps": [
+            "agent-client-protocol",
+            "annotated-types",
+            "pydantic",
+            "pydantic_core",
+            "typing-inspection",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 6,
+          "total_third_party_loc": 63568,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Adrian Garcia Badaracco",
+            "Alex Hall",
+            "Chojan Shang",
+            "David Hewitt",
+            "David Montague",
+            "Eric Jolibois",
+            "Frost Ming",
+            "Hasan Ramezani",
+            "Marcelo Trylesinski",
+            "Michael Lee\"",
+            "Samuel Colvin",
+            "Serge Matveenko",
+            "Sydney Runkle",
+            "Terrence Dorsey",
+            "Victorien Plot",
+            "Zac Hatfield-Dodds"
+          ],
+          "maintainer_count": 16
+        }
+      }
+    },
+    "aes": {
+      "references": {
+        "pycryptodome==3.23.0": {
+          "transitive_deps": [
+            "pycryptodome"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 62627,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Helder Eijs",
+            "helderijs@gmail.com"
+          ],
+          "maintainer_count": 2
+        }
+      }
+    },
+    "cache": {
+      "references": {
+        "cachetools==7.0.5": {
+          "transitive_deps": [
+            "cachetools"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 1621,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Thomas Kemmer"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "cdp": {
+      "references": {
+        "websockets>=14.0": {
+          "transitive_deps": [
+            "websockets"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 21388,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Aymeric Augustin"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "config": {
+      "references": {
+        "python-decouple==3.8": {
+          "transitive_deps": [
+            "python-decouple"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 316,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Henrique Bastos",
+            "henrique@bastos.net"
+          ],
+          "maintainer_count": 2
+        }
+      }
+    },
+    "diff": {
+      "references": {
+        "unidiff==0.7.5": {
+          "transitive_deps": [
+            "unidiff"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 824,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Matias Bordese"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "dotenv": {
+      "references": {
+        "python-dotenv==1.2.2": {
+          "transitive_deps": [
+            "python-dotenv"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 1092,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Saurabh Kumar"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "frontmatter": {
+      "references": {
+        "python-frontmatter==1.1.0": {
+          "transitive_deps": [
+            "PyYAML",
+            "python-frontmatter"
+          ],
+          "transitive_dep_count": 2,
+          "total_third_party_loc": 6612,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Chris Amico",
+            "Kirill Simonov",
+            "xi@resolvent.net"
+          ],
+          "maintainer_count": 3
+        }
+      }
+    },
+    "http": {
+      "references": {
+        "httpx==0.28.1": {
+          "transitive_deps": [
+            "anyio",
+            "certifi",
+            "h11",
+            "httpcore",
+            "httpx",
+            "idna",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 7,
+          "total_third_party_loc": 59886,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Alex Gr\u00f6nholm",
+            "Kenneth Reitz",
+            "Kim Davies",
+            "Michael Lee\"",
+            "Nathaniel J. Smith",
+            "Tom Christie",
+            "me@kennethreitz.com",
+            "njs@pobox.com"
+          ],
+          "maintainer_count": 8
+        }
+      }
+    },
+    "httpserver": {
+      "references": {
+        "flask==3.1.3, microdot==2.6.1, bottle==0.13.4": {
+          "transitive_deps": [
+            "Flask",
+            "Jinja2",
+            "MarkupSafe",
+            "Werkzeug",
+            "blinker",
+            "bottle",
+            "click",
+            "itsdangerous",
+            "microdot"
+          ],
+          "transitive_dep_count": 9,
+          "total_third_party_loc": 73297,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Jason Kirtland",
+            "Marcel Hellkamp",
+            "Miguel Grinberg",
+            "Pallets",
+            "Pallets Ecosystem",
+            "marc@gsites.de"
+          ],
+          "maintainer_count": 6
+        }
+      }
+    },
+    "jsonrpc": {
+      "references": {
+        "jsonrpcserver==5.0.9": {
+          "transitive_deps": [
+            "OSlash",
+            "attrs",
+            "jsonrpcserver",
+            "jsonschema",
+            "jsonschema-specifications",
+            "referencing",
+            "rpds-py",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 8,
+          "total_third_party_loc": 28052,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Beau Barker",
+            "Dag Brattli",
+            "Hynek Schlawack",
+            "Julian Berman",
+            "Michael Lee\"",
+            "beau@explodinglabs.com"
+          ],
+          "maintainer_count": 6
+        }
+      }
+    },
+    "jsonschema": {
+      "references": {
+        "jsonschema==4.23.0": {
+          "transitive_deps": [
+            "attrs",
+            "jsonschema",
+            "jsonschema-specifications",
+            "referencing",
+            "rpds-py",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 6,
+          "total_third_party_loc": 24804,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Hynek Schlawack",
+            "Julian Berman",
+            "Michael Lee\""
+          ],
+          "maintainer_count": 3
+        }
+      }
+    },
+    "jsonx": {
+      "references": {
+        "commentjson==0.9.0, jsonlines==4.0.0, ndjson==0.3.1": {
+          "transitive_deps": [
+            "attrs",
+            "commentjson",
+            "jsonlines",
+            "lark-parser",
+            "ndjson"
+          ],
+          "transitive_dep_count": 5,
+          "total_third_party_loc": 13059,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Erez Shinan",
+            "Hynek Schlawack",
+            "Robert Grant",
+            "Vaidik Kapoor",
+            "erezshin@gmail.com",
+            "kapoor.vaidik@gmail.com",
+            "rhgrant10@gmail.com",
+            "wouter bolsterlee",
+            "wouter@bolsterl.ee"
+          ],
+          "maintainer_count": 9
+        }
+      }
+    },
+    "markdown": {
+      "references": {
+        "mistune==3.3.3": {
+          "transitive_deps": [
+            "mistune"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 6061,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Hsiaoming Yang"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "multipart": {
+      "references": {
+        "python-multipart>=0.0.20": {
+          "transitive_deps": [
+            "python-multipart"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 2220,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Andrew Dunham",
+            "Marcelo Trylesinski"
+          ],
+          "maintainer_count": 2
+        }
+      }
+    },
+    "persistdict": {
+      "references": {
+        "sqlitedict==2.1.0": {
+          "transitive_deps": [
+            "sqlitedict"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 697,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Radim Rehurek",
+            "Radim Rehurek, Victor R. Escobar, Andrey Usov, Prasanna Swaminathan, Jeff Quast",
+            "me@radimrehurek.com"
+          ],
+          "maintainer_count": 3
+        }
+      }
+    },
+    "png": {
+      "references": {
+        "Pillow==12.3.0, numpy>=1.26.0": {
+          "transitive_deps": [
+            "numpy",
+            "pillow"
+          ],
+          "transitive_dep_count": 2,
+          "total_third_party_loc": 278618,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Jeffrey 'Alex' Clark",
+            "NumPy Developers",
+            "Travis E. Oliphant et al."
+          ],
+          "maintainer_count": 3
+        }
+      }
+    },
+    "profiler": {
+      "references": {
+        "pyinstrument>=5.0.0, yappi>=1.6.0": {
+          "transitive_deps": [
+            "pyinstrument",
+            "yappi"
+          ],
+          "transitive_dep_count": 2,
+          "total_third_party_loc": 6829,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Joe Rickerby",
+            "S\u00fcmer Cip",
+            "joerick@mac.com",
+            "sumerc@gmail.com"
+          ],
+          "maintainer_count": 4
+        }
+      }
+    },
+    "protobuf": {
+      "references": {
+        "protobuf==7.34.1": {
+          "transitive_deps": [
+            "protobuf"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 18958,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "protobuf@googlegroups.com"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "qr": {
+      "references": {
+        "qrcode==8.2, Pillow==12.3.0": {
+          "transitive_deps": [
+            "pillow",
+            "qrcode"
+          ],
+          "transitive_dep_count": 2,
+          "total_third_party_loc": 38770,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Jeffrey 'Alex' Clark",
+            "Lincoln Loop",
+            "info@lincolnloop.com"
+          ],
+          "maintainer_count": 3
+        }
+      }
+    },
+    "ratelimit": {
+      "references": {
+        "limits==5.8.0": {
+          "transitive_deps": [
+            "Deprecated",
+            "limits",
+            "packaging",
+            "typing_extensions",
+            "wrapt"
+          ],
+          "transitive_dep_count": 5,
+          "total_third_party_loc": 28266,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Ali-Akber Saifee",
+            "Donald Stufft",
+            "Graham Dumpleton",
+            "Laurent LAPORTE",
+            "Michael Lee\"",
+            "laurent.laporte.pro@gmail.com"
+          ],
+          "maintainer_count": 6
+        }
+      }
+    },
+    "readability": {
+      "references": {
+        "readability-lxml==0.8.4.1": {
+          "transitive_deps": [
+            "chardet",
+            "cssselect",
+            "lxml",
+            "lxml_html_clean",
+            "readability-lxml"
+          ],
+          "transitive_dep_count": 5,
+          "total_third_party_loc": 20222,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Dan Blanchard",
+            "Ian Bicking",
+            "Ian Cordasco",
+            "Lum\u00edr Balhar",
+            "Paul Tremberth",
+            "Yuri Baburov",
+            "burchik@gmail.com",
+            "lbalhar@redhat.com",
+            "lxml dev team",
+            "lxml@lxml.de"
+          ],
+          "maintainer_count": 10
+        }
+      }
+    },
+    "retry": {
+      "references": {
+        "tenacity==9.1.4": {
+          "transitive_deps": [
+            "tenacity"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 2155,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Julien Danjou",
+            "julien@danjou.info"
+          ],
+          "maintainer_count": 2
+        }
+      }
+    },
+    "runner": {
+      "references": {
+        "sh==2.2.4": {
+          "transitive_deps": [
+            "sh"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 3686,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Andrew Moffat"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "s3": {
+      "references": {
+        "boto3==1.43.40, minio==7.2.20": {
+          "transitive_deps": [
+            "argon2-cffi",
+            "argon2-cffi-bindings",
+            "boto3",
+            "botocore",
+            "certifi",
+            "cffi",
+            "jmespath",
+            "minio",
+            "pycparser",
+            "pycryptodome",
+            "python-dateutil",
+            "s3transfer",
+            "six",
+            "typing_extensions",
+            "urllib3"
+          ],
+          "transitive_dep_count": 15,
+          "total_third_party_loc": 172835,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Amazon Web Services",
+            "Andrey Petrov",
+            "Armin Rigo, Maciej Fijalkowski",
+            "Benjamin Peterson",
+            "Eli Bendersky",
+            "Gustavo Niemeyer",
+            "Helder Eijs",
+            "Hynek Schlawack",
+            "Illia Volochii",
+            "James Saryerwinnie",
+            "Kenneth Reitz",
+            "Matt Davis, Matt Clay",
+            "Michael Lee\"",
+            "MinIO, Inc.",
+            "Paul Ganssle",
+            "Quentin Pradet",
+            "Seth Michael Larson",
+            "benjamin@python.org",
+            "dateutil@python.org",
+            "dev@min.io",
+            "gustavo@niemeyer.net",
+            "helderijs@gmail.com",
+            "js@jamesls.com",
+            "kyknapp1@gmail.com",
+            "me@kennethreitz.com"
+          ],
+          "maintainer_count": 25
+        }
+      }
+    },
+    "scheduler": {
+      "references": {
+        "APScheduler==3.11.2, schedule==1.2.2, croniter==6.2.2": {
+          "transitive_deps": [
+            "APScheduler",
+            "croniter",
+            "python-dateutil",
+            "schedule",
+            "six",
+            "tzlocal"
+          ],
+          "transitive_dep_count": 6,
+          "total_third_party_loc": 22193,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Alex Gr\u00f6nholm",
+            "Ash Berlin-Taylor",
+            "Benjamin Peterson",
+            "Daniel Bader",
+            "Gustavo Niemeyer",
+            "Jarek Potiuk",
+            "Lennart Regebro",
+            "Matsumoto Taichi",
+            "Paul Ganssle",
+            "Sijmen Huizenga",
+            "benjamin@python.org",
+            "dateutil@python.org",
+            "gustavo@niemeyer.net",
+            "kiorky",
+            "mail@dbader.org"
+          ],
+          "maintainer_count": 15
+        }
+      }
+    },
+    "search": {
+      "references": {
+        "rank-bm25==0.2.2, bm25s>=0.3.0": {
+          "transitive_deps": [
+            "bm25s",
+            "numpy",
+            "rank-bm25"
+          ],
+          "transitive_dep_count": 3,
+          "total_third_party_loc": 252905,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "D. Brown",
+            "NumPy Developers",
+            "Travis E. Oliphant et al.",
+            "Xing Han L\u00f9",
+            "bm25s@googlegroups.com",
+            "dorianstuartbrown@gmail.com"
+          ],
+          "maintainer_count": 6
+        }
+      }
+    },
+    "semver": {
+      "references": {
+        "packaging==26.1": {
+          "transitive_deps": [
+            "packaging"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 9285,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Donald Stufft"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "soup": {
+      "references": {
+        "beautifulsoup4==4.14.3": {
+          "transitive_deps": [
+            "beautifulsoup4",
+            "soupsieve",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 3,
+          "total_third_party_loc": 18830,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Isaac Muse",
+            "Leonard Richardson",
+            "Michael Lee\""
+          ],
+          "maintainer_count": 3
+        }
+      }
+    },
+    "sse": {
+      "references": {
+        "httpx-sse==0.4.3, httpx==0.28.1": {
+          "transitive_deps": [
+            "anyio",
+            "certifi",
+            "h11",
+            "httpcore",
+            "httpx",
+            "httpx-sse",
+            "idna",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 8,
+          "total_third_party_loc": 60191,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Alex Gr\u00f6nholm",
+            "Florimond Manca",
+            "Kenneth Reitz",
+            "Kim Davies",
+            "Michael Lee\"",
+            "Nathaniel J. Smith",
+            "Tom Christie",
+            "me@kennethreitz.com",
+            "njs@pobox.com"
+          ],
+          "maintainer_count": 9
+        }
+      }
+    },
+    "structlog": {
+      "references": {
+        "structlog==25.5.0": {
+          "transitive_deps": [
+            "structlog"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 7116,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Hynek Schlawack"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "tabulate": {
+      "references": {
+        "tabulate==0.10.0": {
+          "transitive_deps": [
+            "tabulate"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 3074,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Sergey Astanin"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "toon": {
+      "references": {
+        "toon-format>=0.9.0b1": {
+          "transitive_deps": [
+            "toon_format"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 3303,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Johann Schopplich"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "useragent": {
+      "references": {
+        "ua-generator>=2.0.0": {
+          "transitive_deps": [
+            "ua-generator"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 1772,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Ekin Karadeniz",
+            "iamdual@icloud.com"
+          ],
+          "maintainer_count": 2
+        }
+      }
+    },
+    "validate": {
+      "references": {
+        "pydantic==2.13.0": {
+          "transitive_deps": [
+            "annotated-types",
+            "pydantic",
+            "pydantic_core",
+            "typing-inspection",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 5,
+          "total_third_party_loc": 56567,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Adrian Garcia Badaracco",
+            "Alex Hall",
+            "David Hewitt",
+            "David Montague",
+            "Eric Jolibois",
+            "Hasan Ramezani",
+            "Marcelo Trylesinski",
+            "Michael Lee\"",
+            "Samuel Colvin",
+            "Serge Matveenko",
+            "Sydney Runkle",
+            "Terrence Dorsey",
+            "Victorien Plot",
+            "Zac Hatfield-Dodds"
+          ],
+          "maintainer_count": 14
+        }
+      }
+    },
+    "websocket": {
+      "references": {
+        "websockets>=14.0": {
+          "transitive_deps": [
+            "websockets"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 21388,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Aymeric Augustin"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "xml": {
+      "references": {
+        "xmltodict==1.0.4": {
+          "transitive_deps": [
+            "xmltodict"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 649,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Martin Blech"
+          ],
+          "maintainer_count": 1
+        }
+      }
+    },
+    "yaml": {
+      "references": {
+        "PyYAML==6.0.3": {
+          "transitive_deps": [
+            "PyYAML"
+          ],
+          "transitive_dep_count": 1,
+          "total_third_party_loc": 5923,
+          "known_cves": [],
+          "known_cve_count": 0,
+          "maintainers": [
+            "Kirill Simonov",
+            "xi@resolvent.net"
+          ],
+          "maintainer_count": 2
+        }
+      }
+    }
+  },
+  "aggregate": {
+    "total_unique_transitive_deps": 88,
+    "total_third_party_loc": 1458711,
+    "total_third_party_loc_note": "sum of per-module LOC; shared deps may be counted in each module",
+    "total_known_cves": 0,
+    "total_unique_maintainers": 128
+  }
+}

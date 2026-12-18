@@ -1,0 +1,12 @@
+module,group,test_class,operation,cpython_mean_s,pypy_mean_s,jit_speedup,ref_mean_s,original_ratio,pypy_ratio
+acp,treatment,test_zerodep,,0.00129991,0.000384653,3.379,,,
+aes,treatment,test_openssl,,2.69108e-05,0.00259323,0.010,,,
+aes,treatment,test_pure_python,,0.650597,0.0868905,7.488,,,
+dotenv,control,test_zerodep,,0.00141104,0.000797099,1.770,,,
+persistdict,treatment,test_zerodep_json,,0.000504398,0.000293228,1.720,,,
+png,treatment,test_zerodep,,0.000541532,0.000696823,0.777,,,
+png,treatment,test_zerodep_decode,,0.027232,0.00241248,11.288,,,
+png,treatment,test_zerodep_encode,,0.123654,0.0121394,10.186,,,
+tabulate,control,test_zerodep,,0.00882036,0.00136546,6.460,,,
+validate,treatment,test_ours,,0.0227143,0.00635154,3.576,,,
+yaml,control,test_zerodep,,0.00949453,0.00176682,5.374,,,

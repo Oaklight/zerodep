@@ -1,0 +1,109 @@
+Measuring cold-start import latency for 47 modules
+  zerodep root: /nfs/lambda_stor_01/homes/pding/projects/zerodep
+  python: /homes/pding/miniconda3/envs/zerodep_312/bin/python
+  repetitions: 30
+  output: _scripts/experiments/results/cold_start.json
+
+[a2a] ... zerodep=85.2 ms (no reference)
+[acp] ... zerodep=79.9 ms (no reference)
+[aes] ... zerodep=21.8 ms, ref=283.3 us, ratio=0.0x
+[ansi] ... zerodep=4.5 ms (no reference)
+[cache] ... zerodep=13.7 ms, ref=7.6 ms, ratio=0.6x
+[cdp] ... zerodep=59.8 ms (no reference)
+[config] ... zerodep=16.3 ms, ref=12.5 ms, ratio=0.8x
+[depdetect] ... zerodep=47.8 ms (no reference)
+[diff] ... zerodep=14.3 ms, ref=18.1 ms, ratio=1.3x
+[dotenv] ... zerodep=15.5 ms, ref=40.3 ms, ratio=2.6x
+[filelock] ... zerodep=666.7 us (no reference)
+[frontmatter] ... zerodep=26.8 ms, ref=31.1 ms, ratio=1.2x
+[httpclient] ... zerodep=63.6 ms, ref=91.6 ms, ratio=1.4x
+[httpserver] ... zerodep=59.7 ms (no reference)
+[jsonrpc] ... zerodep=49.4 ms, ref=144.3 ms, ratio=2.9x
+[jsonschema] ... zerodep=15.4 ms, ref=117.4 ms, ratio=7.6x
+[jsonx] ... zerodep=6.6 ms, ref=68.8 ms, ratio=10.4x
+[llmstxt] ... zerodep=45.0 ms (no reference)
+[markdown] ... zerodep=6.6 ms, ref=40.0 ms, ratio=6.1x
+[multipart] ... zerodep=16.3 ms, ref=32.9 ms, ratio=2.0x
+[persistdict] ... zerodep=14.1 ms, ref=31.0 ms, ratio=2.2x
+[png] ... zerodep=25.6 ms, ref=914.3 us, ratio=0.0x
+[profiler] ... zerodep=25.4 ms, ref=64.1 ms, ratio=2.5x
+[prompt] ... zerodep=4.8 ms (no reference)
+[protobuf] ... zerodep=19.5 ms, ref=563.2 us, ratio=0.0x
+[qr] ... zerodep=9.9 ms, ref=22.9 ms, ratio=2.3x
+[ratelimit] ... zerodep=55.9 ms, ref=125.7 ms, ratio=2.2x
+[readability] ... zerodep=25.9 ms, ref=88.3 ms, ratio=3.4x
+[retry] ... zerodep=47.8 ms, ref=37.3 ms, ratio=0.8x
+[runner] ... zerodep=47.0 ms, ref=79.1 ms, ratio=1.7x
+[s3] ... zerodep=44.4 ms (no reference)
+[scheduler] ... zerodep=47.5 ms, ref=58.0 ms, ratio=1.2x
+[semver] ... zerodep=1.9 ms, ref=285.7 us, ratio=0.2x
+[skills] ... zerodep=29.4 ms (no reference)
+[soup] ... zerodep=9.8 ms, ref=87.4 ms, ratio=8.9x
+[sparse_search] ... zerodep=23.1 ms, ref=161.2 ms, ratio=7.0x
+[sse] ...  [WARN] sse: ref httpx-sse==0.4.3 import failed
+ zerodep=64.6 ms (no reference)
+[structlog] ... zerodep=22.6 ms, ref=72.7 ms, ratio=3.2x
+[synctex] ... zerodep=18.3 ms (no reference)
+[tabulate] ... zerodep=18.4 ms, ref=63.0 ms, ratio=3.4x
+[toon] ... zerodep=18.1 ms (no reference)
+[useragent] ... zerodep=6.8 ms, ref=20.6 ms, ratio=3.0x
+[validate] ... zerodep=21.9 ms, ref=47.9 ms, ratio=2.2x
+[vcs] ... zerodep=35.0 ms (no reference)
+[websocket] ... zerodep=47.0 ms (no reference)
+[xml] ... zerodep=55.3 ms, ref=54.3 ms, ratio=1.0x
+[yaml] ... zerodep=5.6 ms, ref=24.8 ms, ratio=4.4x
+
+Results written to _scripts/experiments/results/cold_start.json
+
+====================================================================================================
+Module                  Zerodep                      Reference    Ref Latency    Ratio
+----------------------------------------------------------------------------------------------------
+a2a                     85.2 ms                 (no reference)                        
+acp                     79.9 ms                 (no reference)                        
+aes                     21.8 ms           pycryptodome==3.23.0       283.3 us      N/A
+ansi                     4.5 ms                 (no reference)                        
+cache                   13.7 ms              cachetools==7.0.5         7.6 ms     0.6x
+cdp                     59.8 ms                 (no reference)                        
+config                  16.3 ms           python-decouple==3.8        12.5 ms     0.8x
+depdetect               47.8 ms                 (no reference)                        
+diff                    14.3 ms                 unidiff==0.7.5        18.1 ms     1.3x
+dotenv                  15.5 ms           python-dotenv==1.2.2        40.3 ms     2.6x
+filelock               666.7 us                 (no reference)                        
+frontmatter             26.8 ms      python-frontmatter==1.1.0        31.1 ms     1.2x
+httpclient              63.6 ms                  httpx==0.28.1        91.6 ms     1.4x
+httpserver              59.7 ms                 (no reference)                        
+jsonrpc                 49.4 ms           jsonrpcserver==5.0.9       144.3 ms     2.9x
+jsonschema              15.4 ms             jsonschema==4.23.0       117.4 ms     7.6x
+jsonx                    6.6 ms             commentjson==0.9.0        68.8 ms    10.4x
+                                              jsonlines==4.0.0        43.5 ms    10.4x
+llmstxt                 45.0 ms                 (no reference)                        
+markdown                 6.6 ms                 mistune==3.3.3        40.0 ms     6.1x
+multipart               16.3 ms       python-multipart>=0.0.20        32.9 ms     2.0x
+persistdict             14.1 ms              sqlitedict==2.1.0        31.0 ms     2.2x
+png                     25.6 ms                 Pillow==12.3.0       914.3 us      N/A
+profiler                25.4 ms            pyinstrument>=5.0.0        64.1 ms     2.5x
+prompt                   4.8 ms                 (no reference)                        
+protobuf                19.5 ms               protobuf==7.34.1       563.2 us      N/A
+qr                       9.9 ms                    qrcode==8.2        22.9 ms     2.3x
+ratelimit               55.9 ms                  limits==5.8.0       125.7 ms     2.2x
+readability             25.9 ms      readability-lxml==0.8.4.1        88.3 ms     3.4x
+retry                   47.8 ms                tenacity==9.1.4        37.3 ms     0.8x
+runner                  47.0 ms                      sh==2.2.4        79.1 ms     1.7x
+s3                      44.4 ms                 (no reference)                        
+scheduler               47.5 ms            APScheduler==3.11.2        58.0 ms     1.2x
+semver                   1.9 ms                packaging==26.1       285.7 us     0.2x
+skills                  29.4 ms                 (no reference)                        
+soup                     9.8 ms         beautifulsoup4==4.14.3        87.4 ms     8.9x
+sparse_search           23.1 ms               rank-bm25==0.2.2       161.2 ms     7.0x
+sse                     64.6 ms                 (no reference)                        
+structlog               22.6 ms              structlog==25.5.0        72.7 ms     3.2x
+synctex                 18.3 ms                 (no reference)                        
+tabulate                18.4 ms               tabulate==0.10.0        63.0 ms     3.4x
+toon                    18.1 ms                 (no reference)                        
+useragent                6.8 ms            ua-generator>=2.0.0        20.6 ms     3.0x
+validate                21.9 ms               pydantic==2.13.0        47.9 ms     2.2x
+vcs                     35.0 ms                 (no reference)                        
+websocket               47.0 ms                 (no reference)                        
+xml                     55.3 ms               xmltodict==1.0.4        54.3 ms     1.0x
+yaml                     5.6 ms                  PyYAML==6.0.3        24.8 ms     4.4x
+====================================================================================================

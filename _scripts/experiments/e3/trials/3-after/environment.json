@@ -1,0 +1,27 @@
+{
+  "bytes": 64035,
+  "distributions": {},
+  "files": {
+    "app/lib/EpdFont/scripts/cpfont_version.py": {
+      "counted_bytes": 654,
+      "sha256": "97181fc45b1c06fa7781c6a5bf9040978b68a79533855628fe4081d2fa730171"
+    },
+    "app/lib/EpdFont/scripts/sd-fonts.yaml": {
+      "counted_bytes": 15860,
+      "sha256": "e2124ee0d540286e01192127a352206b586b586d252aa0282a653727e0424c2a"
+    },
+    "app/lib/EpdFont/scripts/vendored_yaml.py": {
+      "counted_bytes": 38826,
+      "sha256": "6565e7d29e157c2c380ee8799bbcf9614bc2ca584ccd57de1682fee52c28e279"
+    },
+    "app/scripts/generate-font-manifest.py": {
+      "counted_bytes": 8695,
+      "sha256": "77ff182f00a72d351ed1cc7979117503b746a3ac062437d8846dab6d2235a1aa"
+    }
+  },
+  "interpreter_sha256": "2f02aa4f93265e0ad19d8ffaaef9703d515921c14474a451b8e2d83c583ca233",
+  "libyaml_available": null,
+  "native_needed": {},
+  "parser_origin": "app/lib/EpdFont/scripts/vendored_yaml.py",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]"
+}

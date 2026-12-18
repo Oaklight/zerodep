@@ -1,0 +1,836 @@
+{
+  "metadata": {
+    "python_version": "3.12.14",
+    "timestamp": "2026-09-22T20:50:31.198398+00:00",
+    "hostname": "lambda10",
+    "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35"
+  },
+  "baseline_venv_bytes": 11113267,
+  "modules": {
+    "a2a": {
+      "zerodep_file": "a2a/a2a.py",
+      "zerodep_bytes": 72522,
+      "references": {
+        "a2a-protocol==0.1.0": {
+          "wheel_bytes": 8737,
+          "installed_bytes": 9672250,
+          "transitive_deps": [
+            "a2a-protocol",
+            "annotated-types",
+            "dataclasses",
+            "pydantic",
+            "pydantic_core",
+            "typing-inspection",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 7
+        }
+      }
+    },
+    "acp": {
+      "zerodep_file": "acp/acp.py",
+      "zerodep_bytes": 66067,
+      "references": {
+        "agent-client-protocol==0.9.0": {
+          "wheel_bytes": 56850,
+          "installed_bytes": 10043153,
+          "transitive_deps": [
+            "agent-client-protocol",
+            "annotated-types",
+            "pydantic",
+            "pydantic_core",
+            "typing-inspection",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 6
+        }
+      }
+    },
+    "aes": {
+      "zerodep_file": "aes/aes.py",
+      "zerodep_bytes": 36407,
+      "references": {
+        "pycryptodome==3.23.0": {
+          "wheel_bytes": 2268954,
+          "installed_bytes": 9018620,
+          "transitive_deps": [
+            "pycryptodome"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "cache": {
+      "zerodep_file": "cache/cache.py",
+      "zerodep_bytes": 30923,
+      "references": {
+        "cachetools==7.0.5": {
+          "wheel_bytes": 13918,
+          "installed_bytes": 139388,
+          "transitive_deps": [
+            "cachetools"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "cdp": {
+      "zerodep_file": "cdp/cdp.py",
+      "zerodep_bytes": 31695,
+      "references": {
+        "websockets>=14.0": {
+          "wheel_bytes": 224557,
+          "installed_bytes": 1654249,
+          "transitive_deps": [
+            "websockets"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "config": {
+      "zerodep_file": "config/config.py",
+      "zerodep_bytes": 24248,
+      "references": {
+        "python-decouple==3.8": {
+          "wheel_bytes": 9947,
+          "installed_bytes": 40039,
+          "transitive_deps": [
+            "python-decouple"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "diff": {
+      "zerodep_file": "diff/diff.py",
+      "zerodep_bytes": 22951,
+      "references": {
+        "unidiff==0.7.5": {
+          "wheel_bytes": 14386,
+          "installed_bytes": 67425,
+          "transitive_deps": [
+            "unidiff"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "dotenv": {
+      "zerodep_file": "dotenv/dotenv.py",
+      "zerodep_bytes": 15796,
+      "references": {
+        "python-dotenv==1.2.2": {
+          "wheel_bytes": 22101,
+          "installed_bytes": 112507,
+          "transitive_deps": [
+            "python-dotenv"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "frontmatter": {
+      "zerodep_file": "frontmatter/frontmatter.py",
+      "zerodep_bytes": 14665,
+      "references": {
+        "python-frontmatter==1.1.0": {
+          "wheel_bytes": 9834,
+          "installed_bytes": 3206647,
+          "transitive_deps": [
+            "PyYAML",
+            "python-frontmatter"
+          ],
+          "transitive_dep_count": 2
+        }
+      }
+    },
+    "httpclient": {
+      "zerodep_file": "httpclient/httpclient.py",
+      "zerodep_bytes": 97876,
+      "references": {
+        "httpx==0.28.1": {
+          "wheel_bytes": 73517,
+          "installed_bytes": 3852935,
+          "transitive_deps": [
+            "anyio",
+            "certifi",
+            "h11",
+            "httpcore",
+            "httpx",
+            "idna",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 7
+        }
+      }
+    },
+    "httpserver": {
+      "zerodep_file": "httpserver/httpserver.py",
+      "zerodep_bytes": 56555,
+      "references": {
+        "flask==3.1.3": {
+          "wheel_bytes": 103424,
+          "installed_bytes": 4761484,
+          "transitive_deps": [
+            "Flask",
+            "Jinja2",
+            "MarkupSafe",
+            "Werkzeug",
+            "blinker",
+            "click",
+            "itsdangerous"
+          ],
+          "transitive_dep_count": 7
+        },
+        "microdot==2.6.1": {
+          "wheel_bytes": 53227,
+          "installed_bytes": 370923,
+          "transitive_deps": [
+            "microdot"
+          ],
+          "transitive_dep_count": 1
+        },
+        "bottle==0.13.4": {
+          "wheel_bytes": 103807,
+          "installed_bytes": 434467,
+          "transitive_deps": [
+            "bottle"
+          ],
+          "transitive_dep_count": 1
+        },
+        "flask==3.1.3 + microdot==2.6.1 + bottle==0.13.4": {
+          "installed_bytes": 5566052,
+          "transitive_deps": [
+            "Flask",
+            "Jinja2",
+            "MarkupSafe",
+            "Werkzeug",
+            "blinker",
+            "bottle",
+            "click",
+            "itsdangerous",
+            "microdot"
+          ],
+          "transitive_dep_count": 9
+        }
+      }
+    },
+    "jsonrpc": {
+      "zerodep_file": "jsonrpc/jsonrpc.py",
+      "zerodep_bytes": 14387,
+      "references": {
+        "jsonrpcserver==5.0.9": {
+          "wheel_bytes": 14506,
+          "installed_bytes": 3310190,
+          "transitive_deps": [
+            "OSlash",
+            "attrs",
+            "jsonrpcserver",
+            "jsonschema",
+            "jsonschema-specifications",
+            "referencing",
+            "rpds-py",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 8
+        }
+      }
+    },
+    "jsonschema": {
+      "zerodep_file": "jsonschema/jsonschema.py",
+      "zerodep_bytes": 43340,
+      "references": {
+        "jsonschema==4.23.0": {
+          "wheel_bytes": 88462,
+          "installed_bytes": 3044539,
+          "transitive_deps": [
+            "attrs",
+            "jsonschema",
+            "jsonschema-specifications",
+            "referencing",
+            "rpds-py",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 6
+        }
+      }
+    },
+    "jsonx": {
+      "zerodep_file": "jsonx/jsonx.py",
+      "zerodep_bytes": 14643,
+      "references": {
+        "commentjson==0.9.0": {
+          "wheel_bytes": 8653,
+          "installed_bytes": 546521,
+          "transitive_deps": [
+            "commentjson",
+            "lark-parser"
+          ],
+          "transitive_dep_count": 2
+        },
+        "jsonlines==4.0.0": {
+          "wheel_bytes": 8701,
+          "installed_bytes": 491999,
+          "transitive_deps": [
+            "attrs",
+            "jsonlines"
+          ],
+          "transitive_dep_count": 2
+        },
+        "ndjson==0.3.1": {
+          "wheel_bytes": 5305,
+          "installed_bytes": 14909,
+          "transitive_deps": [
+            "ndjson"
+          ],
+          "transitive_dep_count": 1
+        },
+        "commentjson==0.9.0 + jsonlines==4.0.0 + ndjson==0.3.1": {
+          "installed_bytes": 1052607,
+          "transitive_deps": [
+            "attrs",
+            "commentjson",
+            "jsonlines",
+            "lark-parser",
+            "ndjson"
+          ],
+          "transitive_dep_count": 5
+        }
+      }
+    },
+    "markdown": {
+      "zerodep_file": "markdown/markdown.py",
+      "zerodep_bytes": 28630,
+      "references": {
+        "mistune==3.3.3": {
+          "wheel_bytes": 63569,
+          "installed_bytes": 465097,
+          "transitive_deps": [
+            "mistune"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "multipart": {
+      "zerodep_file": "multipart/multipart.py",
+      "zerodep_bytes": 18101,
+      "references": {
+        "python-multipart>=0.0.20": {
+          "wheel_bytes": 30042,
+          "installed_bytes": 187556,
+          "transitive_deps": [
+            "python-multipart"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "persistdict": {
+      "zerodep_file": "persistdict/persistdict.py",
+      "zerodep_bytes": 17393,
+      "references": {
+        "sqlitedict==2.1.0": {
+          "wheel_bytes": 21846,
+          "installed_bytes": 77016,
+          "transitive_deps": [
+            "sqlitedict"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "png": {
+      "zerodep_file": "png/png.py",
+      "zerodep_bytes": 29696,
+      "references": {
+        "Pillow==12.3.0": {
+          "wheel_bytes": 6940830,
+          "installed_bytes": 21054353,
+          "transitive_deps": [
+            "pillow"
+          ],
+          "transitive_dep_count": 1
+        },
+        "numpy>=1.26.0": {
+          "wheel_bytes": 16717410,
+          "installed_bytes": 68346632,
+          "transitive_deps": [
+            "numpy"
+          ],
+          "transitive_dep_count": 1
+        },
+        "Pillow==12.3.0 + numpy>=1.26.0": {
+          "installed_bytes": 89400574,
+          "transitive_deps": [
+            "numpy",
+            "pillow"
+          ],
+          "transitive_dep_count": 2
+        }
+      }
+    },
+    "profiler": {
+      "zerodep_file": "profiler/profiler.py",
+      "zerodep_bytes": 49513,
+      "references": {
+        "pyinstrument>=5.0.0": {
+          "wheel_bytes": 143859,
+          "installed_bytes": 634141,
+          "transitive_deps": [
+            "pyinstrument"
+          ],
+          "transitive_dep_count": 1
+        },
+        "yappi>=1.6.0": {
+          "wheel_bytes": 82322,
+          "installed_bytes": 298724,
+          "transitive_deps": [
+            "yappi"
+          ],
+          "transitive_dep_count": 1
+        },
+        "pyinstrument>=5.0.0 + yappi>=1.6.0": {
+          "installed_bytes": 932454,
+          "transitive_deps": [
+            "pyinstrument",
+            "yappi"
+          ],
+          "transitive_dep_count": 2
+        }
+      }
+    },
+    "protobuf": {
+      "zerodep_file": "protobuf/protobuf.py",
+      "zerodep_bytes": 77595,
+      "references": {
+        "protobuf==7.34.1": {
+          "wheel_bytes": 324267,
+          "installed_bytes": 2301205,
+          "transitive_deps": [
+            "protobuf"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "qr": {
+      "zerodep_file": "qr/qr.py",
+      "zerodep_bytes": 62668,
+      "references": {
+        "qrcode==8.2": {
+          "wheel_bytes": 45986,
+          "installed_bytes": 317341,
+          "transitive_deps": [
+            "qrcode"
+          ],
+          "transitive_dep_count": 1
+        },
+        "Pillow==12.3.0": {
+          "wheel_bytes": 6940830,
+          "installed_bytes": 21054353,
+          "transitive_deps": [
+            "pillow"
+          ],
+          "transitive_dep_count": 1
+        },
+        "qrcode==8.2 + Pillow==12.3.0": {
+          "installed_bytes": 21371283,
+          "transitive_deps": [
+            "pillow",
+            "qrcode"
+          ],
+          "transitive_dep_count": 2
+        }
+      }
+    },
+    "ratelimit": {
+      "zerodep_file": "ratelimit/ratelimit.py",
+      "zerodep_bytes": 37468,
+      "references": {
+        "limits==5.8.0": {
+          "wheel_bytes": 60954,
+          "installed_bytes": 3016366,
+          "transitive_deps": [
+            "Deprecated",
+            "limits",
+            "packaging",
+            "typing_extensions",
+            "wrapt"
+          ],
+          "transitive_dep_count": 5
+        }
+      }
+    },
+    "readability": {
+      "zerodep_file": "readability/readability.py",
+      "zerodep_bytes": 37305,
+      "references": {
+        "readability-lxml==0.8.4.1": {
+          "wheel_bytes": 19912,
+          "installed_bytes": 16513846,
+          "transitive_deps": [
+            "chardet",
+            "cssselect",
+            "lxml",
+            "lxml_html_clean",
+            "readability-lxml"
+          ],
+          "transitive_dep_count": 5
+        }
+      }
+    },
+    "retry": {
+      "zerodep_file": "retry/retry.py",
+      "zerodep_bytes": 17652,
+      "references": {
+        "tenacity==9.1.4": {
+          "wheel_bytes": 28926,
+          "installed_bytes": 188857,
+          "transitive_deps": [
+            "tenacity"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "runner": {
+      "zerodep_file": "runner/runner.py",
+      "zerodep_bytes": 47586,
+      "references": {
+        "sh==2.2.4": {
+          "wheel_bytes": 38364,
+          "installed_bytes": 262023,
+          "transitive_deps": [
+            "sh"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "s3": {
+      "zerodep_file": "s3/s3.py",
+      "zerodep_bytes": 31706,
+      "references": {
+        "boto3==1.43.40": {
+          "wheel_bytes": 140029,
+          "installed_bytes": 25826436,
+          "transitive_deps": [
+            "boto3",
+            "botocore",
+            "jmespath",
+            "python-dateutil",
+            "s3transfer",
+            "six",
+            "urllib3"
+          ],
+          "transitive_dep_count": 7
+        },
+        "minio==7.2.20": {
+          "wheel_bytes": 93751,
+          "installed_bytes": 13098206,
+          "transitive_deps": [
+            "argon2-cffi",
+            "argon2-cffi-bindings",
+            "certifi",
+            "cffi",
+            "minio",
+            "pycparser",
+            "pycryptodome",
+            "typing_extensions",
+            "urllib3"
+          ],
+          "transitive_dep_count": 9
+        },
+        "boto3==1.43.40 + minio==7.2.20": {
+          "installed_bytes": 37996797,
+          "transitive_deps": [
+            "argon2-cffi",
+            "argon2-cffi-bindings",
+            "boto3",
+            "botocore",
+            "certifi",
+            "cffi",
+            "jmespath",
+            "minio",
+            "pycparser",
+            "pycryptodome",
+            "python-dateutil",
+            "s3transfer",
+            "six",
+            "typing_extensions",
+            "urllib3"
+          ],
+          "transitive_dep_count": 15
+        }
+      }
+    },
+    "scheduler": {
+      "zerodep_file": "scheduler/scheduler.py",
+      "zerodep_bytes": 38211,
+      "references": {
+        "APScheduler==3.11.2": {
+          "wheel_bytes": 64439,
+          "installed_bytes": 588424,
+          "transitive_deps": [
+            "APScheduler",
+            "tzlocal"
+          ],
+          "transitive_dep_count": 2
+        },
+        "schedule==1.2.2": {
+          "wheel_bytes": 12220,
+          "installed_bytes": 77989,
+          "transitive_deps": [
+            "schedule"
+          ],
+          "transitive_dep_count": 1
+        },
+        "croniter==6.2.2": {
+          "wheel_bytes": 45422,
+          "installed_bytes": 1334826,
+          "transitive_deps": [
+            "croniter",
+            "python-dateutil",
+            "six"
+          ],
+          "transitive_dep_count": 3
+        },
+        "APScheduler==3.11.2 + schedule==1.2.2 + croniter==6.2.2": {
+          "installed_bytes": 2000417,
+          "transitive_deps": [
+            "APScheduler",
+            "croniter",
+            "python-dateutil",
+            "schedule",
+            "six",
+            "tzlocal"
+          ],
+          "transitive_dep_count": 6
+        }
+      }
+    },
+    "sparse_search": {
+      "zerodep_file": "sparse_search/sparse_search.py",
+      "zerodep_bytes": 42182,
+      "references": {
+        "rank-bm25==0.2.2": {
+          "wheel_bytes": 8584,
+          "installed_bytes": 68385020,
+          "transitive_deps": [
+            "numpy",
+            "rank-bm25"
+          ],
+          "transitive_dep_count": 2
+        },
+        "bm25s>=0.3.0": {
+          "wheel_bytes": 74985,
+          "installed_bytes": 68854181,
+          "transitive_deps": [
+            "bm25s",
+            "numpy"
+          ],
+          "transitive_dep_count": 2
+        },
+        "rank-bm25==0.2.2 + bm25s>=0.3.0": {
+          "installed_bytes": 68892655,
+          "transitive_deps": [
+            "bm25s",
+            "numpy",
+            "rank-bm25"
+          ],
+          "transitive_dep_count": 3
+        }
+      }
+    },
+    "semver": {
+      "zerodep_file": "semver/semver.py",
+      "zerodep_bytes": 12560,
+      "references": {
+        "packaging==26.1": {
+          "wheel_bytes": 95831,
+          "installed_bytes": 738746,
+          "transitive_deps": [
+            "packaging"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "soup": {
+      "zerodep_file": "soup/soup.py",
+      "zerodep_bytes": 34489,
+      "references": {
+        "beautifulsoup4==4.14.3": {
+          "wheel_bytes": 107721,
+          "installed_bytes": 1418798,
+          "transitive_deps": [
+            "beautifulsoup4",
+            "soupsieve",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 3
+        }
+      }
+    },
+    "sse": {
+      "zerodep_file": "sse/sse.py",
+      "zerodep_bytes": 21099,
+      "references": {
+        "httpx-sse==0.4.3": {
+          "wheel_bytes": 8960,
+          "installed_bytes": 34558,
+          "transitive_deps": [
+            "httpx-sse"
+          ],
+          "transitive_dep_count": 1
+        },
+        "httpx==0.28.1": {
+          "wheel_bytes": 73517,
+          "installed_bytes": 3852935,
+          "transitive_deps": [
+            "anyio",
+            "certifi",
+            "h11",
+            "httpcore",
+            "httpx",
+            "idna",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 7
+        },
+        "httpx-sse==0.4.3 + httpx==0.28.1": {
+          "installed_bytes": 3887082,
+          "transitive_deps": [
+            "anyio",
+            "certifi",
+            "h11",
+            "httpcore",
+            "httpx",
+            "httpx-sse",
+            "idna",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 8
+        }
+      }
+    },
+    "structlog": {
+      "zerodep_file": "structlog/structlog.py",
+      "zerodep_bytes": 29082,
+      "references": {
+        "structlog==25.5.0": {
+          "wheel_bytes": 72510,
+          "installed_bytes": 494066,
+          "transitive_deps": [
+            "structlog"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "tabulate": {
+      "zerodep_file": "tabulate/tabulate.py",
+      "zerodep_bytes": 28668,
+      "references": {
+        "tabulate==0.10.0": {
+          "wheel_bytes": 39814,
+          "installed_bytes": 253592,
+          "transitive_deps": [
+            "tabulate"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "toon": {
+      "zerodep_file": "toon/toon.py",
+      "zerodep_bytes": 35629,
+      "references": {
+        "toon-format>=0.9.0b1": {
+          "wheel_bytes": 36173,
+          "installed_bytes": 220517,
+          "transitive_deps": [
+            "toon_format"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "useragent": {
+      "zerodep_file": "useragent/useragent.py",
+      "zerodep_bytes": 14025,
+      "references": {
+        "ua-generator>=2.0.0": {
+          "wheel_bytes": 32891,
+          "installed_bytes": 217508,
+          "transitive_deps": [
+            "ua-generator"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "validate": {
+      "zerodep_file": "validate/validate.py",
+      "zerodep_bytes": 42118,
+      "references": {
+        "pydantic==2.13.0": {
+          "wheel_bytes": 471872,
+          "installed_bytes": 9547230,
+          "transitive_deps": [
+            "annotated-types",
+            "pydantic",
+            "pydantic_core",
+            "typing-inspection",
+            "typing_extensions"
+          ],
+          "transitive_dep_count": 5
+        }
+      }
+    },
+    "websocket": {
+      "zerodep_file": "websocket/websocket.py",
+      "zerodep_bytes": 33870,
+      "references": {
+        "websockets>=14.0": {
+          "wheel_bytes": 224557,
+          "installed_bytes": 1654249,
+          "transitive_deps": [
+            "websockets"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "xml": {
+      "zerodep_file": "xml/xml.py",
+      "zerodep_bytes": 27690,
+      "references": {
+        "xmltodict==1.0.4": {
+          "wheel_bytes": 13580,
+          "installed_bytes": 67091,
+          "transitive_deps": [
+            "xmltodict"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    },
+    "yaml": {
+      "zerodep_file": "yaml/yaml.py",
+      "zerodep_bytes": 36764,
+      "references": {
+        "PyYAML==6.0.3": {
+          "wheel_bytes": 807870,
+          "installed_bytes": 3156033,
+          "transitive_deps": [
+            "PyYAML"
+          ],
+          "transitive_dep_count": 1
+        }
+      }
+    }
+  }
+}

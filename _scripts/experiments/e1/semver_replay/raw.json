@@ -1,0 +1,12468 @@
+{
+ "source_commit": "4e731c6b0481b6a36e74ea8baeb0343d38a2b836",
+ "benchmark_sha256": "b04bb858783573269a12ddcf359453cd3fd24067d6ac4c13c1b2bb011a5052a1",
+ "contract_sha256": "00d207f8463d0383864d44754bec275acffe46a0928d24021ca6da7e57424f3a",
+ "runtime": "3.10.20",
+ "executable": "/data/pding/miniforge3/envs/zerodep/bin/python",
+ "identity": {
+  "zerodep_blob_sha256": "18a0c525d51af2bf461b9d1fefa7cc29fe6771b4cc2d754cada9bb28e43b2485",
+  "zerodep_origin": "/tmp/tmp3jsohuw9/semver.py",
+  "reference_origin": "/home/pding/projects/zerodep-paper/arxiv/experiments/unified/packaging-26.1-py3-none-any.whl/packaging/version.py",
+  "reference_version": "26.1",
+  "wheel_sha256": "5d9c0669c6285e491e0ced2eee587eaf67b670d94a19e94e3984a481aba6802f"
+ },
+ "pairs": [
+  {
+   "operation": "TestCompare",
+   "fixture_name": "SORT_LIST",
+   "fixture": [
+    "1.0.dev0",
+    "1.0a1",
+    "1.0b1",
+    "1.0rc1",
+    "1.0",
+    "1.0.post1",
+    "2.0.dev0",
+    "2.0a1",
+    "2.0",
+    "3.0"
+   ],
+   "fixture_hash": "732604aa4e953125475890471cc7f85e1a219562ee6d24716c039586ea59939a",
+   "comparator_id": "adjacent-relations-v1",
+   "sides": [
+    {
+     "node": "semver/test_semver_benchmark.py::TestCompare::test_zerodep",
+     "exception": null,
+     "return_type": "NoneType",
+     "item_types": [],
+     "public_values": null,
+     "discarded_values": [
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ]
+     ],
+     "input_before": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "input_after": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    },
+    {
+     "node": "semver/test_semver_benchmark.py::TestCompare::test_packaging",
+     "exception": null,
+     "return_type": "NoneType",
+     "item_types": [],
+     "public_values": null,
+     "discarded_values": [
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ]
+     ],
+     "input_before": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "input_after": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    }
+   ]
+  },
+  {
+   "operation": "TestParseComplex",
+   "fixture_name": "COMPLEX_VERSIONS",
+   "fixture": [
+    "1!2.3.4a1.post2.dev3+local.1",
+    "0!1.0.0rc1",
+    "2.0.0.post1+build.123",
+    "1.0.dev456",
+    "3.4.5b2"
+   ],
+   "fixture_hash": "9ec32e5f486ff57d661eb7f8daacdaf0dbbd89561ebf7fab9655232682375d10",
+   "comparator_id": "pep440-fields-v1",
+   "sides": [
+    {
+     "node": "semver/test_semver_benchmark.py::TestParseComplex::test_zerodep",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "semver.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        1
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          4
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "int",
+        2
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "str",
+        "local.1"
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        3
+       ],
+       "micro": [
+        "int",
+        4
+       ],
+       "base_version": [
+        "str",
+        "1!2.3.4"
+       ],
+       "public": [
+        "str",
+        "1!2.3.4a1.post2.dev3"
+       ],
+       "str": [
+        "str",
+        "1!2.3.4a1.post2.dev3+local.1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0.0"
+       ],
+       "public": [
+        "str",
+        "1.0.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "str",
+        "build.123"
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0.0"
+       ],
+       "public": [
+        "str",
+        "2.0.0.post1"
+       ],
+       "str": [
+        "str",
+        "2.0.0.post1+build.123"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        456
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev456"
+       ],
+       "str": [
+        "str",
+        "1.0.dev456"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          4
+         ],
+         [
+          "int",
+          5
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        4
+       ],
+       "micro": [
+        "int",
+        5
+       ],
+       "base_version": [
+        "str",
+        "3.4.5"
+       ],
+       "public": [
+        "str",
+        "3.4.5b2"
+       ],
+       "str": [
+        "str",
+        "3.4.5b2"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      "1!2.3.4a1.post2.dev3+local.1",
+      "0!1.0.0rc1",
+      "2.0.0.post1+build.123",
+      "1.0.dev456",
+      "3.4.5b2"
+     ],
+     "input_after": [
+      "1!2.3.4a1.post2.dev3+local.1",
+      "0!1.0.0rc1",
+      "2.0.0.post1+build.123",
+      "1.0.dev456",
+      "3.4.5b2"
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    },
+    {
+     "node": "semver/test_semver_benchmark.py::TestParseComplex::test_packaging",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "packaging.version.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        1
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          4
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "int",
+        2
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "str",
+        "local.1"
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        3
+       ],
+       "micro": [
+        "int",
+        4
+       ],
+       "base_version": [
+        "str",
+        "1!2.3.4"
+       ],
+       "public": [
+        "str",
+        "1!2.3.4a1.post2.dev3"
+       ],
+       "str": [
+        "str",
+        "1!2.3.4a1.post2.dev3+local.1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0.0"
+       ],
+       "public": [
+        "str",
+        "1.0.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "str",
+        "build.123"
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0.0"
+       ],
+       "public": [
+        "str",
+        "2.0.0.post1"
+       ],
+       "str": [
+        "str",
+        "2.0.0.post1+build.123"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        456
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev456"
+       ],
+       "str": [
+        "str",
+        "1.0.dev456"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          4
+         ],
+         [
+          "int",
+          5
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        4
+       ],
+       "micro": [
+        "int",
+        5
+       ],
+       "base_version": [
+        "str",
+        "3.4.5"
+       ],
+       "public": [
+        "str",
+        "3.4.5b2"
+       ],
+       "str": [
+        "str",
+        "3.4.5b2"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      "1!2.3.4a1.post2.dev3+local.1",
+      "0!1.0.0rc1",
+      "2.0.0.post1+build.123",
+      "1.0.dev456",
+      "3.4.5b2"
+     ],
+     "input_after": [
+      "1!2.3.4a1.post2.dev3+local.1",
+      "0!1.0.0rc1",
+      "2.0.0.post1+build.123",
+      "1.0.dev456",
+      "3.4.5b2"
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    }
+   ]
+  },
+  {
+   "operation": "TestParsePrerelease",
+   "fixture_name": "PRERELEASE_VERSIONS",
+   "fixture": [
+    "1.0a1",
+    "1.0b2",
+    "1.0rc1",
+    "2.0.dev3",
+    "3.0a1.dev0",
+    "1.0.post1"
+   ],
+   "fixture_hash": "ceeb82a4ee936bdf53090b3119d2fb44aed53c8ce83543551f67c06c8d1a88f6",
+   "comparator_id": "pep440-fields-v1",
+   "sides": [
+    {
+     "node": "semver/test_semver_benchmark.py::TestParsePrerelease::test_zerodep",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "semver.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b2"
+       ],
+       "str": [
+        "str",
+        "1.0b2"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev3"
+       ],
+       "str": [
+        "str",
+        "2.0.dev3"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0a1.dev0"
+       ],
+       "str": [
+        "str",
+        "3.0a1.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      "1.0a1",
+      "1.0b2",
+      "1.0rc1",
+      "2.0.dev3",
+      "3.0a1.dev0",
+      "1.0.post1"
+     ],
+     "input_after": [
+      "1.0a1",
+      "1.0b2",
+      "1.0rc1",
+      "2.0.dev3",
+      "3.0a1.dev0",
+      "1.0.post1"
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    },
+    {
+     "node": "semver/test_semver_benchmark.py::TestParsePrerelease::test_packaging",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "packaging.version.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b2"
+       ],
+       "str": [
+        "str",
+        "1.0b2"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev3"
+       ],
+       "str": [
+        "str",
+        "2.0.dev3"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0a1.dev0"
+       ],
+       "str": [
+        "str",
+        "3.0a1.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      "1.0a1",
+      "1.0b2",
+      "1.0rc1",
+      "2.0.dev3",
+      "3.0a1.dev0",
+      "1.0.post1"
+     ],
+     "input_after": [
+      "1.0a1",
+      "1.0b2",
+      "1.0rc1",
+      "2.0.dev3",
+      "3.0a1.dev0",
+      "1.0.post1"
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    }
+   ]
+  },
+  {
+   "operation": "TestParseSimple",
+   "fixture_name": "SIMPLE_VERSIONS",
+   "fixture": [
+    "1.0",
+    "2.3.4",
+    "0.1.0",
+    "10.20.30",
+    "1.0.0.0"
+   ],
+   "fixture_hash": "3d16295c76d85282e570a49afef908323118cf724a6a9762a817a6cf7c94d654",
+   "comparator_id": "pep440-fields-v1",
+   "sides": [
+    {
+     "node": "semver/test_semver_benchmark.py::TestParseSimple::test_zerodep",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "semver.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          4
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        3
+       ],
+       "micro": [
+        "int",
+        4
+       ],
+       "base_version": [
+        "str",
+        "2.3.4"
+       ],
+       "public": [
+        "str",
+        "2.3.4"
+       ],
+       "str": [
+        "str",
+        "2.3.4"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        0
+       ],
+       "minor": [
+        "int",
+        1
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "0.1.0"
+       ],
+       "public": [
+        "str",
+        "0.1.0"
+       ],
+       "str": [
+        "str",
+        "0.1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          10
+         ],
+         [
+          "int",
+          20
+         ],
+         [
+          "int",
+          30
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        10
+       ],
+       "minor": [
+        "int",
+        20
+       ],
+       "micro": [
+        "int",
+        30
+       ],
+       "base_version": [
+        "str",
+        "10.20.30"
+       ],
+       "public": [
+        "str",
+        "10.20.30"
+       ],
+       "str": [
+        "str",
+        "10.20.30"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0.0.0"
+       ],
+       "public": [
+        "str",
+        "1.0.0.0"
+       ],
+       "str": [
+        "str",
+        "1.0.0.0"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      "1.0",
+      "2.3.4",
+      "0.1.0",
+      "10.20.30",
+      "1.0.0.0"
+     ],
+     "input_after": [
+      "1.0",
+      "2.3.4",
+      "0.1.0",
+      "10.20.30",
+      "1.0.0.0"
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    },
+    {
+     "node": "semver/test_semver_benchmark.py::TestParseSimple::test_packaging",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "packaging.version.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          4
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        3
+       ],
+       "micro": [
+        "int",
+        4
+       ],
+       "base_version": [
+        "str",
+        "2.3.4"
+       ],
+       "public": [
+        "str",
+        "2.3.4"
+       ],
+       "str": [
+        "str",
+        "2.3.4"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        0
+       ],
+       "minor": [
+        "int",
+        1
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "0.1.0"
+       ],
+       "public": [
+        "str",
+        "0.1.0"
+       ],
+       "str": [
+        "str",
+        "0.1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          10
+         ],
+         [
+          "int",
+          20
+         ],
+         [
+          "int",
+          30
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        10
+       ],
+       "minor": [
+        "int",
+        20
+       ],
+       "micro": [
+        "int",
+        30
+       ],
+       "base_version": [
+        "str",
+        "10.20.30"
+       ],
+       "public": [
+        "str",
+        "10.20.30"
+       ],
+       "str": [
+        "str",
+        "10.20.30"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0.0.0"
+       ],
+       "public": [
+        "str",
+        "1.0.0.0"
+       ],
+       "str": [
+        "str",
+        "1.0.0.0"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      "1.0",
+      "2.3.4",
+      "0.1.0",
+      "10.20.30",
+      "1.0.0.0"
+     ],
+     "input_after": [
+      "1.0",
+      "2.3.4",
+      "0.1.0",
+      "10.20.30",
+      "1.0.0.0"
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    }
+   ]
+  },
+  {
+   "operation": "TestPropertyAccess",
+   "fixture_name": "PRERELEASE_VERSIONS",
+   "fixture": [
+    "1.0a1",
+    "1.0b2",
+    "1.0rc1",
+    "2.0.dev3",
+    "3.0a1.dev0",
+    "1.0.post1"
+   ],
+   "fixture_hash": "ceeb82a4ee936bdf53090b3119d2fb44aed53c8ce83543551f67c06c8d1a88f6",
+   "comparator_id": "version-properties-v1",
+   "sides": [
+    {
+     "node": "semver/test_semver_benchmark.py::TestPropertyAccess::test_zerodep",
+     "exception": null,
+     "return_type": "NoneType",
+     "item_types": [],
+     "public_values": null,
+     "discarded_values": [
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0a1"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0b2"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0rc1"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "str",
+       "2.0.dev3"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "str",
+       "3.0a1.dev0"
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0.post1"
+      ]
+     ],
+     "input_before": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b2"
+       ],
+       "str": [
+        "str",
+        "1.0b2"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev3"
+       ],
+       "str": [
+        "str",
+        "2.0.dev3"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0a1.dev0"
+       ],
+       "str": [
+        "str",
+        "3.0a1.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      }
+     ],
+     "input_after": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b2"
+       ],
+       "str": [
+        "str",
+        "1.0b2"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev3"
+       ],
+       "str": [
+        "str",
+        "2.0.dev3"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0a1.dev0"
+       ],
+       "str": [
+        "str",
+        "3.0a1.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      }
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    },
+    {
+     "node": "semver/test_semver_benchmark.py::TestPropertyAccess::test_packaging",
+     "exception": null,
+     "return_type": "NoneType",
+     "item_types": [],
+     "public_values": null,
+     "discarded_values": [
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0a1"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0b2"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0rc1"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "str",
+       "2.0.dev3"
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "bool",
+       true
+      ],
+      [
+       "str",
+       "3.0a1.dev0"
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "bool",
+       false
+      ],
+      [
+       "str",
+       "1.0.post1"
+      ]
+     ],
+     "input_before": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b2"
+       ],
+       "str": [
+        "str",
+        "1.0b2"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev3"
+       ],
+       "str": [
+        "str",
+        "2.0.dev3"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0a1.dev0"
+       ],
+       "str": [
+        "str",
+        "3.0a1.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      }
+     ],
+     "input_after": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          2
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b2"
+       ],
+       "str": [
+        "str",
+        "1.0b2"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        3
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev3"
+       ],
+       "str": [
+        "str",
+        "2.0.dev3"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0a1.dev0"
+       ],
+       "str": [
+        "str",
+        "3.0a1.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      }
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    }
+   ]
+  },
+  {
+   "operation": "TestSort",
+   "fixture_name": "SORT_LIST",
+   "fixture": [
+    "1.0.dev0",
+    "1.0a1",
+    "1.0b1",
+    "1.0rc1",
+    "1.0",
+    "1.0.post1",
+    "2.0.dev0",
+    "2.0a1",
+    "2.0",
+    "3.0"
+   ],
+   "fixture_hash": "732604aa4e953125475890471cc7f85e1a219562ee6d24716c039586ea59939a",
+   "comparator_id": "pep440-fields-v1",
+   "sides": [
+    {
+     "node": "semver/test_semver_benchmark.py::TestSort::test_zerodep",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "semver.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "input_after": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    },
+    {
+     "node": "semver/test_semver_benchmark.py::TestSort::test_packaging",
+     "exception": null,
+     "return_type": "list",
+     "item_types": [
+      "packaging.version.Version"
+     ],
+     "public_values": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "discarded_values": [],
+     "input_before": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "input_after": [
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.dev0"
+       ],
+       "str": [
+        "str",
+        "1.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0a1"
+       ],
+       "str": [
+        "str",
+        "1.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "b"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0b1"
+       ],
+       "str": [
+        "str",
+        "1.0b1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "rc"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0rc1"
+       ],
+       "str": [
+        "str",
+        "1.0rc1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0"
+       ],
+       "str": [
+        "str",
+        "1.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          1
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "int",
+        1
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        true
+       ],
+       "major": [
+        "int",
+        1
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "1.0"
+       ],
+       "public": [
+        "str",
+        "1.0.post1"
+       ],
+       "str": [
+        "str",
+        "1.0.post1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "int",
+        0
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        true
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0.dev0"
+       ],
+       "str": [
+        "str",
+        "2.0.dev0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "tuple",
+        [
+         [
+          "str",
+          "a"
+         ],
+         [
+          "int",
+          1
+         ]
+        ]
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        true
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0a1"
+       ],
+       "str": [
+        "str",
+        "2.0a1"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          2
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        2
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "2.0"
+       ],
+       "public": [
+        "str",
+        "2.0"
+       ],
+       "str": [
+        "str",
+        "2.0"
+       ]
+      },
+      {
+       "epoch": [
+        "int",
+        0
+       ],
+       "release": [
+        "tuple",
+        [
+         [
+          "int",
+          3
+         ],
+         [
+          "int",
+          0
+         ]
+        ]
+       ],
+       "pre": [
+        "NoneType",
+        null
+       ],
+       "post": [
+        "NoneType",
+        null
+       ],
+       "dev": [
+        "NoneType",
+        null
+       ],
+       "local": [
+        "NoneType",
+        null
+       ],
+       "is_prerelease": [
+        "bool",
+        false
+       ],
+       "is_devrelease": [
+        "bool",
+        false
+       ],
+       "is_postrelease": [
+        "bool",
+        false
+       ],
+       "major": [
+        "int",
+        3
+       ],
+       "minor": [
+        "int",
+        0
+       ],
+       "micro": [
+        "int",
+        0
+       ],
+       "base_version": [
+        "str",
+        "3.0"
+       ],
+       "public": [
+        "str",
+        "3.0"
+       ],
+       "str": [
+        "str",
+        "3.0"
+       ]
+      }
+     ],
+     "stdout": "",
+     "stderr": "",
+     "audited_io": [],
+     "expected_output": true
+    }
+   ]
+  }
+ ]
+}

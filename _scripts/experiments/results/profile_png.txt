@@ -1,0 +1,46 @@
+
+======================================================================
+Profile: png
+======================================================================
+
+         11335155 function calls in 4.395 seconds
+
+   Ordered by: cumulative time
+   List reduced from 36 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.003    0.001    3.895    0.779 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:393(encode_png)
+     1280    0.006    0.000    3.850    0.003 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:273(_select_filter)
+     6400    1.422    0.000    2.631    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:247(_filter_row)
+     6400    0.509    0.000    1.213    0.000 {built-in method builtins.sum}
+  1515520    0.917    0.000    1.205    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:199(_paeth)
+  5248000    0.704    0.000    0.704    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:281(<genexpr>)
+        5    0.002    0.000    0.500    0.100 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:294(decode_png)
+     1280    0.283    0.000    0.496    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:215(_unfilter_row)
+  4546560    0.288    0.000    0.288    0.000 {built-in method builtins.abs}
+     1280    0.164    0.000    0.164    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:253(<listcomp>)
+      425    0.051    0.000    0.051    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:222(<listcomp>)
+        5    0.040    0.008    0.040    0.008 {built-in method zlib.compress}
+       30    0.002    0.000    0.002    0.000 {built-in method zlib.crc32}
+       15    0.001    0.000    0.002    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:188(_write_chunk)
+        5    0.000    0.000    0.001    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:161(_read_chunks)
+        5    0.001    0.000    0.001    0.000 {built-in method zlib.decompress}
+     7760    0.001    0.000    0.001    0.000 {built-in method builtins.len}
+        5    0.000    0.000    0.000    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/png/png.py:130(_read_source)
+       10    0.000    0.000    0.000    0.000 {method 'join' of 'bytes' objects}
+       10    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+
+
+
+--- Concentration Analysis ---
+Total exclusive time: 4.3951s
+  #1: png.py:247:_filter_row — 1.4219s (32.4%, cumul 32.4%)
+  #2: png.py:199:_paeth — 0.9174s (20.9%, cumul 53.2%)
+  #3: png.py:281:<genexpr> — 0.7044s (16.0%, cumul 69.3%)
+  #4: ~:0:<built-in method builtins.sum> — 0.5090s (11.6%, cumul 80.8%)
+  #5: ~:0:<built-in method builtins.abs> — 0.2879s (6.6%, cumul 87.4%)
+  #6: png.py:215:_unfilter_row — 0.2833s (6.4%, cumul 93.8%)
+  #7: png.py:253:<listcomp> — 0.1645s (3.7%, cumul 97.6%)
+  #8: png.py:222:<listcomp> — 0.0512s (1.2%, cumul 98.7%)
+  #9: ~:0:<built-in method zlib.compress> — 0.0402s (0.9%, cumul 99.6%)
+  #10: png.py:273:_select_filter — 0.0059s (0.1%, cumul 99.8%)

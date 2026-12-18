@@ -1,0 +1,236 @@
+15:52:28 [INFO] Found 39 bench-* extras in pyproject.toml
+15:52:28 [INFO] ============================================================
+15:52:28 [INFO] Measuring module 'a2a': a2a-protocol==0.1.0
+15:52:33 [INFO]   Transitive deps (7): ['a2a-protocol', 'annotated-types', 'dataclasses', 'pydantic', 'pydantic_core', 'typing-inspection', 'typing_extensions']
+15:52:35 [INFO]   Total third-party LOC: 59052
+15:52:35 [INFO]   Known CVEs: 0
+15:52:42 [INFO]   Unique maintainers: 17
+15:52:42 [INFO] ============================================================
+15:52:42 [INFO] Measuring module 'acp': agent-client-protocol==0.9.0
+15:52:47 [INFO]   Transitive deps (6): ['agent-client-protocol', 'annotated-types', 'pydantic', 'pydantic_core', 'typing-inspection', 'typing_extensions']
+15:52:48 [INFO]   Total third-party LOC: 63568
+15:52:49 [INFO]   Known CVEs: 0
+15:52:54 [INFO]   Unique maintainers: 16
+15:52:54 [INFO] ============================================================
+15:52:54 [INFO] Measuring module 'aes': pycryptodome==3.23.0
+15:52:58 [INFO]   Transitive deps (1): ['pycryptodome']
+15:52:59 [INFO]   Total third-party LOC: 62627
+15:52:59 [INFO]   Known CVEs: 0
+15:52:59 [INFO]   Unique maintainers: 2
+15:52:59 [INFO] ============================================================
+15:52:59 [INFO] Measuring module 'cache': cachetools==7.0.5
+15:53:03 [INFO]   Transitive deps (1): ['cachetools']
+15:53:03 [INFO]   Total third-party LOC: 1621
+15:53:04 [INFO]   Known CVEs: 0
+15:53:04 [INFO]   Unique maintainers: 1
+15:53:04 [INFO] ============================================================
+15:53:04 [INFO] Measuring module 'cdp': websockets>=14.0
+15:53:08 [INFO]   Transitive deps (1): ['websockets']
+15:53:08 [INFO]   Total third-party LOC: 21388
+15:53:08 [INFO]   Known CVEs: 0
+15:53:08 [INFO]   Unique maintainers: 1
+15:53:09 [INFO] ============================================================
+15:53:09 [INFO] Measuring module 'config': python-decouple==3.8
+15:53:12 [INFO]   Transitive deps (1): ['python-decouple']
+15:53:12 [INFO]   Total third-party LOC: 316
+15:53:13 [INFO]   Known CVEs: 0
+15:53:13 [INFO]   Unique maintainers: 2
+15:53:13 [INFO] ============================================================
+15:53:13 [INFO] Measuring module 'diff': unidiff==0.7.5
+15:53:16 [INFO]   Transitive deps (1): ['unidiff']
+15:53:17 [INFO]   Total third-party LOC: 824
+15:53:17 [INFO]   Known CVEs: 0
+15:53:17 [INFO]   Unique maintainers: 1
+15:53:18 [INFO] ============================================================
+15:53:18 [INFO] Measuring module 'dotenv': python-dotenv==1.2.2
+15:53:21 [INFO]   Transitive deps (1): ['python-dotenv']
+15:53:21 [INFO]   Total third-party LOC: 1092
+15:53:22 [INFO]   Known CVEs: 0
+15:53:22 [INFO]   Unique maintainers: 1
+15:53:22 [INFO] ============================================================
+15:53:22 [INFO] Measuring module 'frontmatter': python-frontmatter==1.1.0
+15:53:26 [INFO]   Transitive deps (2): ['PyYAML', 'python-frontmatter']
+15:53:26 [INFO]   Total third-party LOC: 6612
+15:53:27 [INFO]   Known CVEs: 0
+15:53:28 [INFO]   Unique maintainers: 3
+15:53:28 [INFO] ============================================================
+15:53:28 [INFO] Measuring module 'http': httpx==0.28.1
+15:53:32 [INFO]   Transitive deps (7): ['anyio', 'certifi', 'h11', 'httpcore', 'httpx', 'idna', 'typing_extensions']
+15:53:34 [INFO]   Total third-party LOC: 59886
+15:53:35 [INFO]   Known CVEs: 0
+15:53:41 [INFO]   Unique maintainers: 8
+15:53:41 [INFO] ============================================================
+15:53:41 [INFO] Measuring module 'httpserver': flask==3.1.3, microdot==2.6.1, bottle==0.13.4
+15:53:45 [INFO]   Transitive deps (9): ['Flask', 'Jinja2', 'MarkupSafe', 'Werkzeug', 'blinker', 'bottle', 'click', 'itsdangerous', 'microdot']
+15:53:48 [INFO]   Total third-party LOC: 73297
+15:53:48 [INFO]   Known CVEs: 0
+15:53:56 [INFO]   Unique maintainers: 6
+15:53:56 [INFO] ============================================================
+15:53:56 [INFO] Measuring module 'jsonrpc': jsonrpcserver==5.0.9
+15:54:01 [INFO]   Transitive deps (8): ['OSlash', 'attrs', 'jsonrpcserver', 'jsonschema', 'jsonschema-specifications', 'referencing', 'rpds-py', 'typing_extensions']
+15:54:03 [INFO]   Total third-party LOC: 28052
+15:54:03 [INFO]   Known CVEs: 0
+15:54:11 [INFO]   Unique maintainers: 6
+15:54:11 [INFO] ============================================================
+15:54:11 [INFO] Measuring module 'jsonschema': jsonschema==4.23.0
+15:54:15 [INFO]   Transitive deps (6): ['attrs', 'jsonschema', 'jsonschema-specifications', 'referencing', 'rpds-py', 'typing_extensions']
+15:54:17 [INFO]   Total third-party LOC: 24804
+15:54:17 [INFO]   Known CVEs: 0
+15:54:22 [INFO]   Unique maintainers: 3
+15:54:22 [INFO] ============================================================
+15:54:22 [INFO] Measuring module 'jsonx': commentjson==0.9.0, jsonlines==4.0.0, ndjson==0.3.1
+15:54:26 [INFO]   Transitive deps (5): ['attrs', 'commentjson', 'jsonlines', 'lark-parser', 'ndjson']
+15:54:28 [INFO]   Total third-party LOC: 13059
+15:54:28 [INFO]   Known CVEs: 0
+15:54:33 [INFO]   Unique maintainers: 9
+15:54:33 [INFO] ============================================================
+15:54:33 [INFO] Measuring module 'markdown': mistune==3.3.3
+15:54:36 [INFO]   Transitive deps (1): ['mistune']
+15:54:37 [INFO]   Total third-party LOC: 6061
+15:54:37 [INFO]   Known CVEs: 0
+15:54:37 [INFO]   Unique maintainers: 1
+15:54:37 [INFO] ============================================================
+15:54:37 [INFO] Measuring module 'multipart': python-multipart>=0.0.20
+15:54:41 [INFO]   Transitive deps (1): ['python-multipart']
+15:54:41 [INFO]   Total third-party LOC: 2220
+15:54:42 [INFO]   Known CVEs: 0
+15:54:42 [INFO]   Unique maintainers: 2
+15:54:42 [INFO] ============================================================
+15:54:42 [INFO] Measuring module 'persistdict': sqlitedict==2.1.0
+15:54:45 [INFO]   Transitive deps (1): ['sqlitedict']
+15:54:45 [INFO]   Total third-party LOC: 697
+15:54:46 [INFO]   Known CVEs: 0
+15:54:46 [INFO]   Unique maintainers: 3
+15:54:46 [INFO] ============================================================
+15:54:46 [INFO] Measuring module 'png': Pillow==12.3.0, numpy>=1.26.0
+15:54:53 [INFO]   Transitive deps (2): ['numpy', 'pillow']
+15:54:54 [INFO]   Total third-party LOC: 278618
+15:54:55 [INFO]   Known CVEs: 0
+15:54:56 [INFO]   Unique maintainers: 3
+15:54:56 [INFO] ============================================================
+15:54:56 [INFO] Measuring module 'profiler': pyinstrument>=5.0.0, yappi>=1.6.0
+15:55:00 [INFO]   Transitive deps (2): ['pyinstrument', 'yappi']
+15:55:00 [INFO]   Total third-party LOC: 6829
+15:55:01 [INFO]   Known CVEs: 0
+15:55:02 [INFO]   Unique maintainers: 4
+15:55:02 [INFO] ============================================================
+15:55:02 [INFO] Measuring module 'protobuf': protobuf==7.34.1
+15:55:06 [INFO]   Transitive deps (1): ['protobuf']
+15:55:06 [INFO]   Total third-party LOC: 18958
+15:55:07 [INFO]   Known CVEs: 0
+15:55:07 [INFO]   Unique maintainers: 1
+15:55:07 [INFO] ============================================================
+15:55:07 [INFO] Measuring module 'qr': qrcode==8.2, Pillow==12.3.0
+15:55:11 [INFO]   Transitive deps (2): ['pillow', 'qrcode']
+15:55:12 [INFO]   Total third-party LOC: 38770
+15:55:12 [INFO]   Known CVEs: 0
+15:55:13 [INFO]   Unique maintainers: 3
+15:55:13 [INFO] ============================================================
+15:55:13 [INFO] Measuring module 'ratelimit': limits==5.8.0
+15:55:18 [INFO]   Transitive deps (5): ['Deprecated', 'limits', 'packaging', 'typing_extensions', 'wrapt']
+15:55:19 [INFO]   Total third-party LOC: 28266
+15:55:20 [INFO]   Known CVEs: 0
+15:55:24 [INFO]   Unique maintainers: 6
+15:55:24 [INFO] ============================================================
+15:55:24 [INFO] Measuring module 'readability': readability-lxml==0.8.4.1
+15:55:28 [INFO]   Transitive deps (5): ['chardet', 'cssselect', 'lxml', 'lxml_html_clean', 'readability-lxml']
+15:55:29 [INFO]   Total third-party LOC: 20222
+15:55:30 [INFO]   Known CVEs: 0
+15:55:34 [INFO]   Unique maintainers: 10
+15:55:34 [INFO] ============================================================
+15:55:34 [INFO] Measuring module 'retry': tenacity==9.1.4
+15:55:37 [INFO]   Transitive deps (1): ['tenacity']
+15:55:38 [INFO]   Total third-party LOC: 2155
+15:55:38 [INFO]   Known CVEs: 0
+15:55:38 [INFO]   Unique maintainers: 2
+15:55:38 [INFO] ============================================================
+15:55:38 [INFO] Measuring module 'runner': sh==2.2.4
+15:55:42 [INFO]   Transitive deps (1): ['sh']
+15:55:42 [INFO]   Total third-party LOC: 3686
+15:55:43 [INFO]   Known CVEs: 0
+15:55:43 [INFO]   Unique maintainers: 1
+15:55:43 [INFO] ============================================================
+15:55:43 [INFO] Measuring module 's3': boto3==1.43.40, minio==7.2.20
+15:55:50 [INFO]   Transitive deps (15): ['argon2-cffi', 'argon2-cffi-bindings', 'boto3', 'botocore', 'certifi', 'cffi', 'jmespath', 'minio', 'pycparser', 'pycryptodome', 'python-dateutil', 's3transfer', 'six', 'typing_extensions', 'urllib3']
+15:55:54 [INFO]   Total third-party LOC: 172835
+15:55:55 [INFO]   Known CVEs: 0
+15:56:09 [INFO]   Unique maintainers: 25
+15:56:09 [INFO] ============================================================
+15:56:09 [INFO] Measuring module 'scheduler': APScheduler==3.11.2, schedule==1.2.2, croniter==6.2.2
+15:56:13 [INFO]   Transitive deps (6): ['APScheduler', 'croniter', 'python-dateutil', 'schedule', 'six', 'tzlocal']
+15:56:15 [INFO]   Total third-party LOC: 22193
+15:56:15 [INFO]   Known CVEs: 0
+15:56:20 [INFO]   Unique maintainers: 15
+15:56:20 [INFO] ============================================================
+15:56:20 [INFO] Measuring module 'search': rank-bm25==0.2.2, bm25s>=0.3.0
+15:56:26 [INFO]   Transitive deps (3): ['bm25s', 'numpy', 'rank-bm25']
+15:56:27 [INFO]   Total third-party LOC: 252905
+15:56:28 [INFO]   Known CVEs: 0
+15:56:30 [INFO]   Unique maintainers: 6
+15:56:30 [INFO] ============================================================
+15:56:30 [INFO] Measuring module 'semver': packaging==26.1
+15:56:34 [INFO]   Transitive deps (1): ['packaging']
+15:56:34 [INFO]   Total third-party LOC: 9285
+15:56:35 [INFO]   Known CVEs: 0
+15:56:35 [INFO]   Unique maintainers: 1
+15:56:35 [INFO] ============================================================
+15:56:35 [INFO] Measuring module 'soup': beautifulsoup4==4.14.3
+15:56:39 [INFO]   Transitive deps (3): ['beautifulsoup4', 'soupsieve', 'typing_extensions']
+15:56:39 [INFO]   Total third-party LOC: 18830
+15:56:40 [INFO]   Known CVEs: 0
+15:56:42 [INFO]   Unique maintainers: 3
+15:56:42 [INFO] ============================================================
+15:56:42 [INFO] Measuring module 'sse': httpx-sse==0.4.3, httpx==0.28.1
+15:56:46 [INFO]   Transitive deps (8): ['anyio', 'certifi', 'h11', 'httpcore', 'httpx', 'httpx-sse', 'idna', 'typing_extensions']
+15:56:48 [INFO]   Total third-party LOC: 60191
+15:56:49 [INFO]   Known CVEs: 0
+15:56:56 [INFO]   Unique maintainers: 9
+15:56:56 [INFO] ============================================================
+15:56:56 [INFO] Measuring module 'structlog': structlog==25.5.0
+15:57:00 [INFO]   Transitive deps (1): ['structlog']
+15:57:00 [INFO]   Total third-party LOC: 7116
+15:57:01 [INFO]   Known CVEs: 0
+15:57:01 [INFO]   Unique maintainers: 1
+15:57:01 [INFO] ============================================================
+15:57:01 [INFO] Measuring module 'tabulate': tabulate==0.10.0
+15:57:04 [INFO]   Transitive deps (1): ['tabulate']
+15:57:05 [INFO]   Total third-party LOC: 3074
+15:57:05 [INFO]   Known CVEs: 0
+15:57:05 [INFO]   Unique maintainers: 1
+15:57:05 [INFO] ============================================================
+15:57:05 [INFO] Measuring module 'toon': toon-format>=0.9.0b1
+15:57:09 [INFO]   Transitive deps (1): ['toon_format']
+15:57:09 [INFO]   Total third-party LOC: 3303
+15:57:10 [INFO]   Known CVEs: 0
+15:57:10 [INFO]   Unique maintainers: 1
+15:57:10 [INFO] ============================================================
+15:57:10 [INFO] Measuring module 'useragent': ua-generator>=2.0.0
+15:57:13 [INFO]   Transitive deps (1): ['ua-generator']
+15:57:14 [INFO]   Total third-party LOC: 1772
+15:57:14 [INFO]   Known CVEs: 0
+15:57:14 [INFO]   Unique maintainers: 2
+15:57:14 [INFO] ============================================================
+15:57:14 [INFO] Measuring module 'validate': pydantic==2.13.0
+15:57:19 [INFO]   Transitive deps (5): ['annotated-types', 'pydantic', 'pydantic_core', 'typing-inspection', 'typing_extensions']
+15:57:20 [INFO]   Total third-party LOC: 56567
+15:57:21 [INFO]   Known CVEs: 0
+15:57:25 [INFO]   Unique maintainers: 14
+15:57:25 [INFO] ============================================================
+15:57:25 [INFO] Measuring module 'websocket': websockets>=14.0
+15:57:29 [INFO]   Transitive deps (1): ['websockets']
+15:57:29 [INFO]   Total third-party LOC: 21388
+15:57:30 [INFO]   Known CVEs: 0
+15:57:30 [INFO]   Unique maintainers: 1
+15:57:30 [INFO] ============================================================
+15:57:30 [INFO] Measuring module 'xml': xmltodict==1.0.4
+15:57:34 [INFO]   Transitive deps (1): ['xmltodict']
+15:57:34 [INFO]   Total third-party LOC: 649
+15:57:35 [INFO]   Known CVEs: 0
+15:57:35 [INFO]   Unique maintainers: 1
+15:57:35 [INFO] ============================================================
+15:57:35 [INFO] Measuring module 'yaml': PyYAML==6.0.3
+15:57:38 [INFO]   Transitive deps (1): ['PyYAML']
+15:57:39 [INFO]   Total third-party LOC: 5923
+15:57:39 [INFO]   Known CVEs: 0
+15:57:39 [INFO]   Unique maintainers: 2
+15:57:39 [INFO] Results written to _scripts/experiments/results/supply_chain.json

@@ -1,0 +1,8 @@
+{
+  "consumer": "282514f755421d4b07676a922eaf1a934f39012d",
+  "font_sha256": "2de9670ff7f02cfeb9772ff81e8f0391ca3dd69af8e9f32dd3612fbbc92bf3b7",
+  "interpreter_sha256": "2f02aa4f93265e0ad19d8ffaaef9703d515921c14474a451b8e2d83c583ca233",
+  "library": "59053f151dc4da376a61d089ff600407fa094350",
+  "wheel": "pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+  "wheel_sha256": "c458b6d084f9b935061bc36216e8a69a7e293a2f1e68bf956dcd9e6cbcd143f5"
+}

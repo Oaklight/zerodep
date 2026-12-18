@@ -1,0 +1,19 @@
+# YAML replay contract (declared before comparison)
+
+Cohort: the 28 `yaml` rows of the immutable historical `operations.csv` (SHA-256 `90696cfe28d013ebe984e6899e642f99c6c585aa344e3b998fd82fcb47009da2`). Source and fixture revision: `4e731c6b0481b6a36e74ea8baeb0343d38a2b836`. The historical workflow selected `bench-yaml` and the source requires `PyYAML==6.0.3`. The run artifact does not itself attest which module objects the original process imported. This isolated output replay does not attest historical identity. No timing or production changes.
+
+Use the exact benchmark classes and parameter IDs; invoke each historical test with a one-call replacement for `benchmark`. Preserve setup (including the implementation chosen by the benchmark to pre-parse dump inputs), callable defaults and dump kwargs. Compare only like inputs; use the exact original fixture, not a corrected version even if its preparation loses information. These benchmarks do not assert on their timed outputs. Record the two independently established import origins: reference from the installed PyYAML distribution (path, version, file hash); implementation from a byte-for-byte export of the pinned git blob. Refuse replay if either callable resolves to the wrong origin. Verify the K8s dynamic import separately. Do not install packages.
+
+* `yaml.load.typed-tree.v1`: consumer reads the document as values. Require both calls to succeed, with equal recursive typed trees. Preserve scalar types and values, mapping-key types, sequence/document order and cardinality; disregard mapping insertion order only. No date conversion or coercion of booleans to integer/string keys. Alias identity, source layout, and comment preservation are outside a value-tree consumer's contract.
+* `yaml.dump.safe-roundtrip.v1`: consumer writes a YAML string for PyYAML's default safe reader. Require both outputs to be strings, each safely loadable into the original timed input under the same typed-tree comparison. Comments, quoting and key order are not requirements for this consumer. Retain both exact output strings and report byte identity separately. This does not establish byte-for-byte substitution or fidelity to a source document from which the benchmark itself prepared lossy input.
+* Both contracts require identical fixture inputs, no input mutation, no stdout/stderr, and no observed file opens/process launches/socket operations during either timed call. Audit the call separately from fixture preparation, data capture and oracle parsing. No nondeterministic fields are expected or masked. Do not suppress exceptions; a timed exception is a discrepancy on these valid-input success contracts. Mark missing fixture/identity evidence or a failure of the audit harness unverified, not equivalent.
+
+Artifact encoding: each gzip JSON case stores pair IDs, kwargs, full replay inputs/outputs with explicit types, exceptions and observed effects. `fixture_hash` is SHA-256 over the ordered, type-tagged fixture encoded as compact JSON in UTF-8; for the multi-document closure, hash the captured default argument. Text is preserved without stripping. Paths in the ledger are relative to `e1/`. Python version is recorded; the replay is not a recreation of the historical timing host. Reviewer `automated:yaml_replay` means script adjudication, not human review.
+
+Run from the repository root, in a fresh isolated Python process with PyYAML 6.0.3, pytest and pytest-benchmark installed:
+
+```
+conda run -n zerodep python -I _scripts/experiments/e1/yaml_replay/replay.py /path/to/zerodep-paper/arxiv/runtime_evidence/operations.csv /path/to/new-output-dir
+```
+
+The output directory must not already contain replay artifacts. For inclusion in the E1 ledger, place its files under `yaml_replay/` next to this protocol. No amendments at protocol creation.

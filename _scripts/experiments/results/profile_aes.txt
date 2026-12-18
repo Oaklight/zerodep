@@ -1,0 +1,46 @@
+
+======================================================================
+Profile: aes
+======================================================================
+
+         20816761 function calls in 18.762 seconds
+
+   Ordered by: cumulative time
+   List reduced from 31 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    81950    0.868    0.000   16.868    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:258(_encrypt_block)
+       10    0.064    0.006   10.308    1.031 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:491(_py_aes_gcm_encrypt)
+   737550    0.824    0.000    8.568    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:237(_mix_columns)
+       10    0.033    0.003    8.453    0.845 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:370(_py_aes_ecb_encrypt)
+  2950200    5.266    0.000    7.745    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:228(_mix_single_column)
+   901450    3.310    0.000    3.310    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:198(_add_round_key)
+   819500    2.503    0.000    2.503    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:204(_sub_bytes)
+ 11800800    2.479    0.000    2.479    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:150(_xtime)
+       10    0.000    0.000    1.531    0.153 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:309(_ghash)
+       20    0.023    0.001    1.530    0.077 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:312(_process)
+    40970    1.503    0.000    1.503    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:295(_gf128_mul)
+   819500    1.088    0.000    1.088    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:216(_shift_rows)
+    81950    0.195    0.000    0.365    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:158(_matrix_to_bytes)
+    81930    0.095    0.000    0.214    0.000 {method 'extend' of 'bytearray' objects}
+  1393150    0.169    0.000    0.169    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:159(<genexpr>)
+    81950    0.058    0.000    0.159    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:154(_bytes_to_matrix)
+   696320    0.119    0.000    0.119    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:528(<genexpr>)
+    81950    0.101    0.000    0.101    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:155(<listcomp>)
+    40970    0.039    0.000    0.051    0.000 /nfs/lambda_stor_01/homes/pding/projects/zerodep/aes/aes.py:334(_inc32)
+    81960    0.010    0.000    0.010    0.000 {built-in method from_bytes}
+
+
+
+--- Concentration Analysis ---
+Total exclusive time: 18.7615s
+  #1: aes.py:228:_mix_single_column — 5.2655s (28.1%, cumul 28.1%)
+  #2: aes.py:198:_add_round_key — 3.3101s (17.6%, cumul 45.7%)
+  #3: aes.py:204:_sub_bytes — 2.5026s (13.3%, cumul 59.0%)
+  #4: aes.py:150:_xtime — 2.4792s (13.2%, cumul 72.3%)
+  #5: aes.py:295:_gf128_mul — 1.5034s (8.0%, cumul 80.3%)
+  #6: aes.py:216:_shift_rows — 1.0879s (5.8%, cumul 86.1%)
+  #7: aes.py:258:_encrypt_block — 0.8675s (4.6%, cumul 90.7%)
+  #8: aes.py:237:_mix_columns — 0.8235s (4.4%, cumul 95.1%)
+  #9: aes.py:158:_matrix_to_bytes — 0.1955s (1.0%, cumul 96.1%)
+  #10: aes.py:159:<genexpr> — 0.1695s (0.9%, cumul 97.0%)

@@ -1,0 +1,44 @@
+{
+  "aes/public/pycryptodome": {
+    "eligible": 21,
+    "changed": 3,
+    "ineligible": 0,
+    "out_of_scope": 0
+  },
+  "aes/forced-python/pycryptodome": {
+    "eligible": 21,
+    "changed": 21,
+    "ineligible": 0,
+    "out_of_scope": 0
+  },
+  "httpclient/vendor/httpx": {
+    "eligible": 4,
+    "changed": 0,
+    "ineligible": 0,
+    "out_of_scope": 15
+  },
+  "jsonschema/vendor/top-level": {
+    "eligible": 2,
+    "changed": 0,
+    "ineligible": 0,
+    "out_of_scope": 0
+  },
+  "jsonschema/vendor/reused": {
+    "eligible": 2,
+    "changed": 0,
+    "ineligible": 0,
+    "out_of_scope": 0
+  },
+  "yaml/vendor/safe": {
+    "eligible": 25,
+    "changed": 0,
+    "ineligible": 3,
+    "out_of_scope": 0
+  },
+  "yaml/vendor/c-safe": {
+    "eligible": 25,
+    "changed": 24,
+    "ineligible": 3,
+    "out_of_scope": 0
+  }
+}

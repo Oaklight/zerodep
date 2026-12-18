@@ -1,0 +1,138 @@
+{
+  "bytes": 2870339,
+  "distributions": {
+    "pyyaml": "6.0.3"
+  },
+  "files": {
+    "app/lib/EpdFont/scripts/cpfont_version.py": {
+      "counted_bytes": 654,
+      "sha256": "97181fc45b1c06fa7781c6a5bf9040978b68a79533855628fe4081d2fa730171"
+    },
+    "app/lib/EpdFont/scripts/sd-fonts.yaml": {
+      "counted_bytes": 15860,
+      "sha256": "e2124ee0d540286e01192127a352206b586b586d252aa0282a653727e0424c2a"
+    },
+    "app/scripts/generate-font-manifest.py": {
+      "counted_bytes": 8678,
+      "sha256": "b8ed48da4c7377f43cd479dc2f92e0b00faf0abe8561b0c7f15286117deffd8b"
+    },
+    "site/_yaml/__init__.py": {
+      "counted_bytes": 1402,
+      "sha256": "d3801eff9a2cc5a8692476b75c165401fe308ba5d7df6811f03e97ea9eb81840"
+    },
+    "site/pyyaml-6.0.3.dist-info/INSTALLER": {
+      "counted_bytes": 4,
+      "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508"
+    },
+    "site/pyyaml-6.0.3.dist-info/METADATA": {
+      "counted_bytes": 2351,
+      "sha256": "03c3b415ed38d09faedc49360e930769b40c58f68585e6de00e2e4916a858d34"
+    },
+    "site/pyyaml-6.0.3.dist-info/RECORD": {
+      "counted_bytes": 2092,
+      "sha256": "124f14da31509cf4d93fe10a572b263fe66cd98fda2619af8d7cd5db9e219c45"
+    },
+    "site/pyyaml-6.0.3.dist-info/REQUESTED": {
+      "counted_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "site/pyyaml-6.0.3.dist-info/WHEEL": {
+      "counted_bytes": 190,
+      "sha256": "0cc9e2d875975c6e286adf18e9b015baefb196407e82b1d08aab13bbe94b1e5b"
+    },
+    "site/pyyaml-6.0.3.dist-info/direct_url.json": {
+      "counted_bytes": 322,
+      "sha256": "ecb3fc316183d2f5d5928806c1d985c3cba10e58cd2669447dda9a15dfb31ddf"
+    },
+    "site/pyyaml-6.0.3.dist-info/licenses/LICENSE": {
+      "counted_bytes": 1101,
+      "sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4"
+    },
+    "site/pyyaml-6.0.3.dist-info/top_level.txt": {
+      "counted_bytes": 11,
+      "sha256": "ae98f42153138ac02387fd6f1b709c7fdbf98e9090c00cfa703d48554e597614"
+    },
+    "site/yaml/__init__.py": {
+      "counted_bytes": 12311,
+      "sha256": "b19dfcc333d6a75dfd73073901164507252f271b41d3b5f7d85510033a0547a7"
+    },
+    "site/yaml/_yaml.cpython-314-x86_64-linux-gnu.so": {
+      "counted_bytes": 2620168,
+      "sha256": "458bd0cb0030102b9bcffb7689696ac87bedcbd5384bc4c7883e7bbe0ce4e0a1"
+    },
+    "site/yaml/composer.py": {
+      "counted_bytes": 4883,
+      "sha256": "fcaa37d16afa783594794a5ab94193dcb720f503c19ce3d59539c8311189f453"
+    },
+    "site/yaml/constructor.py": {
+      "counted_bytes": 28639,
+      "sha256": "90d8247da78b524c10618fd0e857f54f3d97570fe91b5c5513d024ef3faf88b0"
+    },
+    "site/yaml/cyaml.py": {
+      "counted_bytes": 3851,
+      "sha256": "e99ac01bd7c062f7557b614aff0d21997a06ed962ca185306a91bc0a20bbd87d"
+    },
+    "site/yaml/dumper.py": {
+      "counted_bytes": 2837,
+      "sha256": "3cb72d66563064ba7b5e679477046ebf89d8399d940670c8532f3e94a7cb17ea"
+    },
+    "site/yaml/emitter.py": {
+      "counted_bytes": 43006,
+      "sha256": "8e086d694ede170837d5b1b407b45979aff6f40762f422a65eafd08e04290a44"
+    },
+    "site/yaml/error.py": {
+      "counted_bytes": 2533,
+      "sha256": "021f73fada072546c4f63f8cf18a7181244ce4280b09cc15cc980b2d1176171a"
+    },
+    "site/yaml/events.py": {
+      "counted_bytes": 2445,
+      "sha256": "e74fd392c810884e2ea7e94aa3f57e9c1cbeb402319083d0c58e6a0e1282787c"
+    },
+    "site/yaml/loader.py": {
+      "counted_bytes": 2061,
+      "sha256": "5156becc8aa6905482218abf3e04869b835226db4763645fff3438fdbd5f1cdd"
+    },
+    "site/yaml/nodes.py": {
+      "counted_bytes": 1440,
+      "sha256": "80f28d8fca4a09d87677882bde021820d9cf39a3b11a12405226211919cf13ce"
+    },
+    "site/yaml/parser.py": {
+      "counted_bytes": 25495,
+      "sha256": "8a55a9e6fbe0a07146cef3990c8b45a068c3e83e369e1959ad9ca30306b4a09a"
+    },
+    "site/yaml/reader.py": {
+      "counted_bytes": 6794,
+      "sha256": "d1d9b38ab3a20c6e17a38d519ee412ecaf6b918df18c78956ac7c330d4ea08dc"
+    },
+    "site/yaml/representer.py": {
+      "counted_bytes": 14190,
+      "sha256": "22e58ff9c016f6c1ca1274b4802a926bcf78935060e1c813c5a0f021c6d143e6"
+    },
+    "site/yaml/resolver.py": {
+      "counted_bytes": 9004,
+      "sha256": "f4bf9561f9b89961f1503d558385fbae30d12bfed565de9bf76c33abb63620a6"
+    },
+    "site/yaml/scanner.py": {
+      "counted_bytes": 51279,
+      "sha256": "60433788b652690c17710460da5d91e0c753d3318fd85f5e1e42862a71f25906"
+    },
+    "site/yaml/serializer.py": {
+      "counted_bytes": 4165,
+      "sha256": "0a1b85826854d35863e31808f0668abfabdf33606e8f06bd8bb7761401e3edc0"
+    },
+    "site/yaml/tokens.py": {
+      "counted_bytes": 2573,
+      "sha256": "953408cd2570f0c83dc2fe39f7e4e388e41eeb05738aa69196a5f6ffcf6ba79e"
+    }
+  },
+  "interpreter_sha256": "2f02aa4f93265e0ad19d8ffaaef9703d515921c14474a451b8e2d83c583ca233",
+  "libyaml_available": true,
+  "native_needed": {
+    "site/yaml/_yaml.cpython-314-x86_64-linux-gnu.so": [
+      "libpthread.so.0",
+      "libc.so.6"
+    ]
+  },
+  "parser_origin": "site/yaml/__init__.py",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]"
+}

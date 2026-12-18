@@ -1,0 +1,5 @@
+side,variant,n,warmup_discarded,mean_seconds,median_seconds,stdev_seconds,statuses_seen,content_types_seen,body_matched_contract
+zerodep,oneshot,200,20,0.000614565,0.000599981,0.000095223,"[200]","['text/plain']",True
+zerodep,persistent,200,20,0.000277574,0.000266445,0.000035541,"[200]","['text/plain']",True
+flask,oneshot,200,20,0.000792433,0.000774432,0.000160967,"[200]","['text/plain; charset=utf-8']",True
+flask,persistent,200,20,0.000697075,0.000673918,0.000110236,"[200]","['text/plain; charset=utf-8']",True

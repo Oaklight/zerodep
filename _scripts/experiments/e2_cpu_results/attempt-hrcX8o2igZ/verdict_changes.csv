@@ -1,0 +1,136 @@
+module,operation,vendor_variant,reference_variant,interpretation,historical_ratio,historical_bin,status,vendor_seconds,reference_seconds,ratio,bin,changed,reason
+aes,TestCbcDecryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,5.5857364810476104,Faster,measured,1.1762420841383447e-05,9.480284999857473e-05,8.059807694095769,Faster,False,
+aes,TestCbcDecryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,5.5857364810476104,Faster,measured,0.22166920881718397,9.480284999857473e-05,0.00042767712531856857,Slower,True,
+aes,TestCbcDecryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,1.8829498531833855,Parity,measured,3.8005588079673534e-06,8.198248775760707e-06,2.157116674151758,Faster,True,
+aes,TestCbcDecryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.8829498531833855,Parity,measured,0.0035255740068019827,8.198248775760707e-06,0.0023253656737721603,Slower,True,
+aes,TestCbcDecryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,1.7149307522565451,Parity,measured,3.461750971810116e-06,6.5406899315048764e-06,1.8894166520836746,Parity,False,
+aes,TestCbcDecryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.7149307522565451,Parity,measured,6.703036041300542e-05,6.5406899315048764e-06,0.09757802123104553,Slower,True,
+aes,TestCbcEncryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,1.622690331998195,Parity,measured,4.770830000218079e-05,9.446509215810867e-05,1.9800557167996047,Parity,False,
+aes,TestCbcEncryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.622690331998195,Parity,measured,0.1591440092860943,9.446509215810867e-05,0.0005935824576864098,Slower,True,
+aes,TestCbcEncryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,1.5901910965477721,Parity,measured,4.3054116583692005e-06,7.854994788823868e-06,1.8244468617895588,Parity,False,
+aes,TestCbcEncryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.5901910965477721,Parity,measured,0.002575514017604015,7.854994788823868e-06,0.003049874601781947,Slower,True,
+aes,TestCbcEncryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,1.6998240276510153,Parity,measured,3.377517511558248e-06,6.239486046988675e-06,1.8473586075087534,Parity,False,
+aes,TestCbcEncryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.6998240276510153,Parity,measured,5.107982485531583e-05,6.239486046988675e-06,0.1221516726939078,Slower,True,
+aes,TestCtrEncryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,4.079711212383272,Faster,measured,1.2644073103752982e-05,6.331220478398684e-05,5.007263424093512,Faster,False,
+aes,TestCtrEncryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,4.079711212383272,Faster,measured,0.16004336891429766,6.331220478398684e-05,0.000395594051871591,Slower,True,
+aes,TestCtrEncryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,1.7421258891210065,Parity,measured,4.100463003986988e-06,8.430778193066043e-06,2.0560551783709733,Faster,True,
+aes,TestCtrEncryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.7421258891210065,Parity,measured,0.002541729279694151,8.430778193066043e-06,0.0033169457740521158,Slower,True,
+aes,TestCtrEncryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,1.688398454193178,Parity,measured,3.7187748927007494e-06,7.44528655254698e-06,2.0020804612725196,Faster,True,
+aes,TestCtrEncryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.688398454193178,Parity,measured,5.142109803396739e-05,7.44528655254698e-06,0.1447905011213262,Slower,True,
+aes,TestEcbDecryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,1.142946122077193,Parity,measured,1.1701987465157755e-05,1.412545169549853e-05,1.207098515321141,Parity,False,
+aes,TestEcbDecryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.142946122077193,Parity,measured,0.22260573521877328,1.412545169549853e-05,6.345502141540184e-05,Slower,True,
+aes,TestEcbDecryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,1.402010232188569,Parity,measured,3.6943926610885858e-06,5.98342745684172e-06,1.6195970503792225,Parity,False,
+aes,TestEcbDecryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.402010232188569,Parity,measured,0.0034775809466435974,5.98342745684172e-06,0.0017205717274867897,Slower,True,
+aes,TestEcbDecryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,1.5042474703367905,Parity,measured,3.3912049754781024e-06,5.7325817745969525e-06,1.6904262101670087,Parity,False,
+aes,TestEcbDecryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.5042474703367905,Parity,measured,6.569347344907101e-05,5.7325817745969525e-06,0.0872625768378825,Slower,True,
+aes,TestEcbEncryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,1.030464297068507,Parity,measured,1.2744433671170122e-05,1.4245908113616457e-05,1.1178141360524243,Parity,False,
+aes,TestEcbEncryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.030464297068507,Parity,measured,0.15775626396671646,1.4245908113616457e-05,9.030328023375395e-05,Slower,True,
+aes,TestEcbEncryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,1.3632763670861092,Parity,measured,3.707364345377628e-06,5.780799727636758e-06,1.5592747809759528,Parity,False,
+aes,TestEcbEncryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.3632763670861092,Parity,measured,0.0025267845640429927,5.780799727636758e-06,0.0022878087075168625,Slower,True,
+aes,TestEcbEncryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,1.427701159241872,Parity,measured,3.2898479215166515e-06,5.450707312399847e-06,1.6568265288952986,Parity,False,
+aes,TestEcbEncryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,1.427701159241872,Parity,measured,4.9249689676055295e-05,5.450707312399847e-06,0.11067495751247192,Slower,True,
+aes,TestGcmDecryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,8.212369634418705,Faster,measured,1.9255223501115945e-05,0.00011017205024128288,5.721670809736268,Faster,False,
+aes,TestGcmDecryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,8.212369634418705,Faster,measured,0.224137831479311,0.00011017205024128288,0.0004915370578636668,Slower,True,
+aes,TestGcmDecryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,7.906767322102594,Faster,measured,5.135368256942889e-06,4.5827810458946855e-05,8.923957964842891,Faster,False,
+aes,TestGcmDecryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,7.906767322102594,Faster,measured,0.003592780132960806,4.5827810458946855e-05,0.012755528800249797,Slower,True,
+aes,TestGcmDecryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,8.259996752334562,Faster,measured,4.546246104254246e-06,4.519640283028058e-05,9.941477384602448,Faster,False,
+aes,TestGcmDecryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,8.259996752334562,Faster,measured,0.0001598670683868448,4.519640283028058e-05,0.28271240153672395,Slower,True,
+aes,TestGcmEncryptLarge,public,pycryptodome,same archived operation endpoint; prospective variant,7.014179193515906,Faster,measured,1.9348807685276623e-05,9.950490245506473e-05,5.142689103824339,Faster,False,
+aes,TestGcmEncryptLarge,forced-python,pycryptodome,same archived operation endpoint; prospective variant,7.014179193515906,Faster,measured,0.2290733555642267,9.950490245506473e-05,0.0004343800797346155,Slower,True,
+aes,TestGcmEncryptMedium,public,pycryptodome,same archived operation endpoint; prospective variant,6.104508281930013,Faster,measured,5.23258220157977e-06,3.503841868539237e-05,6.696200333902813,Faster,False,
+aes,TestGcmEncryptMedium,forced-python,pycryptodome,same archived operation endpoint; prospective variant,6.104508281930013,Faster,measured,0.003614372308313213,3.503841868539237e-05,0.009694191880787292,Slower,True,
+aes,TestGcmEncryptSmall,public,pycryptodome,same archived operation endpoint; prospective variant,5.825741191472203,Faster,measured,4.584403830234053e-06,3.379292431205397e-05,7.371280010105195,Faster,False,
+aes,TestGcmEncryptSmall,forced-python,pycryptodome,same archived operation endpoint; prospective variant,5.825741191472203,Faster,measured,0.00016212474498272442,3.379292431205397e-05,0.2084377947095914,Slower,True,
+httpclient,TestAsyncClientGet,vendor,httpx,GET lifecycle analogue,14.14311367729571,Faster,measured,0.00016943861288888426,0.0008004228182086692,4.72396937487665,Faster,False,
+httpclient,TestAsyncFileUpload,vendor,httpx,outside GET lifecycle study,11.289874879909906,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestAsyncGet,vendor,httpx,GET lifecycle analogue,13.918341254634536,Faster,measured,0.0005927956599774092,0.005451335690741076,9.195977735310715,Faster,False,
+httpclient,TestAsyncPostJSON,vendor,httpx,outside GET lifecycle study,13.021422210299155,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestAsyncSocks5Get,vendor,httpx,outside GET lifecycle study,11.860968139530158,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestAsyncStreaming,vendor,httpx,outside GET lifecycle study,13.599484891766593,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestConcurrentAsyncGet[N=10],vendor,httpx,outside GET lifecycle study,30.75587026781228,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestConcurrentAsyncGet[N=50],vendor,httpx,outside GET lifecycle study,1.1257324209547628,Parity,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestConcurrentAsyncPost,vendor,httpx,outside GET lifecycle study,9.46402546929938,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestConnectionPoolReuse,vendor,httpx,outside GET lifecycle study,1.6007484924729003,Parity,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncClientGet,vendor,httpx,GET lifecycle analogue,1.5239533019296316,Parity,measured,0.0001805422664050642,0.0003274114347641741,1.813489114120206,Parity,False,
+httpclient,TestSyncFileUpload,vendor,httpx,outside GET lifecycle study,6.8648628111746905,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncGet,vendor,httpx,GET lifecycle analogue,9.88134565370699,Faster,measured,0.000355764234902123,0.0041514048942750984,11.668977617767629,Faster,False,
+httpclient,TestSyncGzipDecompression,vendor,httpx,outside GET lifecycle study,9.275193119182088,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncPostJSON,vendor,httpx,outside GET lifecycle study,8.900566701252318,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncSocks5Get,vendor,httpx,outside GET lifecycle study,9.950379697023523,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncSocks5PostJSON,vendor,httpx,outside GET lifecycle study,0.2874299753293053,Slower,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncSocks5Streaming,vendor,httpx,outside GET lifecycle study,10.094354640737874,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+httpclient,TestSyncStreaming,vendor,httpx,outside GET lifecycle study,9.949943650097175,Faster,out_of_scope,,,,,,outside direct GET lifecycle study
+jsonschema,TestBenchValidateLarge,vendor,top-level,same archived operation endpoint; prospective variant,122.67098021399131,Faster,measured,4.947915637763138e-05,0.006686014451029562,135.12789910969838,Faster,False,
+jsonschema,TestBenchValidateLarge,vendor,reused,same archived operation endpoint; prospective variant,122.67098021399131,Faster,measured,4.947915637763138e-05,0.00013391923149799477,2.7065787152049583,Faster,False,
+jsonschema,TestBenchValidateMedium,vendor,top-level,same archived operation endpoint; prospective variant,132.25568333869998,Faster,measured,1.49460062209791e-05,0.0022690942898157163,151.81943967283254,Faster,False,
+jsonschema,TestBenchValidateMedium,vendor,reused,same archived operation endpoint; prospective variant,132.25568333869998,Faster,measured,1.49460062209791e-05,3.722298659048828e-05,2.4904971963841342,Faster,False,
+yaml,TestDumpLarge,vendor,safe,same archived operation endpoint; prospective variant,7.2718960002751425,Faster,measured,0.0015556365036498148,0.01222398679442355,7.857868316758951,Faster,False,
+yaml,TestDumpLarge,vendor,c-safe,same archived operation endpoint; prospective variant,7.2718960002751425,Faster,measured,0.0015556365036498148,0.0028966779360027604,1.8620532040785949,Parity,True,
+yaml,TestDumpMedium,vendor,safe,same archived operation endpoint; prospective variant,7.69637055060843,Faster,measured,7.364384527599476e-05,0.0005853442187846567,7.948311452110688,Faster,False,
+yaml,TestDumpMedium,vendor,c-safe,same archived operation endpoint; prospective variant,7.69637055060843,Faster,measured,7.364384527599476e-05,0.00013201280572786175,1.7925843664615537,Parity,True,
+yaml,TestDumpSmall,vendor,safe,same archived operation endpoint; prospective variant,9.028067459420265,Faster,measured,1.132190156785645e-05,0.00010767859018405154,9.510645322138945,Faster,False,
+yaml,TestDumpSmall,vendor,c-safe,same archived operation endpoint; prospective variant,9.028067459420265,Faster,measured,1.132190156785645e-05,2.5305630576957497e-05,2.235104273367089,Faster,False,
+yaml,TestFixtureDumpDockerCompose,vendor,safe,same archived operation endpoint; prospective variant,9.211709274857173,Faster,measured,6.351790568564005e-06,5.876741955625891e-05,9.252102839647764,Faster,False,
+yaml,TestFixtureDumpDockerCompose,vendor,c-safe,same archived operation endpoint; prospective variant,9.211709274857173,Faster,measured,6.351790568564005e-06,1.2628764500298247e-05,1.9882211738529223,Parity,True,
+yaml,TestFixtureDumpGithubActions,vendor,safe,same archived operation endpoint; prospective variant,7.5288362428074445,Faster,ineligible,,,,,,"Safe reader rejected dump: while scanning a simple key
+  in ""<unicode string>"", line 53, column 3:
+      ${{ env.REGISTRY }}/${{ env.IMAG ... 
+      ^
+could not find expected ':'
+  in ""<unicode string>"", line 54, column 3:
+      ${{ env.REGISTRY }}/${{ env.IMAG ... 
+      ^; vendor failed contract"
+yaml,TestFixtureDumpGithubActions,vendor,c-safe,same archived operation endpoint; prospective variant,7.5288362428074445,Faster,ineligible,,,,,,"Safe reader rejected dump: while scanning a simple key
+  in ""<unicode string>"", line 53, column 3:
+      ${{ env.REGISTRY }}/${{ env.IMAG ... 
+      ^
+could not find expected ':'
+  in ""<unicode string>"", line 54, column 3:
+      ${{ env.REGISTRY }}/${{ env.IMAG ... 
+      ^; vendor failed contract"
+yaml,TestFixtureDumpK8sDeployment,vendor,safe,same archived operation endpoint; prospective variant,6.545041378235568,Faster,measured,0.00014897148507193053,0.0011760466795894579,7.894441537060643,Faster,False,
+yaml,TestFixtureDumpK8sDeployment,vendor,c-safe,same archived operation endpoint; prospective variant,6.545041378235568,Faster,measured,0.00014897148507193053,0.000236429897325279,1.587081562697179,Parity,True,
+yaml,TestFixtureLoadDockerCompose,vendor,safe,same archived operation endpoint; prospective variant,6.643842943710654,Faster,ineligible,,,,,,YAML mismatch: expected=d397527dfd929e2697c99320f8e6bde036da467856db698eea3e59510ef5afe9 actual=878540fd9b04e74738dacd784964c1c8db0b1c550df576fd49464221b19d9358; vendor failed contract
+yaml,TestFixtureLoadDockerCompose,vendor,c-safe,same archived operation endpoint; prospective variant,6.643842943710654,Faster,ineligible,,,,,,YAML mismatch: expected=d397527dfd929e2697c99320f8e6bde036da467856db698eea3e59510ef5afe9 actual=878540fd9b04e74738dacd784964c1c8db0b1c550df576fd49464221b19d9358; vendor failed contract
+yaml,TestFixtureLoadGithubActions,vendor,safe,same archived operation endpoint; prospective variant,7.184319031042388,Faster,measured,0.0005367380311519817,0.0038382683174808096,7.151101831265564,Faster,False,
+yaml,TestFixtureLoadGithubActions,vendor,c-safe,same archived operation endpoint; prospective variant,7.184319031042388,Faster,measured,0.0005367380311519817,0.00039943808942207403,0.7441956154378967,Parity,True,
+yaml,TestFixtureLoadK8sDeployment,vendor,safe,same archived operation endpoint; prospective variant,7.1136674007858005,Faster,ineligible,,,,,,YAML mismatch: expected=374bc75f96441566a046df5da3dd3c34d85cb7b989df95d3f1fb4e4bce87d2fa actual=24fd7ad5f31586b3896a8b9ea058f94d7125fe6fc98af685721b40c8e5430939; vendor failed contract
+yaml,TestFixtureLoadK8sDeployment,vendor,c-safe,same archived operation endpoint; prospective variant,7.1136674007858005,Faster,ineligible,,,,,,YAML mismatch: expected=374bc75f96441566a046df5da3dd3c34d85cb7b989df95d3f1fb4e4bce87d2fa actual=24fd7ad5f31586b3896a8b9ea058f94d7125fe6fc98af685721b40c8e5430939; vendor failed contract
+yaml,TestLoadLarge,vendor,safe,same archived operation endpoint; prospective variant,7.05232107510534,Faster,measured,0.0032564439324472205,0.023993372917175293,7.367967456189013,Faster,False,
+yaml,TestLoadLarge,vendor,c-safe,same archived operation endpoint; prospective variant,7.05232107510534,Faster,measured,0.0032564439324472205,0.0032219716054146252,0.9894141192823519,Parity,True,
+yaml,TestLoadMedium,vendor,safe,same archived operation endpoint; prospective variant,6.837966831682044,Faster,measured,0.00015574133122777048,0.0010887017989004847,6.990448780152436,Faster,False,
+yaml,TestLoadMedium,vendor,c-safe,same archived operation endpoint; prospective variant,6.837966831682044,Faster,measured,0.00015574133122777048,0.00013687026309856746,0.8788306997221936,Parity,True,
+yaml,TestLoadSmall,vendor,safe,same archived operation endpoint; prospective variant,6.95723173971681,Faster,measured,2.236629571230415e-05,0.0001679441299720219,7.508803967016873,Faster,False,
+yaml,TestLoadSmall,vendor,c-safe,same archived operation endpoint; prospective variant,6.95723173971681,Faster,measured,2.236629571230415e-05,2.416892330621553e-05,1.0805957149587233,Parity,True,
+yaml,TestScaleCurve/dump[100B],vendor,safe,same archived operation endpoint; prospective variant,6.2001035704294365,Faster,measured,1.251994029930608e-05,9.475639188776238e-05,7.56843799750501,Faster,False,
+yaml,TestScaleCurve/dump[100B],vendor,c-safe,same archived operation endpoint; prospective variant,6.2001035704294365,Faster,measured,1.251994029930608e-05,1.8089976934332065e-05,1.444893226474467,Parity,True,
+yaml,TestScaleCurve/dump[100KB],vendor,safe,same archived operation endpoint; prospective variant,5.863192120844774,Faster,measured,0.01155683168245855,0.07329352925132428,6.342008888350629,Faster,False,
+yaml,TestScaleCurve/dump[100KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.863192120844774,Faster,measured,0.01155683168245855,0.014289221625898504,1.2364307120252769,Parity,True,
+yaml,TestScaleCurve/dump[10KB],vendor,safe,same archived operation endpoint; prospective variant,4.905627627409635,Faster,measured,0.0011599889177530988,0.0070238900682321175,6.055135493740241,Faster,False,
+yaml,TestScaleCurve/dump[10KB],vendor,c-safe,same archived operation endpoint; prospective variant,4.905627627409635,Faster,measured,0.0011599889177530988,0.0013500903803806699,1.1638821369050645,Parity,True,
+yaml,TestScaleCurve/dump[1KB],vendor,safe,same archived operation endpoint; prospective variant,4.888044333756827,Faster,measured,0.00011425699072458862,0.0007215530922532093,6.315176757914803,Faster,False,
+yaml,TestScaleCurve/dump[1KB],vendor,c-safe,same archived operation endpoint; prospective variant,4.888044333756827,Faster,measured,0.00011425699072458862,0.00013285853900367494,1.1628044652770921,Parity,True,
+yaml,TestScaleCurve/dump[500B],vendor,safe,same archived operation endpoint; prospective variant,5.045550329677007,Faster,measured,5.762041122022561e-05,0.0003695166169400244,6.4129465429833425,Faster,False,
+yaml,TestScaleCurve/dump[500B],vendor,c-safe,same archived operation endpoint; prospective variant,5.045550329677007,Faster,measured,5.762041122022561e-05,7.079362238706392e-05,1.2286205684386773,Parity,True,
+yaml,TestScaleCurve/dump[500KB],vendor,safe,same archived operation endpoint; prospective variant,5.872075491439659,Faster,measured,0.061955513244873715,0.380712032597512,6.1449258130229865,Faster,False,
+yaml,TestScaleCurve/dump[500KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.872075491439659,Faster,measured,0.061955513244873715,0.07017601340166515,1.1326839166726073,Parity,True,
+yaml,TestScaleCurve/dump[50KB],vendor,safe,same archived operation endpoint; prospective variant,6.766812845636317,Faster,measured,0.005876019000419187,0.0365535533728285,6.2208024463877365,Faster,False,
+yaml,TestScaleCurve/dump[50KB],vendor,c-safe,same archived operation endpoint; prospective variant,6.766812845636317,Faster,measured,0.005876019000419187,0.0069550826669135994,1.1836385597829813,Parity,True,
+yaml,TestScaleCurve/dump[5KB],vendor,safe,same archived operation endpoint; prospective variant,4.834252203034059,Faster,measured,0.0005798716732633993,0.003465028827782924,5.975509733528541,Faster,False,
+yaml,TestScaleCurve/dump[5KB],vendor,c-safe,same archived operation endpoint; prospective variant,4.834252203034059,Faster,measured,0.0005798716732633993,0.0006405289094650311,1.1046045858047613,Parity,True,
+yaml,TestScaleCurve/load[100B],vendor,safe,same archived operation endpoint; prospective variant,5.8812245623007975,Faster,measured,2.1320250661761054e-05,0.00014295744559458603,6.705242253600114,Faster,False,
+yaml,TestScaleCurve/load[100B],vendor,c-safe,same archived operation endpoint; prospective variant,5.8812245623007975,Faster,measured,2.1320250661761054e-05,1.7490822769330924e-05,0.8203854188591505,Parity,True,
+yaml,TestScaleCurve/load[100KB],vendor,safe,same archived operation endpoint; prospective variant,5.70451049895785,Faster,measured,0.02158765225729242,0.12611752661177889,5.842114052452172,Faster,False,
+yaml,TestScaleCurve/load[100KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.70451049895785,Faster,measured,0.02158765225729242,0.015513127755478922,0.7186111565345652,Parity,True,
+yaml,TestScaleCurve/load[10KB],vendor,safe,same archived operation endpoint; prospective variant,5.158668795105468,Faster,measured,0.0020732825774237794,0.012545284440608413,6.050928405618948,Faster,False,
+yaml,TestScaleCurve/load[10KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.158668795105468,Faster,measured,0.0020732825774237794,0.0014750382705291862,0.7114506660071586,Parity,True,
+yaml,TestScaleCurve/load[1KB],vendor,safe,same archived operation endpoint; prospective variant,5.281700785800083,Faster,measured,0.00020142033097828298,0.0012038374004061467,5.976742241258375,Faster,False,
+yaml,TestScaleCurve/load[1KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.281700785800083,Faster,measured,0.00020142033097828298,0.00013352495541610375,0.6629169695411747,Parity,True,
+yaml,TestScaleCurve/load[500B],vendor,safe,same archived operation endpoint; prospective variant,5.242368287185227,Faster,measured,0.00010399882017860963,0.0006207157330605245,5.968488219332633,Faster,False,
+yaml,TestScaleCurve/load[500B],vendor,c-safe,same archived operation endpoint; prospective variant,5.242368287185227,Faster,measured,0.00010399882017860963,6.971768574940077e-05,0.670369967944504,Parity,True,
+yaml,TestScaleCurve/load[500KB],vendor,safe,same archived operation endpoint; prospective variant,5.943926311645214,Faster,measured,0.11254757259868914,0.6493963052208225,5.769971668215136,Faster,False,
+yaml,TestScaleCurve/load[500KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.943926311645214,Faster,measured,0.11254757259868914,0.08284323185216635,0.736073021739531,Parity,True,
+yaml,TestScaleCurve/load[50KB],vendor,safe,same archived operation endpoint; prospective variant,5.633231364518196,Faster,measured,0.01079470273793593,0.06508144334786468,6.029016724948648,Faster,False,
+yaml,TestScaleCurve/load[50KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.633231364518196,Faster,measured,0.01079470273793593,0.007497928499485592,0.6945933279974027,Parity,True,
+yaml,TestScaleCurve/load[5KB],vendor,safe,same archived operation endpoint; prospective variant,5.233886448610111,Faster,measured,0.0010244705216537696,0.0061231443288895645,5.976886791242339,Faster,False,
+yaml,TestScaleCurve/load[5KB],vendor,c-safe,same archived operation endpoint; prospective variant,5.233886448610111,Faster,measured,0.0010244705216537696,0.0006994367214116548,0.6827299630667525,Parity,True,

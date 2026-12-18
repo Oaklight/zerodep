@@ -1,0 +1,14 @@
+{
+  "status": "blocked_before_installation",
+  "scope": "CrossPoint Reader generate-font-manifest command",
+  "reason": "No approved CPython 3.14 PyYAML 6.0.3 wheel and independent checksum were supplied. No install or download was performed.",
+  "consumer_revision": "282514f755421d4b07676a922eaf1a934f39012d",
+  "application_library_revision": "59053f151dc4da376a61d089ff600407fa094350",
+  "installation_trials_completed": 0,
+  "before_bytes": null,
+  "after_bytes": null,
+  "removed_distributions": null,
+  "added_distributions": null,
+  "behavior_only_evidence": "smoke.json",
+  "full_job": {"measured": false, "retained_direct_requirement": "PyYAML", "evidence": [".github/workflows/release-fonts.yml:30", ".github/workflows/release-fonts.yml:43", "lib/EpdFont/scripts/build-sd-fonts.py:40"]}
+}

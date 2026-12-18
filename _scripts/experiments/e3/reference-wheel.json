@@ -1,0 +1,17 @@
+{
+  "metadata_url": "https://pypi.org/pypi/PyYAML/6.0.3/json",
+  "distribution": "PyYAML",
+  "version": "6.0.3",
+  "requires_dist": null,
+  "wheel": {
+    "filename": "pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/88/f9/16491d7ed2a919954993e48aa941b200f38040928474c9e85ea9e64222c3/pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+    "size": 794175,
+    "digests": {
+      "blake2b_256": "88f916491d7ed2a919954993e48aa941b200f38040928474c9e85ea9e64222c3",
+      "md5": "97f0dcb70cfa36b342945cde67d47c9c",
+      "sha256": "c458b6d084f9b935061bc36216e8a69a7e293a2f1e68bf956dcd9e6cbcd143f5"
+    },
+    "upload_time_iso_8601": "2025-09-25T21:32:40.865549Z"
+  }
+}

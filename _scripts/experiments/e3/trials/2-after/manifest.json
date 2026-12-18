@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "baseUrl": "https://fixture.invalid/fonts/",
+  "families": [
+    {
+      "name": "Literata",
+      "description": "Screen-optimized serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular"
+      ],
+      "files": [
+        {
+          "name": "Literata_16.cpfont",
+          "size": 65600,
+          "crc32": 2466637452
+        }
+      ]
+    }
+  ]
+}

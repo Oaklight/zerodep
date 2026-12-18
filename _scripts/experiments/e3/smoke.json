@@ -1,0 +1,12 @@
+{
+  "scope": "staged-package behavior only; not a fresh installation or size measurement",
+  "runner_sha256": "5716299e61b8c4b026ae9a11d68318ef784cec90886858f271bcc309fa273eb5",
+  "result": {
+    "status": "equivalent-on-fixture",
+    "python": "3.10.20",
+    "reference": "6.0.3",
+    "reference_libyaml": true,
+    "payload_bytes": 65600,
+    "manifest_sha256": "332541862181dc2c503b8799d2a2823e76e8de8e02e7507149c19f937266696d"
+  }
+}

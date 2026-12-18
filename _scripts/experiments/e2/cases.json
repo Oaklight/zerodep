@@ -1,0 +1,645 @@
+{
+  "status": "design_only",
+  "source_commit": "4e731c6b0481b6a36e74ea8baeb0343d38a2b836",
+  "phase_c_freeze_sha256": "59c757f5e8419de8fd7c64518ed7f487bfba56944c714ab79acdf1e2dda5e6d6",
+  "phase_c_python": "3.12.16",
+  "reference_versions": {
+    "pycryptodome": "3.23.0",
+    "httpx": "0.28.1",
+    "pyyaml": "6.0.3",
+    "jsonschema": "4.23.0"
+  },
+  "historical_population": 301,
+  "cases": [
+    {
+      "module": "aes",
+      "operation": "TestCbcDecryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCbcDecryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCbcDecryptLarge::test_pycryptodome",
+      "historical_ratio": 5.5857364810476104,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCbcDecryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCbcDecryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCbcDecryptMedium::test_pycryptodome",
+      "historical_ratio": 1.8829498531833855,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCbcDecryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCbcDecryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCbcDecryptSmall::test_pycryptodome",
+      "historical_ratio": 1.7149307522565451,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCbcEncryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCbcEncryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCbcEncryptLarge::test_pycryptodome",
+      "historical_ratio": 1.622690331998195,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCbcEncryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCbcEncryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCbcEncryptMedium::test_pycryptodome",
+      "historical_ratio": 1.5901910965477721,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCbcEncryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCbcEncryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCbcEncryptSmall::test_pycryptodome",
+      "historical_ratio": 1.6998240276510153,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCtrEncryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCtrEncryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCtrEncryptLarge::test_pycryptodome",
+      "historical_ratio": 4.079711212383272,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCtrEncryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCtrEncryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCtrEncryptMedium::test_pycryptodome",
+      "historical_ratio": 1.7421258891210065,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestCtrEncryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestCtrEncryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestCtrEncryptSmall::test_pycryptodome",
+      "historical_ratio": 1.688398454193178,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestEcbDecryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestEcbDecryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestEcbDecryptLarge::test_pycryptodome",
+      "historical_ratio": 1.142946122077193,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestEcbDecryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestEcbDecryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestEcbDecryptMedium::test_pycryptodome",
+      "historical_ratio": 1.402010232188569,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestEcbDecryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestEcbDecryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestEcbDecryptSmall::test_pycryptodome",
+      "historical_ratio": 1.5042474703367905,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestEcbEncryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestEcbEncryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestEcbEncryptLarge::test_pycryptodome",
+      "historical_ratio": 1.030464297068507,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestEcbEncryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestEcbEncryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestEcbEncryptMedium::test_pycryptodome",
+      "historical_ratio": 1.3632763670861092,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestEcbEncryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestEcbEncryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestEcbEncryptSmall::test_pycryptodome",
+      "historical_ratio": 1.427701159241872,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestGcmDecryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestGcmDecryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestGcmDecryptLarge::test_pycryptodome",
+      "historical_ratio": 8.212369634418705,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestGcmDecryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestGcmDecryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestGcmDecryptMedium::test_pycryptodome",
+      "historical_ratio": 7.906767322102594,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestGcmDecryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestGcmDecryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestGcmDecryptSmall::test_pycryptodome",
+      "historical_ratio": 8.259996752334562,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestGcmEncryptLarge",
+      "vendor_node": "aes/test_aes_benchmark.py::TestGcmEncryptLarge::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestGcmEncryptLarge::test_pycryptodome",
+      "historical_ratio": 7.014179193515906,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestGcmEncryptMedium",
+      "vendor_node": "aes/test_aes_benchmark.py::TestGcmEncryptMedium::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestGcmEncryptMedium::test_pycryptodome",
+      "historical_ratio": 6.104508281930013,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "aes",
+      "operation": "TestGcmEncryptSmall",
+      "vendor_node": "aes/test_aes_benchmark.py::TestGcmEncryptSmall::test_openssl",
+      "reference_node": "aes/test_aes_benchmark.py::TestGcmEncryptSmall::test_pycryptodome",
+      "historical_ratio": 5.825741191472203,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestAsyncClientGet",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestAsyncClientGet::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestAsyncClientGet::test_httpx",
+      "historical_ratio": 14.14311367729571,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestAsyncFileUpload",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestAsyncFileUpload::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestAsyncFileUpload::test_httpx",
+      "historical_ratio": 11.289874879909906,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestAsyncGet",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestAsyncGet::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestAsyncGet::test_httpx",
+      "historical_ratio": 13.918341254634536,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestAsyncPostJSON",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestAsyncPostJSON::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestAsyncPostJSON::test_httpx",
+      "historical_ratio": 13.021422210299155,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestAsyncSocks5Get",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestAsyncSocks5Get::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestAsyncSocks5Get::test_httpx",
+      "historical_ratio": 11.860968139530158,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestAsyncStreaming",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestAsyncStreaming::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestAsyncStreaming::test_httpx",
+      "historical_ratio": 13.599484891766593,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestConcurrentAsyncGet[N=10]",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestConcurrentAsyncGet::test_zerodep[N=10]",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestConcurrentAsyncGet::test_httpx[N=10]",
+      "historical_ratio": 30.75587026781228,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestConcurrentAsyncGet[N=50]",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestConcurrentAsyncGet::test_zerodep[N=50]",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestConcurrentAsyncGet::test_httpx[N=50]",
+      "historical_ratio": 1.1257324209547628,
+      "historical_bin": "Parity",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestConcurrentAsyncPost",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestConcurrentAsyncPost::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestConcurrentAsyncPost::test_httpx",
+      "historical_ratio": 9.46402546929938,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestConnectionPoolReuse",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestConnectionPoolReuse::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestConnectionPoolReuse::test_httpx",
+      "historical_ratio": 1.6007484924729003,
+      "historical_bin": "Parity",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncClientGet",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncClientGet::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncClientGet::test_httpx",
+      "historical_ratio": 1.5239533019296316,
+      "historical_bin": "Parity",
+      "in_scope": true
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncFileUpload",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncFileUpload::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncFileUpload::test_httpx",
+      "historical_ratio": 6.8648628111746905,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncGet",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncGet::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncGet::test_httpx",
+      "historical_ratio": 9.88134565370699,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncGzipDecompression",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncGzipDecompression::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncGzipDecompression::test_httpx",
+      "historical_ratio": 9.275193119182088,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncPostJSON",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncPostJSON::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncPostJSON::test_httpx",
+      "historical_ratio": 8.900566701252318,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncSocks5Get",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncSocks5Get::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncSocks5Get::test_httpx",
+      "historical_ratio": 9.950379697023523,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncSocks5PostJSON",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncSocks5PostJSON::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncSocks5PostJSON::test_httpx",
+      "historical_ratio": 0.2874299753293053,
+      "historical_bin": "Slower",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncSocks5Streaming",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncSocks5Streaming::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncSocks5Streaming::test_httpx",
+      "historical_ratio": 10.094354640737874,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "httpclient",
+      "operation": "TestSyncStreaming",
+      "vendor_node": "httpclient/test_httpclient_benchmark.py::TestSyncStreaming::test_zerodep",
+      "reference_node": "httpclient/test_httpclient_benchmark.py::TestSyncStreaming::test_httpx",
+      "historical_ratio": 9.949943650097175,
+      "historical_bin": "Faster",
+      "in_scope": false
+    },
+    {
+      "module": "jsonschema",
+      "operation": "TestBenchValidateLarge",
+      "vendor_node": "jsonschema/test_jsonschema_benchmark.py::TestBenchValidateLarge::test_ours",
+      "reference_node": "jsonschema/test_jsonschema_benchmark.py::TestBenchValidateLarge::test_jsonschema_ref",
+      "historical_ratio": 122.67098021399131,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "jsonschema",
+      "operation": "TestBenchValidateMedium",
+      "vendor_node": "jsonschema/test_jsonschema_benchmark.py::TestBenchValidateMedium::test_ours",
+      "reference_node": "jsonschema/test_jsonschema_benchmark.py::TestBenchValidateMedium::test_jsonschema_ref",
+      "historical_ratio": 132.25568333869998,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestDumpLarge",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestDumpLarge::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestDumpLarge::test_pyyaml",
+      "historical_ratio": 7.2718960002751425,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestDumpMedium",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestDumpMedium::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestDumpMedium::test_pyyaml",
+      "historical_ratio": 7.69637055060843,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestDumpSmall",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestDumpSmall::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestDumpSmall::test_pyyaml",
+      "historical_ratio": 9.028067459420265,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestFixtureDumpDockerCompose",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestFixtureDumpDockerCompose::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestFixtureDumpDockerCompose::test_pyyaml",
+      "historical_ratio": 9.211709274857173,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestFixtureDumpGithubActions",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestFixtureDumpGithubActions::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestFixtureDumpGithubActions::test_pyyaml",
+      "historical_ratio": 7.5288362428074445,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestFixtureDumpK8sDeployment",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestFixtureDumpK8sDeployment::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestFixtureDumpK8sDeployment::test_pyyaml",
+      "historical_ratio": 6.545041378235568,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestFixtureLoadDockerCompose",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestFixtureLoadDockerCompose::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestFixtureLoadDockerCompose::test_pyyaml",
+      "historical_ratio": 6.643842943710654,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestFixtureLoadGithubActions",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestFixtureLoadGithubActions::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestFixtureLoadGithubActions::test_pyyaml",
+      "historical_ratio": 7.184319031042388,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestFixtureLoadK8sDeployment",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestFixtureLoadK8sDeployment::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestFixtureLoadK8sDeployment::test_pyyaml",
+      "historical_ratio": 7.1136674007858005,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestLoadLarge",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestLoadLarge::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestLoadLarge::test_pyyaml",
+      "historical_ratio": 7.05232107510534,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestLoadMedium",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestLoadMedium::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestLoadMedium::test_pyyaml",
+      "historical_ratio": 6.837966831682044,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestLoadSmall",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestLoadSmall::test_zerodep",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestLoadSmall::test_pyyaml",
+      "historical_ratio": 6.95723173971681,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[100B]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[100B]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[100B]",
+      "historical_ratio": 6.2001035704294365,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[100KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[100KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[100KB]",
+      "historical_ratio": 5.863192120844774,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[10KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[10KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[10KB]",
+      "historical_ratio": 4.905627627409635,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[1KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[1KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[1KB]",
+      "historical_ratio": 4.888044333756827,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[500B]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[500B]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[500B]",
+      "historical_ratio": 5.045550329677007,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[500KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[500KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[500KB]",
+      "historical_ratio": 5.872075491439659,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[50KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[50KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[50KB]",
+      "historical_ratio": 6.766812845636317,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/dump[5KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[5KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[5KB]",
+      "historical_ratio": 4.834252203034059,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[100B]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[100B]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[100B]",
+      "historical_ratio": 5.8812245623007975,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[100KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[100KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[100KB]",
+      "historical_ratio": 5.70451049895785,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[10KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[10KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[10KB]",
+      "historical_ratio": 5.158668795105468,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[1KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[1KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[1KB]",
+      "historical_ratio": 5.281700785800083,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[500B]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[500B]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[500B]",
+      "historical_ratio": 5.242368287185227,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[500KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[500KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[500KB]",
+      "historical_ratio": 5.943926311645214,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[50KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[50KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[50KB]",
+      "historical_ratio": 5.633231364518196,
+      "historical_bin": "Faster",
+      "in_scope": true
+    },
+    {
+      "module": "yaml",
+      "operation": "TestScaleCurve/load[5KB]",
+      "vendor_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[5KB]",
+      "reference_node": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[5KB]",
+      "historical_ratio": 5.233886448610111,
+      "historical_bin": "Faster",
+      "in_scope": true
+    }
+  ]
+}

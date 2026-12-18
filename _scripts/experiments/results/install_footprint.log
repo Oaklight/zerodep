@@ -1,0 +1,214 @@
+Zerodep root: /nfs/lambda_stor_01/homes/pding/projects/zerodep
+Found 39 bench-* groups in pyproject.toml
+
+Measuring baseline venv size...
+  Baseline site-packages: 11,113,267 bytes
+[a2a] zerodep: a2a/a2a.py = 72,522 B
+  Measuring a2a-protocol==0.1.0 ...
+
+[acp] zerodep: acp/acp.py = 66,067 B
+  Measuring agent-client-protocol==0.9.0 ...
+
+[aes] zerodep: aes/aes.py = 36,407 B
+  Measuring pycryptodome==3.23.0 ...
+
+[cache] zerodep: cache/cache.py = 30,923 B
+  Measuring cachetools==7.0.5 ...
+
+[cdp] zerodep: cdp/cdp.py = 31,695 B
+  Measuring websockets>=14.0 ...
+
+[config] zerodep: config/config.py = 24,248 B
+  Measuring python-decouple==3.8 ...
+
+[diff] zerodep: diff/diff.py = 22,951 B
+  Measuring unidiff==0.7.5 ...
+
+[dotenv] zerodep: dotenv/dotenv.py = 15,796 B
+  Measuring python-dotenv==1.2.2 ...
+
+[frontmatter] zerodep: frontmatter/frontmatter.py = 14,665 B
+  Measuring python-frontmatter==1.1.0 ...
+
+[http] zerodep: httpclient/httpclient.py = 97,876 B
+  Measuring httpx==0.28.1 ...
+
+[httpserver] zerodep: httpserver/httpserver.py = 56,555 B
+  Measuring flask==3.1.3 ...
+  Measuring microdot==2.6.1 ...
+  Measuring bottle==0.13.4 ...
+  Measuring combined: flask==3.1.3 + microdot==2.6.1 + bottle==0.13.4 ...
+
+[jsonrpc] zerodep: jsonrpc/jsonrpc.py = 14,387 B
+  Measuring jsonrpcserver==5.0.9 ...
+
+[jsonschema] zerodep: jsonschema/jsonschema.py = 43,340 B
+  Measuring jsonschema==4.23.0 ...
+
+[jsonx] zerodep: jsonx/jsonx.py = 14,643 B
+  Measuring commentjson==0.9.0 ...
+  Measuring jsonlines==4.0.0 ...
+  Measuring ndjson==0.3.1 ...
+  Measuring combined: commentjson==0.9.0 + jsonlines==4.0.0 + ndjson==0.3.1 ...
+
+[markdown] zerodep: markdown/markdown.py = 28,630 B
+  Measuring mistune==3.3.3 ...
+
+[multipart] zerodep: multipart/multipart.py = 18,101 B
+  Measuring python-multipart>=0.0.20 ...
+
+[persistdict] zerodep: persistdict/persistdict.py = 17,393 B
+  Measuring sqlitedict==2.1.0 ...
+
+[png] zerodep: png/png.py = 29,696 B
+  Measuring Pillow==12.3.0 ...
+  Measuring numpy>=1.26.0 ...
+  Measuring combined: Pillow==12.3.0 + numpy>=1.26.0 ...
+
+[profiler] zerodep: profiler/profiler.py = 49,513 B
+  Measuring pyinstrument>=5.0.0 ...
+  Measuring yappi>=1.6.0 ...
+  Measuring combined: pyinstrument>=5.0.0 + yappi>=1.6.0 ...
+
+[protobuf] zerodep: protobuf/protobuf.py = 77,595 B
+  Measuring protobuf==7.34.1 ...
+
+[qr] zerodep: qr/qr.py = 62,668 B
+  Measuring qrcode==8.2 ...
+  Measuring Pillow==12.3.0 ...
+  Measuring combined: qrcode==8.2 + Pillow==12.3.0 ...
+
+[ratelimit] zerodep: ratelimit/ratelimit.py = 37,468 B
+  Measuring limits==5.8.0 ...
+
+[readability] zerodep: readability/readability.py = 37,305 B
+  Measuring readability-lxml==0.8.4.1 ...
+
+[retry] zerodep: retry/retry.py = 17,652 B
+  Measuring tenacity==9.1.4 ...
+
+[runner] zerodep: runner/runner.py = 47,586 B
+  Measuring sh==2.2.4 ...
+
+[s3] zerodep: s3/s3.py = 31,706 B
+  Measuring boto3==1.43.40 ...
+  Measuring minio==7.2.20 ...
+  Measuring combined: boto3==1.43.40 + minio==7.2.20 ...
+
+[scheduler] zerodep: scheduler/scheduler.py = 38,211 B
+  Measuring APScheduler==3.11.2 ...
+  Measuring schedule==1.2.2 ...
+  Measuring croniter==6.2.2 ...
+  Measuring combined: APScheduler==3.11.2 + schedule==1.2.2 + croniter==6.2.2 ...
+
+[search] zerodep: sparse_search/sparse_search.py = 42,182 B
+  Measuring rank-bm25==0.2.2 ...
+  Measuring bm25s>=0.3.0 ...
+  Measuring combined: rank-bm25==0.2.2 + bm25s>=0.3.0 ...
+
+[semver] zerodep: semver/semver.py = 12,560 B
+  Measuring packaging==26.1 ...
+
+[soup] zerodep: soup/soup.py = 34,489 B
+  Measuring beautifulsoup4==4.14.3 ...
+
+[sse] zerodep: sse/sse.py = 21,099 B
+  Measuring httpx-sse==0.4.3 ...
+  Measuring httpx==0.28.1 ...
+  Measuring combined: httpx-sse==0.4.3 + httpx==0.28.1 ...
+
+[structlog] zerodep: structlog/structlog.py = 29,082 B
+  Measuring structlog==25.5.0 ...
+
+[tabulate] zerodep: tabulate/tabulate.py = 28,668 B
+  Measuring tabulate==0.10.0 ...
+
+[toon] zerodep: toon/toon.py = 35,629 B
+  Measuring toon-format>=0.9.0b1 ...
+
+[useragent] zerodep: useragent/useragent.py = 14,025 B
+  Measuring ua-generator>=2.0.0 ...
+
+[validate] zerodep: validate/validate.py = 42,118 B
+  Measuring pydantic==2.13.0 ...
+
+[websocket] zerodep: websocket/websocket.py = 33,870 B
+  Measuring websockets>=14.0 ...
+
+[xml] zerodep: xml/xml.py = 27,690 B
+  Measuring xmltodict==1.0.4 ...
+
+[yaml] zerodep: yaml/yaml.py = 36,764 B
+  Measuring PyYAML==6.0.3 ...
+
+Results written to _scripts/experiments/results/install_footprint.json
+
+====================================================================================================
+INSTALL FOOTPRINT SUMMARY
+====================================================================================================
+Module               Zerodep      Reference                      Wheel        Installed     Deps
+----------------------------------------------------------------------------------------------------
+a2a                  70.8 KB      a2a-protocol==0.1.0            8.5 KB       9.2 MB           7
+acp                  64.5 KB      agent-client-protocol==0.9.0   55.5 KB      9.6 MB           6
+aes                  35.6 KB      pycryptodome==3.23.0           2.2 MB       8.6 MB           1
+cache                30.2 KB      cachetools==7.0.5              13.6 KB      136.1 KB         1
+cdp                  31.0 KB      websockets>=14.0               219.3 KB     1.6 MB           1
+config               23.7 KB      python-decouple==3.8           9.7 KB       39.1 KB          1
+diff                 22.4 KB      unidiff==0.7.5                 14.0 KB      65.8 KB          1
+dotenv               15.4 KB      python-dotenv==1.2.2           21.6 KB      109.9 KB         1
+frontmatter          14.3 KB      python-frontmatter==1.1.0      9.6 KB       3.1 MB           2
+httpclient           95.6 KB      httpx==0.28.1                  71.8 KB      3.7 MB           7
+httpserver           55.2 KB      flask==3.1.3                   101.0 KB     4.5 MB           7
+                                  microdot==2.6.1                52.0 KB      362.2 KB         1
+                                  bottle==0.13.4                 101.4 KB     424.3 KB         1
+                                  flask==3.1.3 + microdot==2.6.1 + bottle==0.13.4 --           5.3 MB           9
+jsonrpc              14.0 KB      jsonrpcserver==5.0.9           14.2 KB      3.2 MB           8
+jsonschema           42.3 KB      jsonschema==4.23.0             86.4 KB      2.9 MB           6
+jsonx                14.3 KB      commentjson==0.9.0             8.5 KB       533.7 KB         2
+                                  jsonlines==4.0.0               8.5 KB       480.5 KB         2
+                                  ndjson==0.3.1                  5.2 KB       14.6 KB          1
+                                  commentjson==0.9.0 + jsonlines==4.0.0 + ndjson==0.3.1 --           1.0 MB           5
+markdown             28.0 KB      mistune==3.3.3                 62.1 KB      454.2 KB         1
+multipart            17.7 KB      python-multipart>=0.0.20       29.3 KB      183.2 KB         1
+persistdict          17.0 KB      sqlitedict==2.1.0              21.3 KB      75.2 KB          1
+png                  29.0 KB      Pillow==12.3.0                 6.6 MB       20.1 MB          1
+                                  numpy>=1.26.0                  15.9 MB      65.2 MB          1
+                                  Pillow==12.3.0 + numpy>=1.26.0 --           85.3 MB          2
+profiler             48.4 KB      pyinstrument>=5.0.0            140.5 KB     619.3 KB         1
+                                  yappi>=1.6.0                   80.4 KB      291.7 KB         1
+                                  pyinstrument>=5.0.0 + yappi>=1.6.0 --           910.6 KB         2
+protobuf             75.8 KB      protobuf==7.34.1               316.7 KB     2.2 MB           1
+qr                   61.2 KB      qrcode==8.2                    44.9 KB      309.9 KB         1
+                                  Pillow==12.3.0                 6.6 MB       20.1 MB          1
+                                  qrcode==8.2 + Pillow==12.3.0   --           20.4 MB          2
+ratelimit            36.6 KB      limits==5.8.0                  59.5 KB      2.9 MB           5
+readability          36.4 KB      readability-lxml==0.8.4.1      19.4 KB      15.7 MB          5
+retry                17.2 KB      tenacity==9.1.4                28.2 KB      184.4 KB         1
+runner               46.5 KB      sh==2.2.4                      37.5 KB      255.9 KB         1
+s3                   31.0 KB      boto3==1.43.40                 136.7 KB     24.6 MB          7
+                                  minio==7.2.20                  91.6 KB      12.5 MB          9
+                                  boto3==1.43.40 + minio==7.2.20 --           36.2 MB         15
+scheduler            37.3 KB      APScheduler==3.11.2            62.9 KB      574.6 KB         2
+                                  schedule==1.2.2                11.9 KB      76.2 KB          1
+                                  croniter==6.2.2                44.4 KB      1.3 MB           3
+                                  APScheduler==3.11.2 + schedule==1.2.2 + croniter==6.2.2 --           1.9 MB           6
+semver               12.3 KB      packaging==26.1                93.6 KB      721.4 KB         1
+soup                 33.7 KB      beautifulsoup4==4.14.3         105.2 KB     1.4 MB           3
+sparse_search        41.2 KB      rank-bm25==0.2.2               8.4 KB       65.2 MB          2
+                                  bm25s>=0.3.0                   73.2 KB      65.7 MB          2
+                                  rank-bm25==0.2.2 + bm25s>=0.3.0 --           65.7 MB          3
+sse                  20.6 KB      httpx-sse==0.4.3               8.8 KB       33.7 KB          1
+                                  httpx==0.28.1                  71.8 KB      3.7 MB           7
+                                  httpx-sse==0.4.3 + httpx==0.28.1 --           3.7 MB           8
+structlog            28.4 KB      structlog==25.5.0              70.8 KB      482.5 KB         1
+tabulate             28.0 KB      tabulate==0.10.0               38.9 KB      247.6 KB         1
+toon                 34.8 KB      toon-format>=0.9.0b1           35.3 KB      215.3 KB         1
+useragent            13.7 KB      ua-generator>=2.0.0            32.1 KB      212.4 KB         1
+validate             41.1 KB      pydantic==2.13.0               460.8 KB     9.1 MB           5
+websocket            33.1 KB      websockets>=14.0               219.3 KB     1.6 MB           1
+xml                  27.0 KB      xmltodict==1.0.4               13.3 KB      65.5 KB          1
+yaml                 35.9 KB      PyYAML==6.0.3                  788.9 KB     3.0 MB           1
+====================================================================================================
+Python: 3.12.14
+Baseline venv site-packages: 10.6 MB
+

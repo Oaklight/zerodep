@@ -1,0 +1,47 @@
+{
+  "full_job": "not measured; build-sd-fonts.py still imports PyYAML",
+  "full_job_evidence": [
+    ".github/workflows/release-fonts.yml:30",
+    ".github/workflows/release-fonts.yml:43",
+    "lib/EpdFont/scripts/build-sd-fonts.py:40"
+  ],
+  "inputs": "trials/inputs.json",
+  "scope": "manifest command only",
+  "status": "measured",
+  "trials": [
+    {
+      "added": [],
+      "after_bytes": 64035,
+      "before_bytes": 2870339,
+      "delta_bytes": -2806304,
+      "manifest_sha256": "332541862181dc2c503b8799d2a2823e76e8de8e02e7507149c19f937266696d",
+      "removed": [
+        "pyyaml"
+      ],
+      "trial": 1
+    },
+    {
+      "added": [],
+      "after_bytes": 64035,
+      "before_bytes": 2870339,
+      "delta_bytes": -2806304,
+      "manifest_sha256": "332541862181dc2c503b8799d2a2823e76e8de8e02e7507149c19f937266696d",
+      "removed": [
+        "pyyaml"
+      ],
+      "trial": 2
+    },
+    {
+      "added": [],
+      "after_bytes": 64035,
+      "before_bytes": 2870339,
+      "delta_bytes": -2806304,
+      "manifest_sha256": "332541862181dc2c503b8799d2a2823e76e8de8e02e7507149c19f937266696d",
+      "removed": [
+        "pyyaml"
+      ],
+      "trial": 3
+    }
+  ],
+  "wheel_provenance": "reference-wheel.json"
+}

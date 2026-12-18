@@ -1,0 +1,118 @@
+Measuring import memory for 47 modules
+  zerodep root: /nfs/lambda_stor_01/homes/pding/projects/zerodep
+  python: /homes/pding/miniconda3/envs/zerodep_312/bin/python
+  repetitions: 10
+  output: _scripts/experiments/results/import_memory.json
+
+[a2a] .. zerodep=8,664,550B (no reference)
+[acp] .. zerodep=6,386,619B (no reference)
+[aes] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-aes ...
+ zerodep=1,785,701B, ref=7,171B, ratio=0.0x
+[ansi] .. zerodep=602,607B (no reference)
+[cache] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-cache ...
+ zerodep=1,758,163B, ref=351,988B, ratio=0.2x
+[cdp] .. zerodep=5,459,071B (no reference)
+[config] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-config ...
+ zerodep=1,289,536B, ref=345,005B, ratio=0.3x
+[depdetect] .. zerodep=4,893,006B (no reference)
+[diff] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-diff ...
+ zerodep=1,842,141B, ref=719,868B, ratio=0.4x
+[dotenv] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-dotenv ...
+ zerodep=1,684,068B, ref=2,697,178B, ratio=1.6x
+[filelock] .. zerodep=30,789B (no reference)
+[frontmatter] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-frontmatter ...
+ zerodep=2,437,879B, ref=1,602,176B, ratio=0.7x
+[httpclient] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-http ...
+ zerodep=6,695,536B, ref=7,460,995B, ratio=1.1x
+[httpserver] .. zerodep=6,325,798B (no reference)
+[jsonrpc] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-jsonrpc ...
+ zerodep=5,483,232B, ref=11,816,999B, ratio=2.2x
+[jsonschema] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-jsonschema ...
+ zerodep=2,111,965B, ref=9,230,925B, ratio=4.4x
+[jsonx] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-jsonx ...
+ zerodep=706,674B, ref=3,658,505B, ratio=5.2x
+[llmstxt] .. zerodep=4,541,492B (no reference)
+[markdown] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-markdown ...
+ zerodep=516,652B, ref=3,209,526B, ratio=6.2x
+[multipart] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-multipart ...
+ zerodep=2,159,849B, ref=2,935,598B, ratio=1.4x
+[persistdict] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-persistdict ...
+ zerodep=1,557,852B, ref=1,655,680B, ratio=1.1x
+[png] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-png ...
+ zerodep=2,461,128B, ref=43,992B, ratio=0.0x
+[profiler] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-profiler ...
+ zerodep=2,750,415B, ref=4,578,615B, ratio=1.7x
+[prompt] .. zerodep=634,385B (no reference)
+[protobuf] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-protobuf ...
+ zerodep=2,419,287B, ref=9,291B, ratio=0.0x
+[qr] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-qr ...
+ zerodep=1,251,092B, ref=871,669B, ratio=0.7x
+[ratelimit] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-ratelimit ...
+ zerodep=5,406,364B, ref=9,615,079B, ratio=1.8x
+[readability] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-readability ...
+ zerodep=3,198,272B, ref=8,161,876B, ratio=2.6x
+[retry] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-retry ...
+ zerodep=5,449,702B, ref=3,265,222B, ratio=0.6x
+[runner] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-runner ...
+ zerodep=5,768,443B, ref=8,557,301B, ratio=1.5x
+[s3] .. zerodep=5,140,970B (no reference)
+[scheduler] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-scheduler ...
+ zerodep=5,730,636B, ref=5,240,674B, ratio=0.9x
+[semver] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-semver ...
+ zerodep=198,933B, ref=7,318B, ratio=0.0x
+[skills] .. zerodep=3,204,607B (no reference)
+[soup] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-soup ...
+ zerodep=1,047,933B, ref=5,988,812B, ratio=5.7x
+[sparse_search] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-search ...
+ zerodep=2,765,055B, ref=8,181,674B, ratio=3.0x
+[sse] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-sse ...
+  [WARN] sse: ref httpx-sse==0.4.3 import failed
+ zerodep=6,936,715B (no reference)
+[structlog] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-structlog ...
+ zerodep=2,840,508B, ref=6,468,392B, ratio=2.3x
+[synctex] .. zerodep=1,565,169B (no reference)
+[tabulate] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-tabulate ...
+ zerodep=2,147,210B, ref=5,832,359B, ratio=2.7x
+[toon] .. zerodep=2,298,390B (no reference)
+[useragent] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-useragent ...
+ zerodep=711,451B, ref=1,052,975B, ratio=1.5x
+[validate] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-validate ...
+ zerodep=2,245,853B, ref=3,761,707B, ratio=1.7x
+[vcs] .. zerodep=3,189,764B (no reference)
+[websocket] .. zerodep=5,274,876B (no reference)
+[xml] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-xml ...
+ zerodep=5,257,179B, ref=5,046,251B, ratio=1.0x
+[yaml] ..  Creating venv at /nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/results/venvs/bench-yaml ...
+ zerodep=665,973B, ref=841,407B, ratio=1.3x
+
+Results written to _scripts/experiments/results/import_memory.json
+
+======================================================================================
+Module              Zerodep (B)                      Reference        Ref (B)    Ratio
+--------------------------------------------------------------------------------------
+a2a                   8,664,550                 (no reference)                        
+acp                   6,386,619                 (no reference)                        
+aes                   1,785,701           pycryptodome==3.23.0          7,171      N/A
+ansi                    602,607                 (no reference)                        
+cache                 1,758,163              cachetools==7.0.5        351,988     0.2x
+cdp                   5,459,071                 (no reference)                        
+config                1,289,536           python-decouple==3.8        345,005     0.3x
+depdetect             4,893,006                 (no reference)                        
+diff                  1,842,141                 unidiff==0.7.5        719,868     0.4x
+dotenv                1,684,068           python-dotenv==1.2.2      2,697,178     1.6x
+filelock                 30,789                 (no reference)                        
+frontmatter           2,437,879      python-frontmatter==1.1.0      1,602,176     0.7x
+httpclient            6,695,536                  httpx==0.28.1      7,460,995     1.1x
+httpserver            6,325,798                 (no reference)                        
+jsonrpc               5,483,232           jsonrpcserver==5.0.9     11,816,999     2.2x
+jsonschema            2,111,965             jsonschema==4.23.0      9,230,925     4.4x
+jsonx                   706,674             commentjson==0.9.0      3,658,505     5.2x
+Traceback (most recent call last):
+  File "/nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/measure_import_memory.py", line 536, in <module>
+    main()
+  File "/nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/measure_import_memory.py", line 532, in main
+    print_summary_table(modules_data)
+  File "/nfs/lambda_stor_01/homes/pding/projects/zerodep/_scripts/experiments/measure_import_memory.py", line 415, in print_summary_table
+    f"{mod_name:<16} {zd:>14,} "
+                     ^^^^^^^^^
+ValueError: Cannot specify ',' with 's'.

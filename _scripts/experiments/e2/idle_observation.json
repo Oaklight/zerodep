@@ -1,0 +1,12 @@
+{
+  "status": "blocked",
+  "client_observation_utc": "2026-12-15T09:27:15.905Z",
+  "host": "oaklight.monolith",
+  "working_directory": "/root/zerodep-phase-c.Jx2Lxgfd",
+  "probe": "./launch.sh idle",
+  "exit_code": 1,
+  "raw_gate_output": "BLOCKED: workloads=[('3055412', 'SRBMiner-MULTI')], GPU=[100]%, cpu_busy=0.2%, load1=0.1494140625",
+  "phase_c_freeze_manifest_sha256": "59c757f5e8419de8fd7c64518ed7f487bfba56944c714ab79acdf1e2dda5e6d6",
+  "reason": "Competing workload and GPU utilization above the 5% frozen gate. The CPU sample alone did not exceed its limit.",
+  "actions": "No E2 worker launched, no timing collected, no retry, no change to competing workload. Frequency and temperature were not collected for this rejected initial gate."
+}

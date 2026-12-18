@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stderr": "",
+  "stdout": "Loaded 20 descriptions from lib/EpdFont/scripts/sd-fonts.yaml\nScanning fonts for .cpfont files...\nFound 1 font families:\n  Literata: 1 files\nWrote manifest.json\n"
+}

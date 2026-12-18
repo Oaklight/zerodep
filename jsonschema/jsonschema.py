@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.4"
+# version = "0.4.7"
 # deps = []
 # tier = "subsystem"
 # category = "validation"
@@ -156,15 +156,15 @@ def _collect_defs(schema: dict[str, Any]) -> dict[str, Any]:
     return defs
 
 
-def _resolve_ref(ref: str, root: dict[str, Any]) -> dict[str, Any]:
+def _resolve_ref(ref: str, root: dict[str, Any]) -> dict[str, Any] | bool | None:
     """Resolve a ``$ref`` JSON Pointer against the document *root*.
 
     Supports any local JSON Pointer (RFC 6901) fragment, e.g.
     ``#/$defs/Name``, ``#/definitions/Name``, ``#/components/schemas/Foo``.
-    Returns ``{}`` for unresolvable or non-dict targets.
+    Returns ``None`` for unresolvable targets; a bool target is preserved.
     """
     if not ref.startswith("#/"):
-        return {}
+        return None
     pointer = ref[2:]  # strip "#/"
     segments = [s.replace("~1", "/").replace("~0", "~") for s in pointer.split("/")]
     node: Any = root
@@ -172,8 +172,8 @@ def _resolve_ref(ref: str, root: dict[str, Any]) -> dict[str, Any]:
         if isinstance(node, dict) and seg in node:
             node = node[seg]
         else:
-            return {}
-    return node if isinstance(node, dict) else {}
+            return None
+    return node if isinstance(node, (dict, bool)) else None
 
 
 #: ``scheme://user:password@`` — an absolute URL with userinfo.
@@ -268,7 +268,9 @@ class _ExpansionBudget:
         self.expansions = 0
         self.nodes = 0
         # (ref, resolution stack) -> (inlined target, logical node count)
-        self.memo: dict[tuple[str, frozenset[str]], tuple[dict[str, Any], int]] = {}
+        self.memo: dict[
+            tuple[str, frozenset[str]], tuple[dict[str, Any] | bool, int]
+        ] = {}
 
     def note_expansion(self, ref: str, stack_size: int) -> None:
         """Count one target expansion and its memo-key overhead.
@@ -301,7 +303,7 @@ def _inline_refs(
     root: dict[str, Any],
     _seen: frozenset[str] | None = None,
     _budget: _ExpansionBudget | None = None,
-) -> dict[str, Any]:
+) -> Any:
     """Recursively inline all ``$ref`` pointers in *schema*.
 
     *root* is the top-level document used for JSON Pointer resolution.
@@ -336,7 +338,7 @@ def _inline_refs(
         return _shallow_mapping(siblings, _budget)
 
     resolved = _resolve_ref(ref, root)
-    if not resolved:
+    if resolved is None:
         warnings.warn(
             f"Unresolvable $ref: {_redact_userinfo(ref)!r} — dropped",
             stacklevel=2,
@@ -349,7 +351,11 @@ def _inline_refs(
     if cached is None:
         _budget.note_expansion(ref, len(seen))
         before = _budget.nodes
-        base = _inline_refs(copy.deepcopy(resolved), root, seen, _budget)
+        if isinstance(resolved, bool):
+            _budget.spend(1)
+            base = resolved
+        else:
+            base = _inline_refs(copy.deepcopy(resolved), root, seen, _budget)
         _budget.memo[cache_key] = (base, _budget.nodes - before)
     else:
         base, size = cached
@@ -362,6 +368,20 @@ def _inline_refs(
     # Sibling keys override the target at the top level.  Expanding each value
     # separately gives the same result as merging first and inlining the
     # merged dict, because inlining is a per-value recursion.
+    if isinstance(base, bool):
+        merged_siblings = {
+            key: _inline_value(value, root, seen, _budget)
+            for key, value in siblings.items()
+        }
+        if base is True:
+            return merged_siblings
+        sibling_allof = merged_siblings.get("allOf")
+        if isinstance(sibling_allof, list):
+            return {**merged_siblings, "allOf": [False, *sibling_allof]}
+        if "allOf" in merged_siblings:
+            rest = {k: v for k, v in merged_siblings.items() if k != "allOf"}
+            return {**rest, "allOf": [False, sibling_allof]}
+        return {"allOf": [False], **merged_siblings}
     merged = dict(base)
     for key, value in siblings.items():
         merged[key] = _inline_value(value, root, seen, _budget)
@@ -479,6 +499,27 @@ def resolve_refs(
 # ---------------------------------------------------------------------------
 
 
+def _merge_properties(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Merge two ``properties`` maps with boolean-schema intersection rules."""
+    props = dict(base)
+    for pname, pschema in override.items():
+        if pname not in props:
+            props[pname] = pschema
+            continue
+        current = props[pname]
+        if current is False or pschema is False:
+            props[pname] = False
+        elif pschema is True:
+            continue
+        elif current is True:
+            props[pname] = pschema
+        elif isinstance(current, dict) and isinstance(pschema, dict):
+            props[pname] = _deep_merge_two(current, pschema)
+        else:
+            props[pname] = pschema
+    return props
+
+
 def _deep_merge_two(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """Deep-merge *override* into *base* using allOf intersection semantics.
 
@@ -500,17 +541,7 @@ def _deep_merge_two(base: dict[str, Any], override: dict[str, Any]) -> dict[str,
         bval = merged[key]
 
         if key == "properties" and isinstance(bval, dict) and isinstance(oval, dict):
-            props = dict(bval)
-            for pname, pschema in oval.items():
-                if (
-                    pname in props
-                    and isinstance(props[pname], dict)
-                    and isinstance(pschema, dict)
-                ):
-                    props[pname] = _deep_merge_two(props[pname], pschema)
-                else:
-                    props[pname] = pschema
-            merged[key] = props
+            merged[key] = _merge_properties(bval, oval)
 
         elif key == "required" and isinstance(bval, list) and isinstance(oval, list):
             merged[key] = list(dict.fromkeys(bval + oval))  # union, order-preserving
@@ -535,12 +566,17 @@ def _deep_merge_two(base: dict[str, Any], override: dict[str, Any]) -> dict[str,
         elif key == "enum" and isinstance(bval, list) and isinstance(oval, list):
             merged[key] = [v for v in bval if v in oval] or oval
 
-        elif (
-            key in ("items", "additionalProperties")
-            and isinstance(bval, dict)
-            and isinstance(oval, dict)
-        ):
-            merged[key] = _deep_merge_two(bval, oval)
+        elif key in ("items", "additionalProperties"):
+            if bval is False or oval is False:
+                merged[key] = False
+            elif oval is True:
+                pass
+            elif bval is True:
+                merged[key] = oval
+            elif isinstance(bval, dict) and isinstance(oval, dict):
+                merged[key] = _deep_merge_two(bval, oval)
+            else:
+                merged[key] = oval
 
         else:
             merged[key] = oval
@@ -566,9 +602,17 @@ def _merge_allof_node(schema: dict[str, Any]) -> dict[str, Any]:
     all_of = schema["allOf"]
     # Start with sibling keys (everything except ``allOf``).
     base: dict[str, Any] = {k: v for k, v in schema.items() if k != "allOf"}
+    impossible = False
     for sub in all_of:
+        if sub is True:
+            continue
+        if sub is False:
+            impossible = True
+            continue
         if isinstance(sub, dict):
             base = _deep_merge_two(base, sub)
+    if impossible:
+        return {**base, "not": {}}
     return base
 
 
@@ -624,19 +668,47 @@ def _simplify_node(schema: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(variants, list):
             continue
 
-        non_null = [v for v in variants if v.get("type") != "null"]
-        has_null = len(non_null) < len(variants)
-
-        # Sibling keys (description, title, etc.) form the base.
         base: dict[str, Any] = {
             k: v for k, v in schema.items() if k not in ("anyOf", "oneOf")
         }
+
+        if keyword == "oneOf" and any(isinstance(v, bool) for v in variants):
+            # Boolean oneOf variants have no exact dict representation:
+            # preserve the keyword and its variants untouched.
+            base[keyword] = list(variants)
+            return base
+
+        if keyword == "anyOf":
+            if any(v is True for v in variants):
+                # A true branch satisfies anyOf unconditionally; preserve any
+                # sibling oneOf constraint that base carried.
+                if "oneOf" in schema and "oneOf" not in base:
+                    base["oneOf"] = schema["oneOf"]
+                return base
+            variants = [v for v in variants if v is not False]
+            if not variants:
+                return {**base, "not": {}}
+            if not all(isinstance(v, dict) for v in variants):
+                base[keyword] = variants
+                return base
+
+        if not all(isinstance(v, dict) for v in variants):
+            base[keyword] = list(variants)
+            return base
+
+        non_null = [v for v in variants if v.get("type") != "null"]
+        has_null = len(non_null) < len(variants)
 
         if len(non_null) == 1:
             base = _deep_merge_two(base, non_null[0])
         elif len(non_null) > 1:
             base[keyword] = non_null
-        # else: all null — base stays as-is
+        else:
+            # Null is the only variant: keep an explicit null type constraint
+            # alongside the legacy nullable marker so non-null values fail.
+            base = _deep_merge_two(base, {"type": "null"})
+            base["nullable"] = True
+            return base
 
         if has_null:
             base["nullable"] = True
@@ -1197,7 +1269,7 @@ def _check_array_items(
     if prefix_items and isinstance(prefix_items, list):
         for i in range(min(len(prefix_items), len(instance))):
             pi_schema = prefix_items[i]
-            if isinstance(pi_schema, dict):
+            if isinstance(pi_schema, (dict, bool)):
                 _validate_schema(
                     instance[i],
                     pi_schema,
@@ -1309,7 +1381,7 @@ def _check_array(
     if schema.get("uniqueItems"):
         _check_unique_items(instance, errors, path, schema_path)
 
-    if "contains" in schema and isinstance(schema["contains"], dict):
+    if "contains" in schema and isinstance(schema["contains"], (dict, bool)):
         contains_schema = schema["contains"]
         found = False
         for item in instance:

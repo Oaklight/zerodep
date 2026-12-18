@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.5.0"
+# version = "0.5.2"
 # deps = []
 # tier = "medium"
 # category = "crypto"
@@ -136,9 +136,15 @@ def _pkcs7_pad(data: bytes) -> bytes:
     return data + bytes([pad_len] * pad_len)
 
 
+def _validate_padded_ciphertext(data: bytes) -> None:
+    """Reject empty or non-block-aligned padded ciphertext."""
+    if not data or len(data) % _BLOCK:
+        raise ValueError("ciphertext must be a non-empty multiple of 16 bytes")
+
+
 def _pkcs7_unpad(data: bytes) -> bytes:
     if not data:
-        return data
+        raise ValueError("invalid PKCS7 padding")
     pad_len = data[-1]
     if not (1 <= pad_len <= _BLOCK):
         raise ValueError("invalid PKCS7 padding")
@@ -400,6 +406,7 @@ def _py_aes_ecb_decrypt(data: bytes, key: bytes) -> bytes:
         ValueError: If padding is invalid.
     """
     _validate_key(key)
+    _validate_padded_ciphertext(data)
     rk = _expand_key(key)
     out = bytearray()
     for i in range(0, len(data), _BLOCK):
@@ -449,6 +456,7 @@ def _py_aes_cbc_decrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
     """
     _validate_key(key)
     _validate_iv(iv)
+    _validate_padded_ciphertext(data)
     rk = _expand_key(key)
     out = bytearray()
     prev = iv
@@ -796,6 +804,8 @@ try:
 
             final_buf = create_string_buffer(_BLOCK)
             if _lib.EVP_DecryptFinal_ex(ctx, final_buf, byref(out_len)) != 1:
+                if padding:
+                    raise ValueError("invalid PKCS7 padding")
                 raise RuntimeError("EVP_DecryptFinal_ex failed")
 
             return buf.raw[:written] + final_buf.raw[: out_len.value]
@@ -828,9 +838,10 @@ try:
             Plaintext bytes.
 
         Raises:
-            RuntimeError: If padding is invalid.
+            ValueError: If ciphertext length or padding is invalid.
         """
         _validate_key(key)
+        _validate_padded_ciphertext(data)
         return _evp_decrypt(data, key, "ecb")
 
     def _ssl_aes_cbc_encrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
@@ -860,10 +871,11 @@ try:
             Plaintext bytes.
 
         Raises:
-            RuntimeError: If padding is invalid.
+            ValueError: If ciphertext length or padding is invalid.
         """
         _validate_key(key)
         _validate_iv(iv)
+        _validate_padded_ciphertext(data)
         return _evp_decrypt(data, key, "cbc", iv)
 
     def _ssl_aes_ctr_encrypt(data: bytes, key: bytes, nonce: bytes) -> bytes:

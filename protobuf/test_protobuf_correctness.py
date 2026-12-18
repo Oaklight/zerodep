@@ -1000,3 +1000,303 @@ class TestEdgeCases:
         b = M.parse(data)
         a.items.append(99)
         assert 99 not in b.items
+
+
+class TestMalformedWireInputs:
+    def _schemas(self):
+        @message
+        class Inner:
+            a: str = field(1)
+            b: bytes = field(2)
+            r: repeated[fixed32] = field(3)
+
+        @message
+        class Outer:
+            inner: Inner = field(1)
+
+        return Inner, Outer
+
+    def test_truncated_packed_fixed32_is_rejected(self):
+        inner, _ = self._schemas()
+        with pytest.raises(ValueError):
+            inner.parse(b"\x1a\x05abcd")
+
+    def test_truncated_nested_message_is_rejected(self):
+        _, outer = self._schemas()
+        with pytest.raises(ValueError):
+            outer.parse(b"\x0a\x04ab")
+
+    def test_truncated_unknown_length_field_is_rejected(self):
+        _, outer = self._schemas()
+        with pytest.raises(ValueError):
+            outer.parse(b"\xc2\x06\x05ab")
+
+    def test_unknown_fields_roundtrip_after_bounds_check(self):
+        @message
+        class Full:
+            name: str = field(1)
+            value: int32 = field(2)
+            extra: bytes = field(17)
+
+        @message
+        class Partial:
+            name: str = field(1)
+
+        wire = Full(name="ok", value=7, extra=b"payload").serialize()
+        parsed = Partial.parse(wire)
+        assert parsed.name == "ok"
+        assert len(parsed._unknown_fields) == 2
+        assert Full.parse(parsed.serialize()) == Full(
+            name="ok", value=7, extra=b"payload"
+        )
+
+    def test_packed_empty_and_non_empty_values_roundtrip(self):
+        @message
+        class M:
+            values: repeated[fixed32] = field(1)
+
+        assert M.parse(M(values=[]).serialize()).values == []
+        assert M.parse(M(values=[1, 2, 0xFFFFFFFF]).serialize()).values == [
+            1,
+            2,
+            0xFFFFFFFF,
+        ]
+
+    def test_empty_packed_wire_form_is_accepted(self):
+        @message
+        class M:
+            vals: repeated[int32] = field(1)
+            fixed_vals: repeated[fixed32] = field(2)
+
+        assert M.parse(b"\x0a\x00").vals == []
+        assert M.parse(b"\x12\x00").fixed_vals == []
+
+    def test_packed_varint_exact_eof_truncation_is_rejected(self):
+        @message
+        class M:
+            vals: repeated[int32] = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x01\x80")
+
+    def test_packed_varint_cannot_overrun_packed_length(self):
+        @message
+        class M:
+            values: repeated[int32] = field(1)
+
+        # Packed length 2, but the varint continues into the following byte.
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x02\x80\x80\x01")
+
+    def test_truncated_map_message_value_is_rejected(self):
+        @message
+        class Inner:
+            a: str = field(1)
+
+        @message
+        class M:
+            entries: map_field[str, Inner] = field(1)
+
+        # entry: key="", value length=5 with only 2 payload bytes
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x05\x12\x05ab")
+
+    def test_truncated_unknown_varint_is_rejected(self):
+        @message
+        class M:
+            known: int32 = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x10\x80")
+
+    def test_truncated_unknown_fixed32_is_rejected(self):
+        @message
+        class M:
+            known: int32 = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x15ab")
+
+    def test_truncated_unknown_fixed64_is_rejected(self):
+        @message
+        class M:
+            known: int32 = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x19ab")
+
+    def test_unknown_varint_and_length_fields_roundtrip(self):
+        @message
+        class Full:
+            known: int32 = field(1)
+            unknown_varint: int32 = field(9)
+            unknown_len: bytes = field(10)
+
+        @message
+        class Partial:
+            known: int32 = field(1)
+
+        wire = (
+            Full(known=1, unknown_varint=300, unknown_len=b"xy").serialize()
+            + b"\xa5\x01\x01\x02\x03\x04"
+            + b"\xa9\x01"
+            + b"12345678"
+        )
+        parsed = Partial.parse(wire)
+        assert [(fn, wt) for fn, wt, _ in parsed._unknown_fields] == [
+            (9, WireType.VARINT),
+            (10, WireType.LEN),
+            (20, WireType.FIXED32),
+            (21, WireType.FIXED64),
+        ]
+        restored = Full.parse(parsed.serialize())
+        assert restored.known == 1
+        assert restored.unknown_varint == 300
+        assert restored.unknown_len == b"xy"
+        assert [(fn, wt) for fn, wt, _ in restored._unknown_fields] == [
+            (20, WireType.FIXED32),
+            (21, WireType.FIXED64),
+        ]
+
+    def test_nested_unknown_length_field_cannot_overrun_parent(self):
+        @message
+        class Inner:
+            z: str = field(1)
+
+        @message
+        class Outer:
+            inner: Inner = field(1)
+            tail: int32 = field(2)
+
+        # Nested unknown LEN field claims 4 bytes, but only 2 fit inside
+        # the enclosing message before the outer field 2.
+        wire = b"\x0a\x04\x4a\x04ab" + b"\x10\x07"
+        with pytest.raises(ValueError):
+            Outer.parse(wire)
+
+    def test_repeated_enum_packed_and_unpacked_roundtrip(self):
+        class Color(IntEnum):
+            RED = 1
+            BLUE = 2
+
+        @message
+        class M:
+            colors: repeated[Color] = field(1)
+
+        obj = M(colors=[Color.RED, Color.BLUE, Color.RED])
+        parsed = M.parse(obj.serialize())
+        assert parsed.colors == [Color.RED, Color.BLUE, Color.RED]
+        unpacked = b"\x08\x01\x08\x02"
+        assert M.parse(unpacked).colors == [Color.RED, Color.BLUE]
+
+    def test_packed_scalars_reject_misaligned_fixed32_and_fixed64(self):
+        @message
+        class M32:
+            vals: repeated[fixed32] = field(1)
+
+        @message
+        class M64:
+            vals: repeated[fixed64] = field(1)
+
+        with pytest.raises(ValueError):
+            M32.parse(b"\x0a\x03abc")
+        with pytest.raises(ValueError):
+            M64.parse(b"\x0a\x04abcd")
+
+    def test_map_entry_truncation_is_rejected(self):
+        @message
+        class M:
+            entries: map_field[str, str] = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x05\x0a\x04ab")
+
+    def test_map_unknown_field_and_missing_value_defaults(self):
+        @message
+        class M:
+            entries: map_field[str, int32] = field(1)
+
+        # Entry: key="k", unknown field 5 (LEN, "z"), no field 2 => value 0.
+        wire = b"\x0a\x06\x0a\x01k\x2a\x01z"
+        parsed = M.parse(wire)
+        assert parsed.entries == {"k": 0}
+        assert M.parse(parsed.serialize()).entries == {"k": 0}
+
+    def test_map_entry_field_cannot_overrun_entry_boundary(self):
+        @message
+        class M:
+            entries: map_field[str, int32] = field(1)
+            tail: int32 = field(2)
+
+        # Entry length 4; key claims 3 bytes but only 2 fit inside the entry.
+        # The next bytes are a valid top-level field 2.
+        wire = b"\x0a\x04\x0a\x03ab\x10\x01"
+        with pytest.raises(ValueError):
+            M.parse(wire)
+
+    def test_map_entry_nested_overrun_is_rejected(self):
+        @message
+        class Value:
+            name: str = field(1)
+
+        @message
+        class M:
+            entries: map_field[str, Value] = field(1)
+
+        # Entry claims 5 bytes; value claims 5 bytes with only 2 available.
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x05\x12\x05ab")
+
+    def test_unknown_varint_over_ten_bytes_is_rejected(self):
+        @message
+        class M:
+            known: int32 = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x90\x01" + b"\x80" * 10 + b"\x01")
+
+    def test_invalid_zero_field_number_is_rejected(self):
+        @message
+        class M:
+            known: int32 = field(1)
+
+        with pytest.raises(ValueError):
+            M.parse(b"\x00\x01")
+
+    def test_nested_message_field_cannot_read_past_its_end(self):
+        @message
+        class Inner:
+            z: int32 = field(1)
+
+        @message
+        class Outer:
+            inner: Inner = field(1)
+            tail: int32 = field(2)
+
+        # Inner claims 1-byte payload (0x80 truncated varint), followed by
+        # a full outer field 2. The nested decoder must not consume the
+        # following outer bytes as continuation bytes.
+        with pytest.raises(ValueError):
+            Outer.parse(b"\x0a\x01\x80" + b"\x10\x01")
+
+    def test_map_entry_unknown_field_cannot_read_past_entry_end(self):
+        @message
+        class M:
+            entries: map_field[str, int32] = field(1)
+
+        # Map entry claims 2 bytes; unknown field 5 LEN claims 3 bytes and
+        # would consume bytes belonging to the outer message.
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x02\x2a\x03ab" + b"\x2a\x03cd")
+
+    def test_packed_enum_value_cannot_overrun_packed_length(self):
+        class Color(IntEnum):
+            RED = 1
+
+        @message
+        class M:
+            colors: repeated[Color] = field(1)
+
+        # Packed length 2, enum varint continues into the following byte.
+        with pytest.raises(ValueError):
+            M.parse(b"\x0a\x02\x80\x80\x01")

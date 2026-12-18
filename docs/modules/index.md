@@ -14,7 +14,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 |--------|---------|--------------|
 | [a2a](a2a.md) | 0.4.1 | 2026-12-02 |
 | [acp](acp.md) | 0.3.7 | 2026-10-31 |
-| [aes](aes.md) | 0.5.0 | 2026-04-20 |
+| [aes](aes.md) | 0.5.2 | 2026-12-15 |
 | [aiosqlite](aiosqlite.md) | 0.1.0 | 2026-09-27 |
 | [ansi](ansi.md) | 0.3.0 | 2026-04-11 |
 | [cache](cache.md) | 0.2.4 | 2026-04-27 |
@@ -24,22 +24,22 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [diff](diff.md) | 0.3.1 | 2026-04-15 |
 | [dotenv](dotenv.md) | 0.3.1 | 2026-04-27 |
 | [filelock](filelock.md) | 0.3.0 | 2026-04-27 |
-| [frontmatter](frontmatter.md) | 0.3.1 | 2026-11-22 |
-| [httpclient](httpclient.md) | 0.8.0 | 2026-12-02 |
+| [frontmatter](frontmatter.md) | 0.3.6 | 2026-12-18 |
+| [httpclient](httpclient.md) | 0.8.3 | 2026-12-15 |
 | [httpserver](httpserver.md) | 0.9.1 | 2026-12-02 |
 | [jsonrpc](jsonrpc.md) | 0.4.1 | 2026-12-02 |
-| [jsonschema](jsonschema.md) | 0.4.4 | 2026-11-07 |
+| [jsonschema](jsonschema.md) | 0.4.7 | 2026-12-15 |
 | [jsonx](jsonx.md) | 2.1.0 | 2026-11-28 |
 | [jwt](jwt.md) | 0.2.2 | 2026-12-02 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
-| [markdown](markdown.md) | 0.4.1 | 2026-04-27 |
+| [markdown](markdown.md) | 0.4.5 | 2026-12-18 |
 | [mcp](mcp.md) | 0.4.4 | 2026-12-02 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
 | [profiler](profiler.md) | 0.1.1 | 2026-09-24 |
 | [prompt](prompt.md) | 0.2.0 | 2026-04-11 |
-| [protobuf](protobuf.md) | 0.4.4 | 2026-04-27 |
+| [protobuf](protobuf.md) | 0.4.6 | 2026-12-15 |
 | [ptyx](ptyx.md) | 0.2.0 | 2026-11-11 |
 | [qr](qr.md) | 0.3.4 | 2026-08-25 |
 | [ratelimit](ratelimit.md) | 0.2.0 | 2026-09-14 |
@@ -63,7 +63,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [vcs](vcs.md) | 0.3.1 | 2026-08-25 |
 | [websocket](websocket.md) | 0.1.1 | 2026-12-08 |
 | [xml](xml.md) | 0.3.1 | 2026-04-27 |
-| [yaml](yaml.md) | 0.4.0 | 2026-11-19 |
+| [yaml](yaml.md) | 0.4.6 | 2026-12-18 |
 
 ## All Modules
 

@@ -6,6 +6,7 @@
 - **protobuf**: reject truncated length-delimited, nested, packed, map, and unknown-field wire payloads; reject partial packed fixed-width elements, packed varint/enum overruns, invalid field number 0, and overlong unknown varints. Bump `protobuf` to 0.4.6.
 - **jsonschema**: preserve boolean `$defs` targets through `$ref` and validate boolean `prefixItems` and `contains` subschemas. Bump `jsonschema` to 0.4.7.
 - **httpclient**: apply bodyless-response rules in async buffered paths, reject premature EOF in async chunked/fixed bodies with `HttpConnectionError`, validate chunk framing, and ignore transfer framing on bodyless streaming responses. Bump `httpclient` to 0.8.3.
+- **png**: no source fix in this PR; compatibility differences against Pillow found during the audit are documented only, in `audit/HIGH_RISK_CORRECTNESS_AUDIT.md` and `audit/DEFECT_REGISTER.md`. No version bump.
 
 ## Validation
 

@@ -15,3 +15,14 @@ Hook/commit hygiene: an earlier draft history used `--no-verify`; it was discard
 Independent review B at `d8b6bec` was rejected with nine findings; all are addressed in the `c07c493`/`f450097` (see `HIGH_RISK_CORRECTNESS_AUDIT.md` section "Independent review findings resolution"): bodyless async streaming keep-alive; JSON Schema false-ref sibling/allOf/boolean flatten-simplify; strict async streaming chunk parser with trailers/final blank/terminators and reuse; async redirect/Digest bodyless; centralized Content-Length validation; public AES OpenSSL `ValueError` consistency; protobuf parent end-bounds threading and exact packed-varint/empty packed tests; soup manifest timestamp explanation; reconciled baseline/fixed counts and external/unverified perf artifact caveat.
 
 Second independent re-review B2 at `c5f26a6` was rejected only for F1 (`timeout=None` async chunked regression), plus low findings F2-F6. All are addressed in commits `8fe75b1` (tests) and `b40619b` (fixes); counts reconciled to clean baseline 4166 passed / 2 skipped and fixed HEAD 4246 passed / 2 skipped; focused tests baseline 70 failed / 17 passed vs fixed 87 passed.
+
+## Post-rebase re-verification (head `71d5c64`)
+
+The "Final independent verification approved HEAD `f053062`" line in the PR body described the pre-rebase commit. The branch was later rebased onto `master`, moving the head to `71d5c64`. `git diff f053062 71d5c64 --stat` shows the rebase changed 11 files (+685/-100): `.github/workflows/benchmark.yml`, `CONTRIBUTING.md`, `Makefile`, `_scripts/benchmark_aliases.yaml`, `_scripts/generate_bench_redirects.py`, `_scripts/generate_bench_report.py`, `_scripts/migrate_bench_data.py`, `_scripts/test_generate_bench_report.py`, `_scripts/test_migrate_bench_data.py`, `pyproject.toml`, `zerodep.py`. None of these are in `aes/`, `protobuf/`, `png/`, `httpclient/`, or `jsonschema/` — the approved fix logic is unchanged; the delta is benchmark/CI tooling plus the `pyproject.toml`/`zerodep.py` version-sync bump pulled in from `master`.
+
+Re-ran on `71d5c64` (this workstation, Py 3.10, `pytest -o addopts=`):
+- `aes/test_aes_correctness.py protobuf/test_protobuf_correctness.py httpclient/test_httpclient_correctness.py jsonschema/test_jsonschema_correctness.py`: **3929 passed**, 3 warnings (pre-existing httpx cookie deprecation + two documented circular-$ref UserWarnings).
+- `zerodep.py manifest --check`: `manifest.json matches the source tree`, exit 0.
+- `zerodep.py version-check --strict`: all modules up-to-date, exit 0.
+
+Conclusion: the B2-approved fix logic is unaffected by the rebase; the rebased head `71d5c64` is re-verified by the above and is the tree under review, not `f053062`.

@@ -57,6 +57,8 @@ Reference environment: local `protoc` `libprotoc 36.1`; remote `google.protobuf`
 
 Environment: ts-build02, Python 3.12.16, `~/miniforge3/envs/zerodep/bin/python -m pytest`.
 
+These counts are environment-specific (ts-build02's installed reference library versions and dependency set differ from this workstation) and are not reproducible here as literal numbers; this workstation's re-run at the rebased head `71d5c64` gets a different module set (four high-risk correctness files, not the full high-risk suite) and reports **3929 passed, 3 warnings** — see `INDEPENDENT_REVIEW_NOTES.md` "Post-rebase re-verification" for the exact command and scope. Treat the ts-build02 figures as historical evidence from that host, not as a reproducible gate.
+
 - Clean baseline archive (`git archive 1b01f5b`, unpacked at `~/projects/high-risk-baseline-clean`) full high-risk suite: **4166 passed, 2 skipped, 3 warnings in 80.52s** (exit 0).
 - Fixed tree (`~/projects/high-risk-correctness-audit`) full high-risk suite after review fixes: **4237 passed, 2 skipped, 3 warnings in 86.72s** (exit 0); after B2 fixes, full suite result: **4246 passed, 2 skipped, 3 warnings in 88.74s** (exit 0), and focused HTTP file 28 passed.
 

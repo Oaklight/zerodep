@@ -313,6 +313,187 @@ def test_two_bundles_embed_separate_copies_of_a_shared_dependency(tmp_path: Path
     assert r.stdout.split() == ["_zd_acp__jsonrpc", "_zd_a2a__jsonrpc"]
 
 
+# ── --trim operation reachable slice ──
+
+
+def test_add_trim_without_bundle_slices_only_requested_module(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli("add", "sse", "--trim", "encode_event", "-d", str(vendor), "-y")
+    assert r.returncode == 0, r.stderr
+
+    source = (vendor / "sse.py").read_text(encoding="utf-8")
+    assert "def encode_event(" in source
+    assert "class SSEClient" not in source
+    assert (vendor / "httpclient.py").exists()
+
+    lock = _read_lock(vendor)
+    entry = lock["modules"]["sse"]
+    assert entry["trim"]["operations"] == ["encode_event"]
+    assert "bundle" not in entry
+    assert "trim" not in lock["modules"]["httpclient"]
+
+    r = _run_python(
+        vendor,
+        "import sse; "
+        "assert sse.encode_event('hello').startswith('data: hello'); "
+        "assert not hasattr(sse, 'SSEClient'); "
+        "print('ok')",
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ok"
+
+
+def test_add_bundle_trim_drops_unreachable_dependency(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli(
+        "add",
+        "sse",
+        "--bundle",
+        "--trim",
+        "encode_event",
+        "-d",
+        str(vendor),
+        "-y",
+    )
+    assert r.returncode == 0, r.stderr
+    assert (vendor / "sse.py").exists()
+    assert not (vendor / "httpclient.py").exists()
+
+    lock = _read_lock(vendor)
+    bundle = lock["modules"]["sse"]["bundle"]
+    assert set(bundle["modules"]) == {"sse"}
+    assert bundle["slice"]["operations"] == ["encode_event"]
+    assert bundle["modules"]["sse"]["trimmed"] is True
+
+    r = _run_python(
+        vendor,
+        "import sse; "
+        "assert sse.encode_event('hello').startswith('data: hello'); "
+        "assert not hasattr(sse, 'SSEClient'); "
+        "print('ok')",
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ok"
+
+
+def test_add_bundle_trim_slices_embedded_dependency(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli(
+        "add",
+        "sse",
+        "--bundle",
+        "--trim",
+        "SSEClient",
+        "-d",
+        str(vendor),
+        "-y",
+    )
+    assert r.returncode == 0, r.stderr
+
+    lock = _read_lock(vendor)
+    bundle = lock["modules"]["sse"]["bundle"]
+    assert set(bundle["modules"]) == {"sse", "httpclient"}
+    assert bundle["slice"]["operations"] == ["SSEClient"]
+    assert bundle["modules"]["httpclient"]["trimmed"] is True
+    assert "get" in bundle["modules"]["httpclient"]["kept"]
+
+    r = _run_python(
+        vendor,
+        "import sse; "
+        "assert sse.SSEClient; "
+        "assert not hasattr(sse, 'EventSource'); "
+        "print('ok')",
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ok"
+
+
+def test_add_trim_accepts_multiple_symbols(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli(
+        "add",
+        "sse",
+        "--trim",
+        "encode_event,EventSource",
+        "-d",
+        str(vendor),
+        "-y",
+    )
+    assert r.returncode == 0, r.stderr
+    source = (vendor / "sse.py").read_text(encoding="utf-8")
+    assert "def encode_event(" in source
+    assert "class EventSource" in source
+    assert "class AsyncEventSource" not in source
+    lock = _read_lock(vendor)
+    assert lock["modules"]["sse"]["trim"]["operations"] == [
+        "EventSource",
+        "encode_event",
+    ]
+
+
+def test_add_trim_unknown_symbol_fails_without_writing(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli("add", "sse", "--trim", "NoSuchSymbol", "-d", str(vendor), "-y")
+    assert r.returncode == 1
+    assert "unknown symbol" in r.stderr
+    assert "NoSuchSymbol" in r.stderr
+    assert not (vendor / "sse.py").exists()
+
+
+def test_update_preserves_trim_slice(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli("add", "sse", "--trim", "encode_event", "-d", str(vendor), "-y")
+    assert r.returncode == 0, r.stderr
+    (vendor / "sse.py").unlink()
+
+    r = run_cli("update", "sse", "-d", str(vendor))
+    assert r.returncode == 0, r.stderr
+    source = (vendor / "sse.py").read_text(encoding="utf-8")
+    assert "def encode_event(" in source
+    assert "class SSEClient" not in source
+    lock = _read_lock(vendor)
+    assert lock["modules"]["sse"]["trim"]["operations"] == ["encode_event"]
+
+
+def test_update_preserves_bundle_trim_slice(tmp_path: Path):
+    vendor = tmp_path / "_vendor"
+    vendor.mkdir()
+    r = run_cli(
+        "add",
+        "sse",
+        "--bundle",
+        "--trim",
+        "encode_event",
+        "-d",
+        str(vendor),
+        "-y",
+    )
+    assert r.returncode == 0, r.stderr
+    (vendor / "sse.py").unlink()
+
+    r = run_cli("update", "sse", "-d", str(vendor))
+    assert r.returncode == 0, r.stderr
+    r = _run_python(
+        vendor,
+        "import sse; "
+        "assert sse.encode_event('hello').startswith('data: hello'); "
+        "assert not hasattr(sse, 'SSEClient'); "
+        "print('ok')",
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ok"
+    lock = _read_lock(vendor)
+    bundle = lock["modules"]["sse"]["bundle"]
+    assert bundle["slice"]["operations"] == ["encode_event"]
+    assert set(bundle["modules"]) == {"sse"}
+
+
 def test_add_warns_when_a_flat_copy_may_shadow_an_importable_module(tmp_path: Path):
     lib = tmp_path / "lib"
     lib.mkdir()

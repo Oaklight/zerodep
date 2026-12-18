@@ -2,6 +2,13 @@
 
 > Context file for AI coding assistants. Symlinked as `CLAUDE.md`.
 
+## Agent-facing project skill
+
+The repository-wide agent operating guide is [`SKILL.md`](SKILL.md) at the repository root.
+Read it before changing zerodep modules, CLI behavior, release workflows, or documentation.
+This file is **project guidance**, not the Python `skills/skills.py` module and not a vendorable zerodep module.
+Do not put agent instructions inside module directories; keep the canonical guide at the root.
+
 ## What this project is
 
 Zerodep is a **zero-dependency, single-file Python module library**. Each module

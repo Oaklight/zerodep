@@ -49,3 +49,22 @@ uv.lock
 # Local agent state and experiment outputs (kept in the working tree)
 .claude/
 /results/
+
+# Paper/correctness-audit scratch artifacts: frozen research evidence and
+# coordination docs for in-progress audit branches, kept in the working
+# tree but not part of the module library's tracked history.
+/DEFECT_REGISTER.md
+/EXPERIMENT_PLAN.md
+/*.zip
+/_scripts/full_release_audit/
+_scripts/experiments/e1/
+_scripts/experiments/e2/
+_scripts/experiments/e2_cpu/
+_scripts/experiments/e2_cpu_results/
+_scripts/experiments/e3/
+_scripts/experiments/pypy_benchmarks/
+_scripts/experiments/analyze_pypy_jit.py
+_scripts/experiments/profile_hot_paths.py
+_scripts/experiments/results/*.log
+_scripts/experiments/results/*.csv
+_scripts/experiments/results/*.txt

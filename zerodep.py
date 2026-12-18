@@ -1180,6 +1180,7 @@ def _record_modules(
     ref: str,
     target: Path,
     bundles: dict[str, dict] | None = None,
+    trims: dict[str, dict] | None = None,
 ) -> None:
     """Write or update the lock after installing *writes*."""
     if lock is None:
@@ -1199,6 +1200,7 @@ def _record_modules(
     lock["source"] = {"repo": f"{REPO_OWNER}/{REPO_NAME}", "ref": ref}
     modules_data = manifest["modules"]
     bundle_meta = bundles or {}
+    trim_meta = trims or {}
     for name, files in writes.items():
         entry = lock["modules"].get(name, {})
         entry["version"] = modules_data[name].get("version")
@@ -1207,8 +1209,13 @@ def _record_modules(
         entry["requested"] = bool(entry.get("requested")) or name in requested
         if name in bundle_meta:
             entry["bundle"] = bundle_meta[name]
+            entry.pop("trim", None)
         else:
             entry.pop("bundle", None)
+            if name in trim_meta:
+                entry["trim"] = trim_meta[name]
+            else:
+                entry.pop("trim", None)
         lock["modules"][name] = entry
     lock["source"] = {"repo": f"{REPO_OWNER}/{REPO_NAME}", "ref": ref}
     _save_lock(target, lock)
@@ -1432,6 +1439,12 @@ def cmd_add(args: argparse.Namespace) -> None:
             rewritten.append(mod)
     args.modules = rewritten
     requested = set(rewritten)
+    trim_symbols = _parse_trim_symbols(getattr(args, "trim", None))
+    trim_roots = (
+        {root: trim_symbols for root in dict.fromkeys(args.modules)}
+        if trim_symbols
+        else {}
+    )
 
     # Resolve dependencies
     to_copy = _resolve_deps(args.modules, manifest, no_deps=args.no_deps)
@@ -1503,6 +1516,7 @@ def cmd_add(args: argparse.Namespace) -> None:
         return
 
     bundles: dict[str, dict] = {}
+    trims: dict[str, dict] = {}
     if bundle_plan:
         writes, bundles = _write_bundles(
             bundle_plan,
@@ -1511,15 +1525,17 @@ def cmd_add(args: argparse.Namespace) -> None:
             offline=args.offline,
             ref=args.ref,
             local=args.local,
+            slices=trim_roots,
         )
     else:
-        writes = _write_files(
+        writes, trims = _write_files(
             file_plan,
             modules_data,
             target,
             offline=args.offline,
             ref=args.ref,
             local=args.local,
+            trims=trim_roots,
         )
     if not args.no_lock:
         _record_modules(
@@ -1530,6 +1546,7 @@ def cmd_add(args: argparse.Namespace) -> None:
             ref=args.ref,
             target=target,
             bundles=bundles,
+            trims=trims,
         )
 
     _ok(f"Copied {sum(len(f) for f in writes.values())} file(s) to {target}")
@@ -1834,6 +1851,17 @@ def _write_update_outputs(
         )
         for root in bundle_roots
     ]
+    trim_by_module: dict[str, list[str]] = {}
+    for name in regular:
+        trim = tracked.get(name, {}).get("trim")
+        if isinstance(trim, dict) and trim.get("operations"):
+            trim_by_module[name] = list(trim["operations"])
+    bundle_slices: dict[str, list[str]] = {}
+    for root in bundle_roots:
+        bundle = tracked.get(root, {}).get("bundle")
+        slice_info = bundle.get("slice") if isinstance(bundle, dict) else None
+        if isinstance(slice_info, dict) and slice_info.get("operations"):
+            bundle_slices[root] = list(slice_info["operations"])
 
     shadow_plan = file_plan + [
         (root, f"{root}/{root}.py", dest) for root, _order, dest in bundle_plan
@@ -1848,17 +1876,18 @@ def _write_update_outputs(
 
     writes: dict[str, dict[str, str]] = {}
     bundles: dict[str, dict] = {}
+    trims_meta: dict[str, dict] = {}
     if regular:
-        writes.update(
-            _write_files(
-                file_plan,
-                manifest["modules"],
-                target,
-                offline=offline,
-                ref=ref,
-                local=local,
-            )
+        regular_writes, trims_meta = _write_files(
+            file_plan,
+            manifest["modules"],
+            target,
+            offline=offline,
+            ref=ref,
+            local=local,
+            trims=trim_by_module,
         )
+        writes.update(regular_writes)
     if bundle_plan:
         bundle_writes, bundles = _write_bundles(
             bundle_plan,
@@ -1867,6 +1896,7 @@ def _write_update_outputs(
             offline=offline,
             ref=ref,
             local=local,
+            slices=bundle_slices,
         )
         writes.update(bundle_writes)
     for name in candidates:
@@ -1875,7 +1905,7 @@ def _write_update_outputs(
             f"{name}: {row['installed_version'] or '—'} -> "
             f"{row['latest_version'] or '—'}  updated"
         )
-    return writes, bundles
+    return writes, bundles, trims_meta
 
 
 def cmd_update(args: argparse.Namespace) -> None:
@@ -1985,7 +2015,7 @@ def cmd_update(args: argparse.Namespace) -> None:
         _ok(f"Would update {len(candidates)} module(s) (dry run)")
         return
 
-    writes, bundles = _write_update_outputs(
+    writes, bundles, trims = _write_update_outputs(
         candidates,
         rows,
         manifest,
@@ -2009,6 +2039,7 @@ def cmd_update(args: argparse.Namespace) -> None:
             ref=args.ref,
             target=target,
             bundles=bundles,
+            trims=trims,
         )
 
     _ok(f"Updated {len(writes)} module(s).")
@@ -2386,6 +2417,18 @@ def _prepare_file(
     return text.replace(generic, f"Install/update via `zerodep add {mod_name}`")
 
 
+def _module_python_source(name: str, modules_data: dict) -> str:
+    """Return the one Python source file of *name* eligible for trimming."""
+    files = [
+        path for path in modules_data[name].get("files", []) if path.endswith(".py")
+    ]
+    if len(files) != 1:
+        _die(
+            f"cannot trim {name!r}: expected one Python source file, found {len(files)}"
+        )
+    return files[0]
+
+
 def _write_files(
     file_plan: list[tuple[str, str, Path]],
     modules_data: dict,
@@ -2394,17 +2437,27 @@ def _write_files(
     offline: bool,
     ref: str,
     local: bool,
-) -> dict[str, dict[str, str]]:
+    trims: dict[str, list[str]] | None = None,
+) -> tuple[dict[str, dict[str, str]], dict[str, dict]]:
     """Fetch and verify every file, then write them all.
 
     Nothing is written when any payload fails verification, so a rejected
-    file cannot leave the module half-installed.
+    file cannot leave the module half-installed.  When *trims* maps a module
+    to operation symbols, its primary Python source is sliced before writing.
     """
     prepared: list[tuple[str, Path, str]] = []
+    trims_meta: dict[str, dict] = {}
     for name, remote, dest in file_plan:
         text = _prepare_file(
             remote, modules_data[name], offline=offline, ref=ref, local=local
         )
+        if (
+            trims
+            and name in trims
+            and remote == _module_python_source(name, modules_data)
+        ):
+            text, trim_meta = _trim_module_source(name, text, trims[name])
+            trims_meta[name] = trim_meta
         prepared.append((name, dest, text))
 
     writes: dict[str, dict[str, str]] = {}
@@ -2413,12 +2466,437 @@ def _write_files(
         dest.write_text(text, encoding="utf-8")
         rel = dest.relative_to(target).as_posix()
         writes.setdefault(name, {})[rel] = _sha256_text(text)
-    return writes
+    return writes, trims_meta
 
 
 def _bundle_dest(root: str, target: Path, *, nested: bool) -> Path:
     """Return the single output path for a bundled *root* module."""
     return target / root / f"{root}.py" if nested else target / f"{root}.py"
+
+
+def _trim_target_names(target: ast.AST) -> set[str]:
+    """Return simple names bound by an assignment target."""
+    if isinstance(target, ast.Name):
+        return {target.id}
+    if isinstance(target, (ast.Tuple, ast.List)):
+        names: set[str] = set()
+        for elt in target.elts:
+            names.update(_trim_target_names(elt))
+        return names
+    return set()
+
+
+def _trim_stmt_defined_names(stmt: ast.stmt) -> set[str]:
+    """Return names a top-level statement may bind in module scope."""
+    names: set[str] = set()
+    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return {stmt.name}
+    if isinstance(stmt, ast.Assign):
+        for target in stmt.targets:
+            names.update(_trim_target_names(target))
+        return names
+    if isinstance(stmt, (ast.AnnAssign, ast.AugAssign)):
+        return _trim_target_names(stmt.target)
+    if isinstance(stmt, ast.Import):
+        return {alias.asname or alias.name.split(".")[0] for alias in stmt.names}
+    if isinstance(stmt, ast.ImportFrom):
+        return {
+            "*" if alias.name == "*" else (alias.asname or alias.name)
+            for alias in stmt.names
+        }
+    for attr in ("body", "orelse", "finalbody"):
+        body = getattr(stmt, attr, None)
+        if isinstance(body, list):
+            for child in body:
+                if isinstance(child, ast.stmt):
+                    names.update(_trim_stmt_defined_names(child))
+    for handler in getattr(stmt, "handlers", []) or []:
+        if isinstance(handler, ast.ExceptHandler):
+            if isinstance(handler.name, str):
+                names.add(handler.name)
+            for child in handler.body:
+                names.update(_trim_stmt_defined_names(child))
+    for case in getattr(stmt, "cases", []) or []:
+        for child in case.body:
+            names.update(_trim_stmt_defined_names(child))
+    return names
+
+
+def _trim_literal_all(stmt: ast.stmt) -> tuple[bool, list[str] | None]:
+    """Return whether *stmt* assigns ``__all__``, and its literal names."""
+    if isinstance(stmt, ast.Assign):
+        targets = stmt.targets
+    elif isinstance(stmt, ast.AnnAssign):
+        targets = [stmt.target]
+    else:
+        return False, None
+    if not any(isinstance(t, ast.Name) and t.id == "__all__" for t in targets):
+        return False, None
+    value = getattr(stmt, "value", None)
+    if isinstance(value, (ast.List, ast.Tuple)) and all(
+        isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+        for elt in value.elts
+    ):
+        return True, [elt.value for elt in value.elts]
+    return True, None
+
+
+def _trim_is_main_guard(stmt: ast.stmt) -> bool:
+    """Return whether *stmt* is a simple ``if __name__ == '__main__'``."""
+    if not isinstance(stmt, ast.If) or not isinstance(stmt.test, ast.Compare):
+        return False
+    test = stmt.test
+    if len(test.ops) != 1 or not isinstance(test.ops[0], ast.Eq):
+        return False
+    sides = [test.left, test.comparators[0]]
+    has_name = any(
+        isinstance(side, ast.Name) and side.id == "__name__" for side in sides
+    )
+    has_main = any(
+        isinstance(side, ast.Constant) and side.value == "__main__" for side in sides
+    )
+    return has_name and has_main
+
+
+def _trim_parse_module(module: str, source: str) -> dict:
+    """Parse one module into top-level nodes and a name-definition map."""
+    try:
+        tree = ast.parse(source, filename=f"<zerodep-trim:{module}>")
+    except SyntaxError as exc:
+        _die(f"cannot trim {module!r}: cannot parse source: {exc}")
+        raise SystemExit(1)  # for type checker; _die exits
+
+    nodes: list[dict] = []
+    defined: dict[str, list[int]] = {}
+    all_literal: list[str] | None = None
+    for index, stmt in enumerate(tree.body):
+        defs = _trim_stmt_defined_names(stmt)
+        refs = {
+            node.id
+            for node in ast.walk(stmt)
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+        }
+        start = stmt.lineno
+        for decorator in getattr(stmt, "decorator_list", []) or []:
+            start = min(start, decorator.lineno)
+        is_doc = (
+            index == 0
+            and isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Constant)
+            and isinstance(stmt.value.value, str)
+        )
+        is_future = isinstance(stmt, ast.ImportFrom) and stmt.module == "__future__"
+        is_all, all_names = _trim_literal_all(stmt)
+        if is_all and all_names is not None:
+            all_literal = all_names
+        main_guard = _trim_is_main_guard(stmt)
+        always = bool(is_doc or is_future or (not defs and not main_guard))
+        if is_all and all_names is not None:
+            always = False
+        if is_all and all_names is None:
+            always = True
+        info = {
+            "node": stmt,
+            "defs": defs,
+            "refs": refs,
+            "start": start,
+            "end": stmt.end_lineno or stmt.lineno,
+            "always": always,
+            "all_assign": bool(is_all and all_names is not None),
+        }
+        nodes.append(info)
+        for name in defs:
+            if name != "*":
+                defined.setdefault(name, []).append(index)
+    return {
+        "tree": tree,
+        "nodes": nodes,
+        "defined": defined,
+        "all_literal": all_literal,
+        "module": module,
+    }
+
+
+def _trim_reachable_nodes(info: dict, roots: list[str]) -> set[int]:
+    """Return indices of top-level nodes reachable from *roots*."""
+    module = info["module"]
+    missing = [name for name in roots if name not in info["defined"]]
+    if missing:
+        available = ", ".join(
+            sorted(name for name in info["defined"] if not name.startswith("_"))
+        )
+        _die(
+            f"cannot trim {module!r}: unknown symbol(s) "
+            f"{', '.join(repr(n) for n in missing)}; public top-level names: "
+            f"{available or '(none)'}"
+        )
+    nodes = info["nodes"]
+    kept: set[int] = set()
+    queue: list[str] = list(roots)
+    for index, node in enumerate(nodes):
+        if node["always"]:
+            kept.add(index)
+            queue.extend(node["refs"])
+    seen: set[str] = set()
+    while queue:
+        name = queue.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        for index in info["defined"].get(name, []):
+            if index not in kept:
+                kept.add(index)
+                queue.extend(nodes[index]["refs"])
+    return kept
+
+
+def _trim_render_source(
+    info: dict,
+    kept: set[int],
+    source: str,
+) -> tuple[str, set[str], list[ast.stmt]]:
+    """Remove every top-level node except *kept*; rewrite a literal __all__."""
+    module = info["module"]
+    nodes = info["nodes"]
+    drop_lines: set[int] = set()
+    kept_lines: set[int] = set()
+    for index, node in enumerate(nodes):
+        lines = set(range(node["start"], node["end"] + 1))
+        if index in kept:
+            if not node["all_assign"]:
+                kept_lines.update(lines)
+        else:
+            drop_lines.update(lines)
+    if info["all_literal"] is not None:
+        for index, node in enumerate(nodes):
+            if index in kept and node["all_assign"]:
+                drop_lines.update(range(node["start"], node["end"] + 1))
+    overlap = drop_lines & kept_lines
+    if overlap:
+        _die(
+            f"cannot trim {module!r}: multiple top-level statements share "
+            f"source line(s) {sorted(overlap)[:4]}"
+        )
+
+    lines = source.splitlines(keepends=True)
+    text = "".join(
+        line for number, line in enumerate(lines, 1) if number not in drop_lines
+    )
+    kept_names: set[str] = set()
+    for index in kept:
+        node = nodes[index]
+        if not node["all_assign"]:
+            kept_names.update(name for name in node["defs"] if name != "*")
+    if info["all_literal"] is not None:
+        exported = [name for name in info["all_literal"] if name in kept_names]
+        if text and not text.endswith("\n"):
+            text += "\n"
+        text += f"\n__all__ = {exported!r}\n"
+    try:
+        ast.parse(text, filename=f"<zerodep-trim:{module}>")
+    except SyntaxError as exc:
+        _die(f"cannot trim {module!r}: trimmed source is invalid: {exc}")
+        raise SystemExit(1)
+    kept_statements: list[ast.stmt] = []
+    for index in sorted(kept):
+        node = nodes[index]
+        if not node["all_assign"]:
+            kept_statements.append(node["node"])
+    return text, kept_names, kept_statements
+
+
+def _trim_module_source(
+    module: str, source: str, operations: list[str]
+) -> tuple[str, dict]:
+    """Trim one module to the slice reachable from *operations*."""
+    info = _trim_parse_module(module, source)
+    kept = _trim_reachable_nodes(info, operations)
+    text, kept_names, _statements = _trim_render_source(info, kept, source)
+    return text, {
+        "operations": sorted(set(operations)),
+        "kept": sorted(kept_names),
+    }
+
+
+def _trim_attribute_uses(
+    kept_statements: list[ast.stmt],
+    bound: str,
+    parents: dict[int, ast.AST],
+) -> set[str] | None:
+    """Return attributes accessed through *bound*, or None if it is dynamic."""
+    attrs: set[str] = set()
+    for statement in kept_statements:
+        for use in ast.walk(statement):
+            if not (
+                isinstance(use, ast.Name)
+                and isinstance(use.ctx, ast.Load)
+                and use.id == bound
+            ):
+                continue
+            parent = parents.get(id(use))
+            if isinstance(parent, ast.Attribute) and parent.value is use:
+                attrs.add(parent.attr)
+            else:
+                return None
+    return attrs
+
+
+def _trim_parent_map(statements: list[ast.stmt]) -> dict[int, ast.AST]:
+    """Map each node's ``id()`` to its parent node within *statements*."""
+    parents: dict[int, ast.AST] = {}
+    for statement in statements:
+        for parent in ast.walk(statement):
+            for child in ast.iter_child_nodes(parent):
+                parents[id(child)] = parent
+    return parents
+
+
+def _trim_record_import_from(
+    node: ast.ImportFrom,
+    sibling_names: set[str],
+    requirements: dict[str, set[str] | None],
+) -> None:
+    base = (node.module or "").split(".")[0]
+    if base not in sibling_names:
+        return
+    star = node.module is None or any(alias.name == "*" for alias in node.names)
+    names = None if star else {alias.name for alias in node.names}
+    _trim_merge_requirement(requirements, base, names)
+
+
+def _trim_record_import(
+    node: ast.Import,
+    sibling_names: set[str],
+    kept_statements: list[ast.stmt],
+    parents: dict[int, ast.AST],
+    requirements: dict[str, set[str] | None],
+) -> None:
+    for alias in node.names:
+        base = alias.name.split(".")[0]
+        if base not in sibling_names:
+            continue
+        if "." in alias.name:
+            _trim_merge_requirement(requirements, base, None)
+            continue
+        bound = alias.asname or base
+        attrs = _trim_attribute_uses(kept_statements, bound, parents)
+        _trim_merge_requirement(requirements, base, attrs if attrs else None)
+
+
+def _trim_sibling_imports(
+    kept_statements: list[ast.stmt],
+    sibling_names: set[str],
+) -> dict[str, set[str] | None]:
+    """Collect sibling symbols referenced by *kept_statements*.
+
+    A ``None`` value means the whole sibling module must be kept: either a
+    star import or a module alias used without a statically known attribute.
+    """
+    requirements: dict[str, set[str] | None] = {}
+    parents = _trim_parent_map(kept_statements)
+    for statement in kept_statements:
+        for node in ast.walk(statement):
+            if isinstance(node, ast.ImportFrom):
+                _trim_record_import_from(node, sibling_names, requirements)
+            elif isinstance(node, ast.Import):
+                _trim_record_import(
+                    node, sibling_names, kept_statements, parents, requirements
+                )
+    return requirements
+
+
+def _trim_merge_requirement(
+    requirements: dict[str, set[str] | None],
+    module: str,
+    names: set[str] | None,
+) -> bool:
+    """Merge one requirement; return True when the requirement changed."""
+    if module not in requirements:
+        requirements[module] = None if names is None else set(names)
+        return True
+    current = requirements[module]
+    if current is None:
+        return False
+    if names is None:
+        requirements[module] = None
+        return True
+    merged = current | names
+    if merged != current:
+        requirements[module] = merged
+        return True
+    return False
+
+
+def _trim_bundle_sources(
+    root: str,
+    order: list[str],
+    sources: dict[str, str],
+    operations: list[str],
+) -> tuple[list[str], dict[str, str], dict]:
+    """Trim a bundle's embedded modules to the operation-reachable closure."""
+    infos = {name: _trim_parse_module(name, sources[name]) for name in order}
+    required: dict[str, set[str] | None] = {root: set(operations)}
+    rendered: dict[str, tuple[str, set[str], list[ast.stmt]]] = {}
+    sibling_names = set(order)
+
+    changed = True
+    while changed:
+        changed = False
+        for name in reversed(order):
+            if name not in required:
+                continue
+            info = infos[name]
+            names = required[name]
+            if names is None:
+                kept = set(range(len(info["nodes"])))
+                kept_statements = [
+                    node["node"] for node in info["nodes"] if not node["all_assign"]
+                ]
+                kept_names = {
+                    n for node in info["nodes"] for n in node["defs"] if n != "*"
+                }
+                text = sources[name]
+            else:
+                kept = _trim_reachable_nodes(info, sorted(names))
+                text, kept_names, kept_statements = _trim_render_source(
+                    info, kept, sources[name]
+                )
+            rendered[name] = (text, kept_names, kept_statements)
+            siblings = sibling_names - {name}
+            for dep, dep_names in _trim_sibling_imports(
+                kept_statements, siblings
+            ).items():
+                if _trim_merge_requirement(required, dep, dep_names):
+                    changed = True
+
+    kept_order = [name for name in order if name in required]
+    trimmed_sources = {name: rendered[name][0] for name in kept_order}
+    meta: dict = {
+        "operations": sorted(set(operations)),
+        "modules": {
+            name: {
+                "kept": sorted(rendered[name][1]),
+                "trimmed": required[name] is not None,
+            }
+            for name in kept_order
+        },
+    }
+    return kept_order, trimmed_sources, meta
+
+
+def _parse_trim_symbols(values: list[str] | None) -> list[str]:
+    """Parse repeatable/comma-separated ``--trim`` values."""
+    if not values:
+        return []
+    symbols: list[str] = []
+    for raw in values:
+        for part in raw.split(","):
+            name = part.strip()
+            if name:
+                symbols.append(name)
+    if not symbols:
+        _die("--trim requires at least one symbol")
+    return sorted(set(symbols))
 
 
 def _bundle_source_path(name: str, manifest: dict) -> str:
@@ -2512,8 +2990,14 @@ def _render_bundle(
     manifest: dict,
     *,
     file_rel: str,
+    trim_operations: list[str] | None = None,
 ) -> tuple[str, dict]:
     """Render one importable single-file bundle and its lock metadata."""
+    trim_meta: dict | None = None
+    if trim_operations:
+        order, sources, trim_meta = _trim_bundle_sources(
+            root, order, sources, trim_operations
+        )
     mapping = _bundle_import_mapping(root, order)
     rewritten = {
         name: _rewrite_bundle_imports(
@@ -2523,19 +3007,24 @@ def _render_bundle(
         )
         for name in order
     }
+    module_meta: dict[str, dict] = {}
+    for name in order:
+        entry: dict = {
+            "version": manifest["modules"][name].get("version"),
+            "upstream_hash": manifest["modules"][name].get("content_hash"),
+            "source": _bundle_source_path(name, manifest),
+        }
+        if trim_meta is not None:
+            entry.update(trim_meta["modules"][name])
+        module_meta[name] = entry
     meta = {
         "format": BUNDLE_FORMAT_VERSION,
         "root": root,
         "file": file_rel,
-        "modules": {
-            name: {
-                "version": manifest["modules"][name].get("version"),
-                "upstream_hash": manifest["modules"][name].get("content_hash"),
-                "source": _bundle_source_path(name, manifest),
-            }
-            for name in order
-        },
+        "modules": module_meta,
     }
+    if trim_meta is not None:
+        meta["slice"] = trim_meta
     source_lines = ",\n".join(f"    {name!r}: {rewritten[name]!r}" for name in order)
     text = f"""# Generated by zerodep bundle. Do not edit; rebuild with:
 #   zerodep add {root} --bundle --force
@@ -2601,6 +3090,7 @@ def _write_bundles(
     offline: bool,
     ref: str,
     local: bool,
+    slices: dict[str, list[str]] | None = None,
 ) -> tuple[dict[str, dict[str, str]], dict[str, dict]]:
     """Fetch, verify, render, and write bundled modules.
 
@@ -2626,6 +3116,7 @@ def _write_bundles(
             sources,
             manifest,
             file_rel=file_rel,
+            trim_operations=(slices or {}).get(root),
         )
         prepared.append((root, dest, text, meta))
 
@@ -4358,6 +4849,16 @@ def main(argv: list[str] | None = None) -> None:
         "--bundle",
         action="store_true",
         help="emit one self-contained file per requested module, including deps",
+    )
+    p_add.add_argument(
+        "--trim",
+        action="append",
+        metavar="SYMBOL",
+        default=None,
+        help=(
+            "keep only definitions reachable from SYMBOL (repeatable or "
+            "comma-separated); with --bundle trims the embedded closure"
+        ),
     )
     p_add.add_argument("-y", "--yes", action="store_true", help="skip confirmation")
     p_add.add_argument(

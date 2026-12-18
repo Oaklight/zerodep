@@ -1,0 +1,800 @@
+{
+  "frontmatter": {
+    "after": [
+      {
+        "mean_s": 1.3422323280765579e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseSmall::test_zerodep",
+        "rounds": 18529
+      },
+      {
+        "mean_s": 1.954131619779591e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseSmall::test_python_frontmatter",
+        "rounds": 5997
+      },
+      {
+        "mean_s": 9.527312799760367e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseMedium::test_zerodep",
+        "rounds": 5505
+      },
+      {
+        "mean_s": 7.931972424157184e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseMedium::test_python_frontmatter",
+        "rounds": 4957
+      },
+      {
+        "mean_s": 0.0004568119987134267,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseLarge::test_zerodep",
+        "rounds": 1802
+      },
+      {
+        "mean_s": 0.0003293216132141393,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseLarge::test_python_frontmatter",
+        "rounds": 2320
+      },
+      {
+        "mean_s": 2.2942228920872243e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeSmall::test_zerodep",
+        "rounds": 11976
+      },
+      {
+        "mean_s": 4.610266065529912e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeSmall::test_python_frontmatter",
+        "rounds": 4936
+      },
+      {
+        "mean_s": 0.00014112814351271313,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeMedium::test_zerodep",
+        "rounds": 4505
+      },
+      {
+        "mean_s": 0.00019125133934421319,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeMedium::test_python_frontmatter",
+        "rounds": 2954
+      },
+      {
+        "mean_s": 0.000757323659529991,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeLarge::test_zerodep",
+        "rounds": 1188
+      },
+      {
+        "mean_s": 0.0006541005568578839,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeLarge::test_python_frontmatter",
+        "rounds": 1280
+      }
+    ],
+    "before": [
+      {
+        "mean_s": 1.365603831551248e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseSmall::test_zerodep",
+        "rounds": 19785
+      },
+      {
+        "mean_s": 1.936545504825237e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseSmall::test_python_frontmatter",
+        "rounds": 5134
+      },
+      {
+        "mean_s": 9.103335014244684e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseMedium::test_zerodep",
+        "rounds": 6385
+      },
+      {
+        "mean_s": 8.1276243233549e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseMedium::test_python_frontmatter",
+        "rounds": 5068
+      },
+      {
+        "mean_s": 0.0004708362088710598,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseLarge::test_zerodep",
+        "rounds": 1918
+      },
+      {
+        "mean_s": 0.00032906909867868586,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestParseLarge::test_python_frontmatter",
+        "rounds": 944
+      },
+      {
+        "mean_s": 2.3649467590510806e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeSmall::test_zerodep",
+        "rounds": 10157
+      },
+      {
+        "mean_s": 4.8288296288429496e-05,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeSmall::test_python_frontmatter",
+        "rounds": 5302
+      },
+      {
+        "mean_s": 0.0001479801873072057,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeMedium::test_zerodep",
+        "rounds": 4866
+      },
+      {
+        "mean_s": 0.00018272457767135004,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeMedium::test_python_frontmatter",
+        "rounds": 3049
+      },
+      {
+        "mean_s": 0.0007385028009178974,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeLarge::test_zerodep",
+        "rounds": 1315
+      },
+      {
+        "mean_s": 0.0006551018722203313,
+        "name": "frontmatter/test_frontmatter_benchmark.py::TestSerializeLarge::test_python_frontmatter",
+        "rounds": 1225
+      }
+    ]
+  },
+  "markdown": {
+    "after": [
+      {
+        "mean_s": 5.4047768618784795e-05,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderSmall::test_zerodep",
+        "rounds": 2205
+      },
+      {
+        "mean_s": 0.000103256083799131,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderSmall::test_mistune",
+        "rounds": 330
+      },
+      {
+        "mean_s": 0.0003885959764731299,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderMedium::test_zerodep",
+        "rounds": 1552
+      },
+      {
+        "mean_s": 0.0009192136165342833,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderMedium::test_mistune",
+        "rounds": 152
+      },
+      {
+        "mean_s": 0.006297588737961514,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderLarge::test_zerodep",
+        "rounds": 153
+      },
+      {
+        "mean_s": 0.013552426083667858,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderLarge::test_mistune",
+        "rounds": 74
+      },
+      {
+        "mean_s": 0.0003584380537802066,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMMedium::test_zerodep",
+        "rounds": 2303
+      },
+      {
+        "mean_s": 0.0007757055007408712,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMMedium::test_mistune",
+        "rounds": 321
+      },
+      {
+        "mean_s": 0.006975776654608706,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMLarge::test_zerodep",
+        "rounds": 141
+      },
+      {
+        "mean_s": 0.012798214500600641,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMLarge::test_mistune",
+        "rounds": 77
+      }
+    ],
+    "before": [
+      {
+        "mean_s": 5.586155660423944e-05,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderSmall::test_zerodep",
+        "rounds": 3372
+      },
+      {
+        "mean_s": 0.00010842127008067424,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderSmall::test_mistune",
+        "rounds": 283
+      },
+      {
+        "mean_s": 0.00037308445908792255,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderMedium::test_zerodep",
+        "rounds": 1517
+      },
+      {
+        "mean_s": 0.0009107455515708679,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderMedium::test_mistune",
+        "rounds": 156
+      },
+      {
+        "mean_s": 0.00628112843260169,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderLarge::test_zerodep",
+        "rounds": 160
+      },
+      {
+        "mean_s": 0.013508780366357635,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderLarge::test_mistune",
+        "rounds": 68
+      },
+      {
+        "mean_s": 0.0003375420530911962,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMMedium::test_zerodep",
+        "rounds": 2024
+      },
+      {
+        "mean_s": 0.0007887041208401225,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMMedium::test_mistune",
+        "rounds": 306
+      },
+      {
+        "mean_s": 0.0068433316762015325,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMLarge::test_zerodep",
+        "rounds": 149
+      },
+      {
+        "mean_s": 0.013768324120478197,
+        "name": "markdown/test_markdown_benchmark.py::TestRenderGFMLarge::test_mistune",
+        "rounds": 77
+      }
+    ]
+  },
+  "yaml": {
+    "after": [
+      {
+        "mean_s": 4.215080578420458e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadSmall::test_zerodep",
+        "rounds": 11783
+      },
+      {
+        "mean_s": 0.0002660946886344098,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadSmall::test_pyyaml",
+        "rounds": 2453
+      },
+      {
+        "mean_s": 0.00027400486277643466,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadMedium::test_zerodep",
+        "rounds": 2731
+      },
+      {
+        "mean_s": 0.0018064294875200307,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadMedium::test_pyyaml",
+        "rounds": 448
+      },
+      {
+        "mean_s": 0.005859529768878763,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadLarge::test_zerodep",
+        "rounds": 154
+      },
+      {
+        "mean_s": 0.038167037356358305,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadLarge::test_pyyaml",
+        "rounds": 26
+      },
+      {
+        "mean_s": 2.050723852795117e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpSmall::test_zerodep",
+        "rounds": 14238
+      },
+      {
+        "mean_s": 0.000168833844644676,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpSmall::test_pyyaml",
+        "rounds": 2519
+      },
+      {
+        "mean_s": 0.0001319772251344525,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpMedium::test_zerodep",
+        "rounds": 5349
+      },
+      {
+        "mean_s": 0.0009695317120278985,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpMedium::test_pyyaml",
+        "rounds": 908
+      },
+      {
+        "mean_s": 0.0027825429644598556,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpLarge::test_zerodep",
+        "rounds": 343
+      },
+      {
+        "mean_s": 0.01973009124702337,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpLarge::test_pyyaml",
+        "rounds": 49
+      },
+      {
+        "mean_s": 0.0009364500559038586,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadGithubActions::test_zerodep",
+        "rounds": 900
+      },
+      {
+        "mean_s": 0.006237784291014951,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadGithubActions::test_pyyaml",
+        "rounds": 153
+      },
+      {
+        "mean_s": 0.0011026092977435501,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadDockerCompose::test_zerodep",
+        "rounds": 810
+      },
+      {
+        "mean_s": 0.006834275301160484,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadDockerCompose::test_pyyaml",
+        "rounds": 145
+      },
+      {
+        "mean_s": 0.0026697652054092865,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadK8sDeployment::test_zerodep",
+        "rounds": 367
+      },
+      {
+        "mean_s": 0.015334432583246658,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadK8sDeployment::test_pyyaml",
+        "rounds": 67
+      },
+      {
+        "mean_s": 0.00048560808696176695,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpGithubActions::test_zerodep",
+        "rounds": 1840
+      },
+      {
+        "mean_s": 0.0034828598556273125,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpGithubActions::test_pyyaml",
+        "rounds": 272
+      },
+      {
+        "mean_s": 0.0005857569532889078,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpDockerCompose::test_zerodep",
+        "rounds": 1658
+      },
+      {
+        "mean_s": 0.00399298716655008,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpDockerCompose::test_pyyaml",
+        "rounds": 269
+      },
+      {
+        "mean_s": 0.0009252743630279456,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpK8sDeployment::test_zerodep",
+        "rounds": 992
+      },
+      {
+        "mean_s": 0.005958446015914281,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpK8sDeployment::test_pyyaml",
+        "rounds": 150
+      },
+      {
+        "mean_s": 3.695825654747865e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[100B]",
+        "rounds": 18033
+      },
+      {
+        "mean_s": 0.00018967671852687703,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[500B]",
+        "rounds": 5233
+      },
+      {
+        "mean_s": 0.00037490415652066667,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[1KB]",
+        "rounds": 2265
+      },
+      {
+        "mean_s": 0.0018845954732985488,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[5KB]",
+        "rounds": 579
+      },
+      {
+        "mean_s": 0.003845501384314369,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[10KB]",
+        "rounds": 255
+      },
+      {
+        "mean_s": 0.019993838133676996,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[50KB]",
+        "rounds": 53
+      },
+      {
+        "mean_s": 0.04118906229734421,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[100KB]",
+        "rounds": 25
+      },
+      {
+        "mean_s": 0.21948083043098449,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[500KB]",
+        "rounds": 5
+      },
+      {
+        "mean_s": 0.00022560249654212687,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[100B]",
+        "rounds": 2557
+      },
+      {
+        "mean_s": 0.001010833720574568,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[500B]",
+        "rounds": 858
+      },
+      {
+        "mean_s": 0.0020254399516794943,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[1KB]",
+        "rounds": 505
+      },
+      {
+        "mean_s": 0.010166963582397789,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[5KB]",
+        "rounds": 93
+      },
+      {
+        "mean_s": 0.02025718941372268,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[10KB]",
+        "rounds": 49
+      },
+      {
+        "mean_s": 0.10492375763979825,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[50KB]",
+        "rounds": 11
+      },
+      {
+        "mean_s": 0.21457657665014268,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[100KB]",
+        "rounds": 5
+      },
+      {
+        "mean_s": 1.1549676924943924,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[500KB]",
+        "rounds": 5
+      },
+      {
+        "mean_s": 2.3490721480480238e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[100B]",
+        "rounds": 18915
+      },
+      {
+        "mean_s": 0.00010924788448100499,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[500B]",
+        "rounds": 7736
+      },
+      {
+        "mean_s": 0.00021671169665432287,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[1KB]",
+        "rounds": 4306
+      },
+      {
+        "mean_s": 0.001096040431998278,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[5KB]",
+        "rounds": 760
+      },
+      {
+        "mean_s": 0.0020395247725093313,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[10KB]",
+        "rounds": 446
+      },
+      {
+        "mean_s": 0.013475189783743449,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[50KB]",
+        "rounds": 70
+      },
+      {
+        "mean_s": 0.027461948426994117,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[100KB]",
+        "rounds": 37
+      },
+      {
+        "mean_s": 0.14170947298407555,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[500KB]",
+        "rounds": 8
+      },
+      {
+        "mean_s": 0.00015133528113365173,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[100B]",
+        "rounds": 3750
+      },
+      {
+        "mean_s": 0.0006149167296898306,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[500B]",
+        "rounds": 1608
+      },
+      {
+        "mean_s": 0.0011957443469320721,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[1KB]",
+        "rounds": 782
+      },
+      {
+        "mean_s": 0.006077172592380978,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[5KB]",
+        "rounds": 151
+      },
+      {
+        "mean_s": 0.01214839784162385,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[10KB]",
+        "rounds": 84
+      },
+      {
+        "mean_s": 0.06345595813849393,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[50KB]",
+        "rounds": 17
+      },
+      {
+        "mean_s": 0.12554315477609634,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[100KB]",
+        "rounds": 8
+      },
+      {
+        "mean_s": 0.6549724146723748,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[500KB]",
+        "rounds": 5
+      }
+    ],
+    "before": [
+      {
+        "mean_s": 4.143034758066312e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadSmall::test_zerodep",
+        "rounds": 14405
+      },
+      {
+        "mean_s": 0.0002689395126861666,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadSmall::test_pyyaml",
+        "rounds": 2347
+      },
+      {
+        "mean_s": 0.0002708027868856235,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadMedium::test_zerodep",
+        "rounds": 3291
+      },
+      {
+        "mean_s": 0.0017622061159418918,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadMedium::test_pyyaml",
+        "rounds": 435
+      },
+      {
+        "mean_s": 0.005913896607114123,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadLarge::test_zerodep",
+        "rounds": 154
+      },
+      {
+        "mean_s": 0.03841745681487597,
+        "name": "yaml/test_yaml_benchmark.py::TestLoadLarge::test_pyyaml",
+        "rounds": 26
+      },
+      {
+        "mean_s": 2.0540251742189987e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpSmall::test_zerodep",
+        "rounds": 13865
+      },
+      {
+        "mean_s": 0.00019232170668238008,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpSmall::test_pyyaml",
+        "rounds": 2345
+      },
+      {
+        "mean_s": 0.00013590054971373772,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpMedium::test_zerodep",
+        "rounds": 4840
+      },
+      {
+        "mean_s": 0.0009857544457500286,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpMedium::test_pyyaml",
+        "rounds": 752
+      },
+      {
+        "mean_s": 0.002864396264560001,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpLarge::test_zerodep",
+        "rounds": 344
+      },
+      {
+        "mean_s": 0.02063886374235153,
+        "name": "yaml/test_yaml_benchmark.py::TestDumpLarge::test_pyyaml",
+        "rounds": 50
+      },
+      {
+        "mean_s": 0.000988563177473258,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadGithubActions::test_zerodep",
+        "rounds": 955
+      },
+      {
+        "mean_s": 0.00637025164463852,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadGithubActions::test_pyyaml",
+        "rounds": 158
+      },
+      {
+        "mean_s": 0.001354333566460127,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadDockerCompose::test_zerodep",
+        "rounds": 761
+      },
+      {
+        "mean_s": 0.007216978219005611,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadDockerCompose::test_pyyaml",
+        "rounds": 143
+      },
+      {
+        "mean_s": 0.002462270439547651,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadK8sDeployment::test_zerodep",
+        "rounds": 340
+      },
+      {
+        "mean_s": 0.01591566822025925,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureLoadK8sDeployment::test_pyyaml",
+        "rounds": 64
+      },
+      {
+        "mean_s": 0.0005037131272824318,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpGithubActions::test_zerodep",
+        "rounds": 1771
+      },
+      {
+        "mean_s": 0.0035628215833143754,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpGithubActions::test_pyyaml",
+        "rounds": 264
+      },
+      {
+        "mean_s": 1.1260083323136428e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpDockerCompose::test_zerodep",
+        "rounds": 36562
+      },
+      {
+        "mean_s": 9.669178083990185e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpDockerCompose::test_pyyaml",
+        "rounds": 4822
+      },
+      {
+        "mean_s": 0.00034099217693474174,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpK8sDeployment::test_zerodep",
+        "rounds": 2402
+      },
+      {
+        "mean_s": 0.0020022701819316815,
+        "name": "yaml/test_yaml_benchmark.py::TestFixtureDumpK8sDeployment::test_pyyaml",
+        "rounds": 472
+      },
+      {
+        "mean_s": 4.0230731778725106e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[100B]",
+        "rounds": 15227
+      },
+      {
+        "mean_s": 0.0001894953383130237,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[500B]",
+        "rounds": 5057
+      },
+      {
+        "mean_s": 0.0003802174462212457,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[1KB]",
+        "rounds": 2250
+      },
+      {
+        "mean_s": 0.001898289494768836,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[5KB]",
+        "rounds": 553
+      },
+      {
+        "mean_s": 0.0037948184519866262,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[10KB]",
+        "rounds": 213
+      },
+      {
+        "mean_s": 0.020140123481933888,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[50KB]",
+        "rounds": 52
+      },
+      {
+        "mean_s": 0.040274436657245345,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[100KB]",
+        "rounds": 26
+      },
+      {
+        "mean_s": 0.2567888036370277,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_zerodep[500KB]",
+        "rounds": 5
+      },
+      {
+        "mean_s": 0.00023912795222445917,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[100B]",
+        "rounds": 2718
+      },
+      {
+        "mean_s": 0.00106729468688589,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[500B]",
+        "rounds": 1015
+      },
+      {
+        "mean_s": 0.002033284945985464,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[1KB]",
+        "rounds": 508
+      },
+      {
+        "mean_s": 0.010211789720160987,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[5KB]",
+        "rounds": 93
+      },
+      {
+        "mean_s": 0.02419757068157196,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[10KB]",
+        "rounds": 50
+      },
+      {
+        "mean_s": 0.11119678169488907,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[50KB]",
+        "rounds": 10
+      },
+      {
+        "mean_s": 0.21479695439338684,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[100KB]",
+        "rounds": 5
+      },
+      {
+        "mean_s": 1.1220136120915414,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_load_pyyaml[500KB]",
+        "rounds": 5
+      },
+      {
+        "mean_s": 2.2246531962118026e-05,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[100B]",
+        "rounds": 20153
+      },
+      {
+        "mean_s": 0.00010295840582104143,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[500B]",
+        "rounds": 7703
+      },
+      {
+        "mean_s": 0.00020253254120111821,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[1KB]",
+        "rounds": 4026
+      },
+      {
+        "mean_s": 0.0010391331121603154,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[5KB]",
+        "rounds": 644
+      },
+      {
+        "mean_s": 0.002052650303288079,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[10KB]",
+        "rounds": 466
+      },
+      {
+        "mean_s": 0.013677679707069654,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[50KB]",
+        "rounds": 74
+      },
+      {
+        "mean_s": 0.02165883323367761,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[100KB]",
+        "rounds": 49
+      },
+      {
+        "mean_s": 0.11030702541271846,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_zerodep[500KB]",
+        "rounds": 9
+      },
+      {
+        "mean_s": 0.00014773550577935456,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[100B]",
+        "rounds": 4325
+      },
+      {
+        "mean_s": 0.0006013817508035982,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[500B]",
+        "rounds": 1420
+      },
+      {
+        "mean_s": 0.001278804962576362,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[1KB]",
+        "rounds": 772
+      },
+      {
+        "mean_s": 0.005903950955238811,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[5KB]",
+        "rounds": 163
+      },
+      {
+        "mean_s": 0.012080996400780149,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[10KB]",
+        "rounds": 81
+      },
+      {
+        "mean_s": 0.05947605914929334,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[50KB]",
+        "rounds": 17
+      },
+      {
+        "mean_s": 0.11984159466293123,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[100KB]",
+        "rounds": 9
+      },
+      {
+        "mean_s": 0.6498671278357506,
+        "name": "yaml/test_yaml_benchmark.py::TestScaleCurve::test_dump_pyyaml[500KB]",
+        "rounds": 5
+      }
+    ]
+  }
+}

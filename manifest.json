@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-23T21:49:21.787232+00:00",
+  "generated": "2026-12-23T21:49:47.505177+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -202,12 +202,12 @@
         "httpserver/httpserver.py"
       ],
       "primary_file": "httpserver/httpserver.py",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "deps": [],
       "tier": "subsystem",
       "category": "network",
       "last_updated": "2026-12-23T14:38:21-06:00",
-      "content_hash": "3a4e8561ac6eef36894037586180cec8c83c54e21391fe7737fb90fa98170d58"
+      "content_hash": "83acf53b0afcfc1633ee980c293bc33ec4c68db9e6b2e9c1c9d550eed38459b2"
     },
     "jsonrpc": {
       "description": "JSON-RPC 2.0 -- Zero-dependency Python implementation",
@@ -215,12 +215,12 @@
         "jsonrpc/jsonrpc.py"
       ],
       "primary_file": "jsonrpc/jsonrpc.py",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "deps": [],
       "tier": "medium",
       "category": "protocol",
       "last_updated": "2026-12-23T14:38:21-06:00",
-      "content_hash": "2b81176e42ab6d78a85e126870d391154ba0293425c8c88bc1794564e78fe563"
+      "content_hash": "e4160619249af81dc2df1aee43ac97c571d21fb2ff973daaec27edb1f31a3056"
     },
     "jsonschema": {
       "description": "JSON Schema flattening, sanitization & validation — zero dependencies, stdlib only",
@@ -318,7 +318,7 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-12-23T14:38:21-06:00",
+      "last_updated": "2026-12-23T15:49:26-06:00",
       "content_hash": "90ac57a922517e9d8d98fdb9e626bb5a660c9fca93fc21eae00caab1897e7a9e"
     },
     "multipart": {

@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.5.0"
+# version = "0.5.1"
 # deps = []
 # tier = "medium"
 # category = "protocol"
@@ -38,9 +38,10 @@ import itertools
 import json
 import logging
 import math
-from contextvars import ContextVar
+import threading
+from contextvars import ContextVar, copy_context
 from dataclasses import dataclass
-from typing import Any, AsyncIterator, Callable, Iterator, Union
+from typing import Any, AsyncIterator, Callable, Iterator, Union, cast
 
 __all__ = [
     # constants
@@ -73,7 +74,7 @@ __all__ = [
     "JSONRPCTransport",
 ]
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 logger = logging.getLogger("jsonrpc")
 
@@ -516,7 +517,8 @@ class JSONRPCDispatcher:
                 ),
             )
         try:
-            result = handler(request.params or {})
+            params = {} if request.params is None else request.params
+            result = handler(params)
             if hasattr(result, "__next__"):
                 return self._stream_wrap(request.id, result)
             return JSONRPCResponse.success(request.id, result)
@@ -553,9 +555,12 @@ def _bind_handler(
 ) -> tuple[tuple[Any, ...], dict[str, Any]]:
     """Bind the conventional params argument and an optional context argument.
 
-    A sole parameter named ``context`` still receives params, matching the
-    synchronous dispatcher. Context is injected only when it is a second
-    parameter or ``pass_context=True`` explicitly requests it.
+    A sole parameter named ``context`` still receives params without
+    ``pass_context``, matching the synchronous dispatcher. With
+    ``pass_context=True``, a sole ``context``/``ctx`` parameter receives the
+    context instead. The existing ``(params, context)`` and keyword-only forms
+    are preserved, and ``**kwargs`` receives ``context`` when the positional
+    form cannot bind.
     """
     params = {} if request.params is None else request.params
     try:
@@ -563,6 +568,24 @@ def _bind_handler(
     except (TypeError, ValueError):
         args = (params, context) if force_context else (params,)
         return args, {}
+
+    parameters = list(signature.parameters.values())
+    if force_context and len(parameters) == 1:
+        parameter = parameters[0]
+        if parameter.name in ("context", "ctx") and parameter.kind in (
+            inspect.Parameter.POSITIONAL_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            if parameter.kind is inspect.Parameter.KEYWORD_ONLY:
+                args, kwargs = (), {parameter.name: context}
+            else:
+                args, kwargs = (context,), {}
+            try:
+                signature.bind(*args, **kwargs)
+            except TypeError:
+                raise JSONRPCInvalidParams() from None
+            return args, kwargs
 
     try:
         bound = signature.bind(params)
@@ -597,13 +620,140 @@ def _bind_handler(
     try:
         signature.bind(*args, **kwargs)
     except TypeError:
+        if (
+            force_context
+            and context_name is None
+            and any(
+                parameter.kind is inspect.Parameter.VAR_KEYWORD
+                for parameter in parameters
+            )
+        ):
+            kwargs = {"context": context}
+            try:
+                signature.bind(params, **kwargs)
+            except TypeError:
+                raise JSONRPCInvalidParams() from None
+            return (params,), kwargs
         raise JSONRPCInvalidParams() from None
     return args, kwargs
+
+
+def _next_sync_item(iterator: Iterator[Any], lock: threading.Lock) -> tuple[bool, Any]:
+    """Read one item while excluding concurrent iterator cleanup."""
+    with lock:
+        try:
+            return True, next(iterator)
+        except StopIteration:
+            return False, None
 
 
 def _is_stream(value: Any) -> bool:
     """Return whether a handler result is a sync or async iterator."""
     return hasattr(value, "__aiter__") or hasattr(value, "__next__")
+
+
+_SYNC_STREAM_CLEANUP_TIMEOUT = 0.1
+
+
+class _SyncStreamCoordinator:
+    """Serialize one synchronous iterator's reads and eventual cleanup."""
+
+    def __init__(self, iterator: Iterator[Any]) -> None:
+        self._iterator = iterator
+        self._lock = threading.Lock()
+        self._active: asyncio.Task[tuple[bool, Any]] | None = None
+        self._cleanup: asyncio.Task[None] | None = None
+
+    async def next(self, context: Any) -> tuple[bool, Any]:
+        """Read off-loop without cancelling the underlying worker on timeout."""
+        token = _current_context.set(context)
+        try:
+            run_in_context = copy_context().run
+            thread_call = cast(
+                "Callable[[], tuple[bool, Any]]",
+                lambda: run_in_context(_next_sync_item, self._iterator, self._lock),
+            )
+            task = asyncio.create_task(asyncio.to_thread(thread_call))
+            task.add_done_callback(self._consume_task_exception)
+            self._active = task
+            try:
+                return await asyncio.shield(task)
+            finally:
+                if task.done():
+                    self._active = None
+                    if not task.cancelled():
+                        task.exception()
+        finally:
+            _current_context.reset(token)
+
+    async def close(self, context: Any) -> None:
+        """Close after an active read, detaching cleanup after a bounded wait."""
+        if self._cleanup is None:
+            active = self._active
+            if active is not None and active.done():
+                self._active = None
+                if not active.cancelled():
+                    active.exception()
+            self._cleanup = asyncio.create_task(self._close_after(active, context))
+            self._cleanup.add_done_callback(self._cleanup_done)
+        try:
+            await asyncio.wait_for(
+                asyncio.shield(self._cleanup), _SYNC_STREAM_CLEANUP_TIMEOUT
+            )
+        except asyncio.TimeoutError:
+            # Shielded cleanup retains the iterator and finishes after I/O.
+            pass
+
+    async def _close_after(
+        self, active: asyncio.Task[tuple[bool, Any]] | None, context: Any
+    ) -> None:
+        """Consume a late read result before closing its iterator."""
+        try:
+            if active is not None:
+                try:
+                    await asyncio.shield(active)
+                except asyncio.CancelledError:
+                    if not active.cancelled() and not active.done():
+                        raise
+                except Exception:
+                    # The cancelled reader cannot receive this exception anymore.
+                    pass
+            await self._close(context)
+        finally:
+            if self._active is active:
+                self._active = None
+
+    async def _close(self, context: Any) -> None:
+        """Run synchronous close off-loop with the handler context."""
+        token = _current_context.set(context)
+        try:
+            close = getattr(self._iterator, "close", None)
+            if close is not None:
+                run_in_context = copy_context().run
+                await asyncio.to_thread(run_in_context, self._close_locked, close)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Error closing JSON-RPC stream")
+        finally:
+            _current_context.reset(token)
+
+    def _close_locked(self, close: Callable[[], Any]) -> None:
+        """Exclude close from any worker whose task was independently cancelled."""
+        with self._lock:
+            close()
+
+    @staticmethod
+    def _consume_task_exception(task: asyncio.Future[Any]) -> None:
+        """Retrieve a late worker exception after its reader was cancelled."""
+        if not task.cancelled():
+            task.exception()
+
+    def _cleanup_done(self, task: asyncio.Task[None]) -> None:
+        """Release the detached task reference and retrieve any late exception."""
+        if self._cleanup is task:
+            self._cleanup = None
+        self._consume_task_exception(task)
 
 
 class AsyncJSONRPCDispatcher:
@@ -638,7 +788,12 @@ class AsyncJSONRPCDispatcher:
     def register(
         self, method: str, *, pass_context: bool = False
     ) -> Callable[[MethodHandler], MethodHandler]:
-        """Register a handler, optionally forcing a second context argument."""
+        """Register a handler, optionally injecting the request context.
+
+        Forced context supports the existing ``(params, context)`` form, a sole
+        ``context``/``ctx`` parameter, keyword-only context, and ``**kwargs``
+        when the positional form cannot bind.
+        """
 
         def decorator(fn: MethodHandler) -> MethodHandler:
             self._handlers[method] = fn
@@ -671,7 +826,13 @@ class AsyncJSONRPCDispatcher:
                 context,
                 self._pass_context.get(request.method, False),
             )
-            result = handler(*args, **kwargs)
+            if inspect.iscoroutinefunction(handler):
+                return await handler(*args, **kwargs)
+            if inspect.isasyncgenfunction(handler):
+                return handler(*args, **kwargs)
+            result = await asyncio.to_thread(
+                copy_context().run, handler, *args, **kwargs
+            )
             if inspect.isawaitable(result):
                 return await result
             return result
@@ -732,29 +893,23 @@ class AsyncJSONRPCDispatcher:
 
     @staticmethod
     async def _next_stream_item(iterator: Any, context: Any) -> tuple[bool, Any]:
-        """Read one item with handler context set and always reset it."""
+        """Read one async item with handler context set and always reset it."""
         token = _current_context.set(context)
         try:
-            if hasattr(iterator, "__anext__"):
-                return True, await iterator.__anext__()
-            return True, next(iterator)
-        except (StopAsyncIteration, StopIteration):
+            return True, await iterator.__anext__()
+        except StopAsyncIteration:
             return False, None
         finally:
             _current_context.reset(token)
 
     @staticmethod
     async def _close_stream(stream: Any, context: Any) -> None:
-        """Close a handler iterator and restore the caller's context."""
+        """Close an async handler iterator and restore the caller's context."""
         token = _current_context.set(context)
         try:
             aclose = getattr(stream, "aclose", None)
             if aclose is not None:
                 await aclose()
-            else:
-                close = getattr(stream, "close", None)
-                if close is not None:
-                    close()
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -767,10 +922,16 @@ class AsyncJSONRPCDispatcher:
     ) -> AsyncIterator[JSONRPCResponse]:
         """Convert handler items to responses and guarantee iterator cleanup."""
         iterator = stream.__aiter__() if hasattr(stream, "__aiter__") else stream
+        sync_stream = (
+            None if hasattr(iterator, "__anext__") else _SyncStreamCoordinator(iterator)
+        )
         try:
             while True:
                 try:
-                    has_item, item = await self._next_stream_item(iterator, context)
+                    if sync_stream is None:
+                        has_item, item = await self._next_stream_item(iterator, context)
+                    else:
+                        has_item, item = await sync_stream.next(context)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
@@ -780,7 +941,10 @@ class AsyncJSONRPCDispatcher:
                     break
                 yield JSONRPCResponse.success(request.id, item)
         finally:
-            await self._close_stream(iterator, context)
+            if sync_stream is None:
+                await self._close_stream(iterator, context)
+            else:
+                await sync_stream.close(context)
 
     @staticmethod
     async def _consume_stream(stream: AsyncIterator[JSONRPCResponse]) -> None:

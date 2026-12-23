@@ -215,7 +215,7 @@ dev = [
 markers = [
     "cold_start: cold-start (import + first-call) benchmarks via subprocess",
 ]
-testpaths = ["aes", "aiosqlite", "qr", "httpclient", "dotenv", "yaml", "jsonx", "structlog", "retry", "toon", "tabulate", "soup", "prompt", "validate", "sse", "markdown", "diff", "vcs", "ansi", "scheduler", "sparse_search", "frontmatter", "config", "cache", "runner", "xml", "jsonrpc", "a2a", "acp", "mcp", "skills", "filelock", "persistdict", "protobuf", "depdetect", "semver", "readability", "jsonschema", "png", "llmstxt", "useragent", "synctex", "httpserver", "websocket", "cdp", "multipart", "s3", "ratelimit", "profiler", "semantic_search", "ptyx", "jwt"]
+testpaths = ["aes", "aiosqlite", "qr", "httpclient", "dotenv", "yaml", "jsonx", "structlog", "retry", "toon", "tabulate", "soup", "prompt", "validate", "sse", "markdown", "diff", "vcs", "ansi", "scheduler", "sparse_search", "frontmatter", "config", "cache", "runner", "xml", "jsonrpc", "a2a", "acp", "mcp", "mcp_server", "skills", "filelock", "persistdict", "protobuf", "depdetect", "semver", "readability", "jsonschema", "png", "llmstxt", "useragent", "synctex", "httpserver", "websocket", "cdp", "multipart", "s3", "ratelimit", "profiler", "semantic_search", "ptyx", "jwt"]
 
 [tool.ruff]
 target-version = "py310"
@@ -308,6 +308,7 @@ extra-paths = [
     "./a2a",
     "./acp",
     "./mcp",
+    "./mcp_server",
     "./skills",
     "./filelock",
     "./persistdict",

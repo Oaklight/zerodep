@@ -1192,6 +1192,17 @@ class _Route:
     param_names: list[str]
     param_converters: list[Callable[[str], Any]]
     stream_body: bool = False
+    disconnect_on_eof: bool = False
+    disconnect_check_interval: float = 0.1
+    disconnect_cleanup_timeout: float = 1.0
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class _RouteProbe:
+    """Method and path used for route policy lookup before body loading."""
+
+    method: str
+    path: str
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -1204,9 +1215,13 @@ class _Mount:
 
 @dataclasses.dataclass(slots=True)
 class _DispatchContext:
-    """Applications and requests traversed while dispatching one response."""
+    """Applications, requests, and cancellation policy for one response."""
 
     entries: list[tuple[App, Request]] = dataclasses.field(default_factory=list)
+    disconnect_on_eof: bool = False
+    disconnect_check_interval: float = 0.1
+    disconnect_cleanup_timeout: float = 1.0
+    disconnect_requested: bool = False
 
 
 def _compile_route(
@@ -1888,6 +1903,16 @@ async def _anext_or_disconnect(
         # Generator is still working on the next chunk; keep waiting.
 
 
+def _consume_task_exception(task: asyncio.Task[Any]) -> None:
+    """Consume a detached task's eventual exception without raising it."""
+    if task.cancelled():
+        return
+    try:
+        task.exception()
+    except (asyncio.CancelledError, Exception):
+        pass
+
+
 def _http_date(timestamp: float | None = None) -> str:
     """Format a timestamp as an HTTP-date (RFC 7231)."""
     return formatdate(timeval=timestamp, localtime=False, usegmt=True)
@@ -2065,6 +2090,9 @@ class App:
         methods: list[str] | None = None,
         *,
         stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
     ) -> Callable[..., Any]:
         """Register a route handler.
 
@@ -2079,6 +2107,11 @@ class App:
                 buffered in memory. A route that opts in always closes its
                 connection afterward (no keep-alive), the same rule applied
                 to a handler that returns a :class:`StreamingResponse`.
+            disconnect_on_eof: Cancel dispatch when the request reader reaches
+                EOF. Opt in only for protocols where a half-closed request
+                cannot still consume its response (MCP request/response POSTs).
+            disconnect_check_interval: Polling interval for dispatch EOF and
+                writer-state checks when *disconnect_on_eof* is enabled.
 
         Example::
 
@@ -2101,31 +2134,109 @@ class App:
                     param_names=param_names,
                     param_converters=converters,
                     stream_body=stream_body,
+                    disconnect_on_eof=disconnect_on_eof,
+                    disconnect_check_interval=disconnect_check_interval,
+                    disconnect_cleanup_timeout=disconnect_cleanup_timeout,
                 )
             )
             return handler
 
         return decorator
 
-    def get(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def get(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["GET"])``."""
-        return self.route(path, methods=["GET"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["GET"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def post(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def post(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["POST"])``."""
-        return self.route(path, methods=["POST"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["POST"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def put(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def put(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["PUT"])``."""
-        return self.route(path, methods=["PUT"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["PUT"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def delete(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def delete(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["DELETE"])``."""
-        return self.route(path, methods=["DELETE"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["DELETE"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def patch(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def patch(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["PATCH"])``."""
-        return self.route(path, methods=["PATCH"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["PATCH"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
     def mount(self, prefix: str, app: App) -> None:
         """Mount a child application at an exact path or path-segment prefix.
@@ -2391,7 +2502,7 @@ class App:
         return path[len(prefix) :] or "/"
 
     def _match_route(
-        self, request: Request
+        self, request: Request | _RouteProbe
     ) -> tuple[_Route | None, re.Match[str] | None, bool]:
         """Find the first route matching the request path and method.
 
@@ -2549,6 +2660,11 @@ class App:
         route, match, path_existed = self._match_route(request)
 
         if route is not None and match is not None:
+            context.disconnect_on_eof = (
+                context.disconnect_requested or route.disconnect_on_eof
+            )
+            context.disconnect_check_interval = route.disconnect_check_interval
+            context.disconnect_cleanup_timeout = route.disconnect_cleanup_timeout
             await request._load_body(stream=route.stream_body)
             return await self._invoke_route(route, match, request)
 
@@ -2800,6 +2916,14 @@ class App:
                 body_state = _RequestBody(
                     reader, headers, self.read_timeout, self.max_body_size, read_state
                 )
+                route, _match, _existed = self._match_route(_RouteProbe(method, path))
+                dispatch_disconnect = route is not None and route.disconnect_on_eof
+                dispatch_interval = (
+                    route.disconnect_check_interval if route is not None else 0.1
+                )
+                dispatch_cleanup_timeout = (
+                    route.disconnect_cleanup_timeout if route is not None else 1.0
+                )
 
                 keep_alive = self._keep_alive_requested(version, headers, served + 1)
                 served += 1
@@ -2816,6 +2940,9 @@ class App:
                         keep_alive,
                         reader,
                         body_state=body_state,
+                        disconnect_on_eof=dispatch_disconnect,
+                        disconnect_check_interval=dispatch_interval,
+                        disconnect_cleanup_timeout=dispatch_cleanup_timeout,
                     ):
                         break
                 except Exception:
@@ -2966,6 +3093,44 @@ class App:
             del headers[key]
         headers["Connection"] = value
 
+    async def _dispatch_with_disconnect(
+        self,
+        request: Request,
+        context: _DispatchContext,
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+    ) -> Response | StreamingResponse:
+        """Dispatch while polling for a peer that cannot receive the response.
+
+        Cancellation is opt-in per final route. EOF normally represents a
+        legal HTTP half-close, so existing routes retain their behavior.
+        """
+        dispatch = asyncio.create_task(self._dispatch(request, context))
+        interval = context.disconnect_check_interval
+
+        async def cancel_and_detach() -> None:
+            if dispatch.done():
+                return
+            dispatch.cancel()
+            timeout = context.disconnect_cleanup_timeout
+            if timeout:
+                await asyncio.wait({dispatch}, timeout=timeout)
+            if not dispatch.done():
+                logger.warning("Detached cancellation-resistant HTTP handler")
+                dispatch.add_done_callback(_consume_task_exception)
+
+        try:
+            while True:
+                done, _ = await asyncio.wait({dispatch}, timeout=interval)
+                if done:
+                    return dispatch.result()
+                is_closing = getattr(writer, "is_closing", None)
+                if (is_closing is not None and is_closing()) or reader.at_eof():
+                    await cancel_and_detach()
+                    raise BrokenPipeError("client disconnected during dispatch")
+        finally:
+            await cancel_and_detach()
+
     async def _serve_one(
         self,
         method: str,
@@ -2981,6 +3146,9 @@ class App:
         *,
         body_source: _BodyStream | None = None,
         body_state: _RequestBody | None = None,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
     ) -> bool:
         """Dispatch and write one request.
 
@@ -3016,9 +3184,19 @@ class App:
         request._body_state = body_state
         logger.debug("%s %s from %s", method, path, client_addr)
 
-        context = _DispatchContext()
+        context = _DispatchContext(
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+            disconnect_requested=disconnect_on_eof,
+        )
         try:
-            response = await self._dispatch(request, context)
+            if disconnect_on_eof and reader is not None:
+                response = await self._dispatch_with_disconnect(
+                    request, context, reader, writer
+                )
+            else:
+                response = await self._dispatch(request, context)
         except (
             _BadRequest,
             HTTPException,

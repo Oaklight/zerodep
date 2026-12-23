@@ -2876,11 +2876,13 @@ async def test_external_cancellation_does_not_wait_for_stuck_handler():
     app = App(shutdown_grace_timeout=30)
     task = asyncio.create_task(app._drain_connection_tasks())
     release = asyncio.Event()
+    cancel_requested = asyncio.Event()
 
     async def stuck():
         try:
             await asyncio.Event().wait()
         except asyncio.CancelledError:
+            cancel_requested.set()
             await release.wait()
 
     connection = asyncio.create_task(stuck())
@@ -2891,7 +2893,7 @@ async def test_external_cancellation_does_not_wait_for_stuck_handler():
     with pytest.raises(asyncio.CancelledError):
         await asyncio.wait_for(task, timeout=0.2)
     assert asyncio.get_running_loop().time() - started < 0.2
-    assert connection.cancelled() or bool(getattr(connection, "cancelling", int)())
+    assert cancel_requested.is_set()
     release.set()
     await asyncio.gather(connection, return_exceptions=True)
 

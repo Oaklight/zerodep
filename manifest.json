@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-23T19:54:17.235309+00:00",
+  "generated": "2026-12-23T20:36:51.615238+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -206,8 +206,8 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-23T13:16:20-06:00",
-      "content_hash": "0b80446855c27e1a1bcec6f4e32d24e5788e19433ff83c9441a07344eb7b3d74"
+      "last_updated": "2026-12-23T13:56:16-06:00",
+      "content_hash": "3a4e8561ac6eef36894037586180cec8c83c54e21391fe7737fb90fa98170d58"
     },
     "jsonrpc": {
       "description": "JSON-RPC 2.0 -- Zero-dependency Python implementation",
@@ -215,12 +215,12 @@
         "jsonrpc/jsonrpc.py"
       ],
       "primary_file": "jsonrpc/jsonrpc.py",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "deps": [],
       "tier": "medium",
       "category": "protocol",
       "last_updated": "2026-12-02T23:37:38-06:00",
-      "content_hash": "4111e685a0428acfe644215b7b4b7fd55730e6714bac43a40953ee771a5be1c5"
+      "content_hash": "2b81176e42ab6d78a85e126870d391154ba0293425c8c88bc1794564e78fe563"
     },
     "jsonschema": {
       "description": "JSON Schema flattening, sanitization & validation — zero dependencies, stdlib only",
@@ -303,6 +303,23 @@
       "category": "protocol",
       "last_updated": "2026-12-02T22:39:18-06:00",
       "content_hash": "6f67d29c93a6685d6fd97010a47838966a6394dcec60414944a8ab538eaa916f"
+    },
+    "mcp_server": {
+      "description": "Stdlib-only Model Context Protocol server and native transports",
+      "files": [
+        "mcp_server/mcp_server.py"
+      ],
+      "primary_file": "mcp_server/mcp_server.py",
+      "version": "0.1.0",
+      "deps": [
+        "jsonrpc",
+        "httpserver",
+        "sse"
+      ],
+      "tier": "subsystem",
+      "category": "protocol",
+      "last_updated": null,
+      "content_hash": "afd67d5ce35745058e371ddd253b9acba97ab134827acb6705c8333d1dbb073b"
     },
     "multipart": {
       "description": "Zero-dependency multipart/form-data parser and encoder",

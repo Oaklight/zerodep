@@ -1,9 +1,11 @@
 """Correctness tests for zerodep httpserver module."""
 
 import asyncio
+import copy
 import json
 import logging
 import os
+import pickle
 import signal
 import stat
 import subprocess
@@ -2029,7 +2031,28 @@ async def _composition_start(app: App, **kwargs: Any) -> _CompositionRunningApp:
 def test_headers_mapping_compatibility_and_duplicate_metadata():
     headers = Headers([("X-Tag", "one"), ("x-tag", "two"), ("X-Other", "three")])
 
+    assert isinstance(headers, dict)
     assert isinstance(headers, Mapping)
+    assert json.loads(json.dumps(headers)) == {
+        "x-tag": "two",
+        "x-other": "three",
+    }
+    assert headers | {"X-New": "union"} == {
+        "x-tag": "two",
+        "x-other": "three",
+        "X-New": "union",
+    }
+    assert {"X-New": "union"} | headers == {
+        "X-New": "union",
+        "x-tag": "two",
+        "x-other": "three",
+    }
+    assert "X-TAG" in headers
+    # Concrete dict views expose canonical entries, not case-insensitive lookup.
+    assert list(headers.keys()) == ["x-tag", "x-other"]
+    assert "X-TAG" not in headers.keys()
+    assert ("X-TAG", "two") not in headers.items()
+    assert ("x-tag", "two") in headers.items()
     assert headers["X-TAG"] == "two"
     assert headers.get("x-tag") == "two"
     assert headers.get_all("X-Tag") == ["one", "two"]
@@ -2054,6 +2077,85 @@ def test_headers_mapping_compatibility_and_duplicate_metadata():
     copied.add("X-Tag", "third")
     assert headers.get_all("x-tag") == ["replacement", "second"]
     assert copied.get_all("x-tag") == ["replacement", "second", "third"]
+
+
+def test_headers_dict_mutations_keep_duplicate_metadata_consistent():
+    headers = Headers([("X-Tag", "one"), ("x-tag", "two")])
+    headers.update({"X-Tag": "updated", "X-Other": "other"})
+    assert headers == {"x-tag": "updated", "x-other": "other"}
+    assert headers.items_multi() == [("x-tag", "updated"), ("x-other", "other")]
+    headers.update([("X-New", "first"), ("x-new", "second")])
+    assert headers.get_all("x-new") == ["first", "second"]
+    assert headers.items_multi()[-2:] == [("x-new", "first"), ("x-new", "second")]
+    assert dict(headers)["x-new"] == "second"
+    assert headers.duplicates["x-new"] == ("first", "second")
+    headers.update({"X-New": "replacement"})
+    assert headers.get_all("x-new") == ["replacement"]
+    assert headers.duplicates == {}
+    headers.add("X-New", "second")
+    assert headers.get_all("x-new") == ["replacement", "second"]
+    headers.update([("X-New", "first"), ("x-new", "second")])
+    assert headers.get_all("x-new") == ["first", "second"]
+    headers.update({"X-Tag": "last"})
+    assert headers.items_multi()[0] == ("x-tag", "last")
+    assert headers.get_all("x-tag") == ["last"]
+    assert headers.duplicates == {"x-new": ("first", "second")}
+    headers.update(X_Keyword="value")
+    assert headers.get_all("x_keyword") == ["value"]
+
+    headers |= {"X-Tag": "union", "X-New": "new"}
+    assert headers == {
+        "x-tag": "union",
+        "x-other": "other",
+        "x-new": "new",
+        "x_keyword": "value",
+    }
+    assert headers.get_all("X-TAG") == ["union"]
+    assert headers.setdefault("X-OTHER", "ignored") == "other"
+    assert headers.setdefault("X-Default", "default") == "default"
+    assert headers.pop("X-TAG") == "union"
+    assert headers.get_all("x-tag") == []
+    assert headers.duplicates == {}
+    assert headers.pop("missing", "fallback") == "fallback"
+    headers.clear()
+    assert headers == {}
+    assert headers.items_multi() == []
+
+    read_only = Headers([("X-Tag", "one")], _read_only=True)
+    for operation in (
+        lambda: read_only.update({"X-Tag": "two"}),
+        lambda: read_only.__ior__({"X-Tag": "two"}),
+        lambda: read_only.setdefault("X-New", "new"),
+        lambda: read_only.pop("X-Tag"),
+        lambda: read_only.popitem(),
+        read_only.clear,
+    ):
+        with pytest.raises(TypeError, match="read-only"):
+            operation()
+
+
+def test_headers_copy_and_pickle_preserve_duplicates_and_mutability():
+    for headers in (
+        Headers([("X-Tag", "one"), ("x-tag", "two")]),
+        Headers([("X-Tag", "one"), ("x-tag", "two")], _read_only=True),
+    ):
+        for restored in (
+            copy.copy(headers),
+            copy.deepcopy(headers),
+            pickle.loads(pickle.dumps(headers)),
+        ):
+            assert isinstance(restored, Headers)
+            assert restored == headers
+            assert restored.items_multi() == headers.items_multi()
+            assert restored.get_all("X-TAG") == ["one", "two"]
+            assert restored.duplicates == {"x-tag": ("one", "two")}
+            assert restored._read_only is headers._read_only
+            if headers._read_only:
+                with pytest.raises(TypeError, match="read-only"):
+                    restored.add("X-New", "new")
+            else:
+                restored.add("X-New", "new")
+                assert headers.get_all("x-new") == []
 
 
 def test_request_raw_path_and_root_path_defaults():
@@ -2303,6 +2405,117 @@ async def test_mounted_streaming_body_uses_stripped_route_and_preserves_body():
         await running.stop()
 
 
+def _mounted_signal_apps() -> tuple[App, App, App, list[tuple[str, str, Request]]]:
+    """Build a three-level mount chain with identical signal registrations."""
+    root = App()
+    child = App()
+    leaf = App()
+    events: list[tuple[str, str, Request]] = []
+
+    for name, app in (("root", root), ("child", child), ("leaf", leaf)):
+
+        def started(request: Request, response: Response, name: str = name):
+            events.append((name, "started", request))
+            assert response.status_code == 200
+
+        def completed(request: Request, response: Response, name: str = name):
+            events.append((name, "completed", request))
+            assert response.status_code == 200
+
+        def disconnected(request: Request, name: str = name):
+            events.append((name, "disconnected", request))
+
+        app.on_response_started(started)
+        app.on_response_completed(completed)
+        app.on_client_disconnect(disconnected)
+
+    @leaf.get("/resource")
+    async def resource(request: Request):
+        return {"ok": True}
+
+    child.mount("/leaf", leaf)
+    root.mount("/child", child)
+    return root, child, leaf, events
+
+
+def test_mounted_response_signals_fire_once_with_each_apps_request():
+    root, child, leaf, events = _mounted_signal_apps()
+
+    @root.get("/outside")
+    async def outside(request: Request):
+        return {"ok": True}
+
+    async def run():
+        await root._handle_connection(
+            _mock_reader(b"GET /child/leaf/resource HTTP/1.1\r\nHost: test\r\n\r\n"),
+            _TrackingWriter(),
+        )
+        assert [(name, event) for name, event, _request in events] == [
+            ("root", "started"),
+            ("child", "started"),
+            ("leaf", "started"),
+            ("root", "completed"),
+            ("child", "completed"),
+            ("leaf", "completed"),
+        ]
+        requests = {
+            name: request for name, event, request in events if event == "started"
+        }
+        assert requests["root"].app is root
+        assert requests["child"].app is child
+        assert requests["leaf"].app is leaf
+        assert len({id(request) for request in requests.values()}) == 3
+        assert (requests["root"].path, requests["root"].root_path) == (
+            "/child/leaf/resource",
+            "",
+        )
+        assert (requests["child"].path, requests["child"].root_path) == (
+            "/leaf/resource",
+            "/child",
+        )
+        assert (requests["leaf"].path, requests["leaf"].root_path) == (
+            "/resource",
+            "/child/leaf",
+        )
+
+        events.clear()
+        await root._handle_connection(
+            _mock_reader(b"GET /outside HTTP/1.1\r\nHost: test\r\n\r\n"),
+            _TrackingWriter(),
+        )
+        assert [(name, event) for name, event, _request in events] == [
+            ("root", "started"),
+            ("root", "completed"),
+        ]
+
+    asyncio.run(run())
+
+
+def test_mounted_client_disconnect_signals_fire_once_with_each_request():
+    root, _child, _leaf, events = _mounted_signal_apps()
+
+    async def run():
+        await root._handle_connection(
+            _mock_reader(b"GET /child/leaf/resource HTTP/1.1\r\nHost: test\r\n\r\n"),
+            _DisconnectWriter(),
+        )
+        assert [(name, event) for name, event, _request in events] == [
+            ("root", "started"),
+            ("child", "started"),
+            ("leaf", "started"),
+            ("root", "disconnected"),
+            ("child", "disconnected"),
+            ("leaf", "disconnected"),
+        ]
+        requests = [request for _name, event, request in events if event == "started"]
+        disconnected = [
+            request for _name, event, request in events if event == "disconnected"
+        ]
+        assert disconnected == requests
+
+    asyncio.run(run())
+
+
 @pytest.mark.asyncio
 async def test_longest_mount_prefix_wins():
     root = App()
@@ -2340,6 +2553,347 @@ async def test_mount_prefix_validation():
             app.mount(prefix, App())
     with pytest.raises(TypeError):
         app.mount("/api", object())  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_mount_rejects_direct_and_indirect_cycles():
+    root = App()
+    child = App()
+    grandchild = App()
+
+    @grandchild.get("/health")
+    async def health(request: Request):
+        return {"ok": True}
+
+    with pytest.raises(ValueError, match="cycle"):
+        root.mount("/self", root)
+
+    root.mount("/child", child)
+    child.mount("/grandchild", grandchild)
+    with pytest.raises(ValueError, match="cycle"):
+        grandchild.mount("/root", root)
+    with pytest.raises(ValueError, match="cycle"):
+        child.mount("/root", root)
+
+    # Repeating an acyclic mount remains valid and still serves over TCP.
+    other = App()
+    other.mount("/child", child)
+    assert other._mounts[-1].app is child
+    running = await _composition_start(root)
+    try:
+        response = await _composition_request(root, "/child/grandchild/health")
+        assert response.status == 200
+        assert response.json() == {"ok": True}
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "framing",
+    [
+        b"Content-Length: 3\r\nContent-Length: 4\r\n",
+        b"Content-Length: 3\r\nContent-Length: 3\r\n",
+        b"Content-Length: 3, 3\r\n",
+        b"Content-Length: 3\r\nTransfer-Encoding: chunked\r\n",
+        b"Transfer-Encoding: chunked\r\nContent-Length: 3\r\n",
+    ],
+)
+async def test_ambiguous_request_framing_gets_400_before_body_read(framing):
+    app = App()
+    handled = False
+    rejections = []
+
+    @app.on_request_rejected
+    async def record(rejection):
+        rejections.append(rejection)
+
+    @app.post("/upload", stream_body=True)
+    async def upload(request: Request):
+        nonlocal handled
+        handled = True
+        return {"unexpected": True}
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(
+            b"POST /upload HTTP/1.1\r\nHost: test\r\n"
+            + framing
+            + b"\r\n"
+            + b"0\r\n\r\nGET /upload HTTP/1.1\r\nHost: test\r\n\r\n"
+        )
+        await writer.drain()
+        response = await _composition_read_response(reader)
+        assert response.status == 400
+        assert not handled
+        assert len(rejections) == 1
+        assert rejections[0].bytes_received == 0
+        assert await asyncio.wait_for(reader.read(), timeout=5) == b""
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("framing", "body", "reason", "bytes_received"),
+    [
+        (b"Transfer-Encoding: chunked\r\n", b"zz\r\n", "bad_request", 0),
+        (b"Content-Length: 10\r\n", b"abc", "incomplete_body", 3),
+    ],
+)
+async def test_malformed_streamed_body_matches_buffered_rejection(
+    framing, body, reason, bytes_received
+):
+    """Body parser failures use one rejection path in both body modes."""
+    app = App()
+    rejections = []
+
+    @app.on_request_rejected
+    async def record(rejection):
+        rejections.append(rejection)
+
+    @app.post("/buffered")
+    async def buffered(request: Request):
+        return {"body": request.body.decode()}
+
+    @app.post("/stream", stream_body=True)
+    async def streamed(request: Request):
+        async for _chunk in request.body_stream():
+            pass
+        return {"ok": True}
+
+    running = await _composition_start(app)
+    responses = {}
+    try:
+        for target in ("/buffered", "/stream"):
+            reader, writer = await asyncio.open_connection(app.host, app.port)
+            try:
+                writer.write(
+                    f"POST {target} HTTP/1.1\r\nHost: test\r\n".encode()
+                    + framing
+                    + b"Connection: close\r\n\r\n"
+                    + body
+                )
+                await writer.drain()
+                writer.write_eof()
+                responses[target] = await _composition_read_response(reader)
+                assert await asyncio.wait_for(reader.read(), timeout=5) == b""
+            finally:
+                writer.close()
+                await writer.wait_closed()
+    finally:
+        await running.stop()
+
+    assert responses["/buffered"].status == responses["/stream"].status == 400
+    assert responses["/buffered"].body == responses["/stream"].body
+    assert [
+        (rejection.status_code, rejection.reason, rejection.bytes_received)
+        for rejection in rejections
+    ] == [(400, reason, bytes_received)] * 2
+    assert [rejection.path for rejection in rejections] == ["/buffered", "/stream"]
+
+
+@pytest.mark.asyncio
+async def test_final_route_after_rewrite_and_mount_controls_body_mode():
+    root = App()
+    child = App()
+    observed = []
+
+    @root.before_request
+    async def rewrite(request: Request):
+        if request.path == "/buffered":
+            request.path = "/api/upload"
+        elif request.path == "/api/upload" and request.headers.get("x-rewrite"):
+            request.path = "/buffered"
+
+    @child.post("/upload", stream_body=True)
+    async def upload(request: Request):
+        first = await anext(request.body_stream())
+        observed.append(("stream", first))
+        return {"body": first.decode()}
+
+    @root.post("/buffered")
+    async def buffered(request: Request):
+        observed.append(("buffered", request.body))
+        return {"body": request.text()}
+
+    root.mount("/api", child)
+    running = await _composition_start(root)
+    try:
+        body = b"chosen after hooks"
+        response = await _composition_request(
+            root,
+            "/buffered",
+            method="POST",
+            headers=b"Content-Length: " + str(len(body)).encode() + b"\r\n",
+            body=body,
+        )
+        assert response.status == 200
+        assert response.json() == {"body": body.decode()}
+        assert observed == [("stream", body)]
+
+        response = await _composition_request(
+            root,
+            "/api/upload",
+            method="POST",
+            headers=(
+                b"Content-Length: "
+                + str(len(body)).encode()
+                + b"\r\nX-Rewrite: yes\r\n"
+            ),
+            body=body,
+        )
+        assert response.status == 200
+        assert observed[-1] == ("buffered", body)
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_before_request_short_circuit_uses_buffered_body_not_stream():
+    app = App()
+    observed = []
+
+    @app.before_request
+    async def reject(request: Request):
+        observed.append(("before", request.body))
+        return JSONResponse({"rejected": True}, status_code=403)
+
+    @app.after_request
+    async def observe(request: Request, response: Response):
+        observed.append(("after", request.body))
+
+    @app.post("/upload", stream_body=True)
+    async def upload(request: Request):
+        raise AssertionError("short-circuited handler ran")
+
+    running = await _composition_start(app)
+    try:
+        body = b"buffered for rejection"
+        response = await _composition_request(
+            app,
+            "/upload",
+            method="POST",
+            headers=b"Content-Length: " + str(len(body)).encode() + b"\r\n",
+            body=body,
+        )
+        assert response.status == 403
+        assert observed == [("before", b""), ("after", body)]
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_deadline_survives_cancellation_suppressing_handler():
+    app = App(shutdown_grace_timeout=0.1)
+    entered = asyncio.Event()
+    cancelled = asyncio.Event()
+    release = asyncio.Event()
+
+    @app.get("/stuck")
+    async def stuck(request: Request):
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            # Keep suppression active until cleanup; the old gather hangs here.
+            await release.wait()
+            return {"too_late": True}
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(b"GET /stuck HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        started = asyncio.get_running_loop().time()
+        app.shutdown()
+        await asyncio.wait_for(running.task, timeout=1)
+        elapsed = asyncio.get_running_loop().time() - started
+        assert cancelled.is_set()
+        assert elapsed < 0.8
+        assert await asyncio.wait_for(reader.read(), timeout=1) == b""
+    finally:
+        release.set()
+        writer.close()
+        await writer.wait_closed()
+        if not running.task.done():
+            running.task.cancel()
+        await asyncio.gather(running.task, return_exceptions=True)
+        pending = list(app._tasks)
+        if pending:
+            await asyncio.wait_for(
+                asyncio.gather(*pending, return_exceptions=True), timeout=1
+            )
+
+
+@pytest.mark.asyncio
+async def test_external_serve_cancellation_closes_active_socket_promptly():
+    app = App(shutdown_grace_timeout=30)
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    @app.get("/stuck")
+    async def stuck(request: Request):
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            await release.wait()
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(b"GET /stuck HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        running.task.cancel()
+        started = asyncio.get_running_loop().time()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(running.task, timeout=0.5)
+        assert asyncio.get_running_loop().time() - started < 0.5
+        assert await asyncio.wait_for(reader.read(), timeout=0.5) == b""
+    finally:
+        release.set()
+        writer.close()
+        await writer.wait_closed()
+        if not running.task.done():
+            running.task.cancel()
+        await asyncio.gather(running.task, return_exceptions=True)
+        pending = list(app._tasks)
+        if pending:
+            await asyncio.wait_for(
+                asyncio.gather(*pending, return_exceptions=True), timeout=1
+            )
+
+
+@pytest.mark.asyncio
+async def test_external_cancellation_does_not_wait_for_stuck_handler():
+    app = App(shutdown_grace_timeout=30)
+    task = asyncio.create_task(app._drain_connection_tasks())
+    release = asyncio.Event()
+
+    async def stuck():
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            await release.wait()
+
+    connection = asyncio.create_task(stuck())
+    app._tasks.add(connection)
+    await asyncio.sleep(0)
+    started = asyncio.get_running_loop().time()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, timeout=0.2)
+    assert asyncio.get_running_loop().time() - started < 0.2
+    assert connection.cancelled() or bool(getattr(connection, "cancelling", int)())
+    release.set()
+    await asyncio.gather(connection, return_exceptions=True)
 
 
 @pytest.mark.asyncio
@@ -2544,6 +3098,108 @@ async def test_serve_rejects_concurrent_start_on_same_app():
             await app.serve("127.0.0.1", 0)
     finally:
         await running.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signal semantics")
+async def test_public_serve_restores_previous_signal_handlers():
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+
+    def host_handler(signum, frame):
+        pass
+
+    app = App()
+    started = asyncio.Event()
+
+    async def run_server():
+        task = asyncio.create_task(
+            serve(app, "127.0.0.1", 0, on_started=lambda _app: started.set())
+        )
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert signal.getsignal(signal.SIGINT) is not host_handler
+        assert signal.getsignal(signal.SIGTERM) is not host_handler
+        app.shutdown()
+        await asyncio.wait_for(task, timeout=5)
+
+    try:
+        for sig in previous:
+            signal.signal(sig, host_handler)
+        await run_server()
+        assert signal.getsignal(signal.SIGINT) is host_handler
+        assert signal.getsignal(signal.SIGTERM) is host_handler
+    finally:
+        app.shutdown()
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signal semantics")
+async def test_public_serve_restores_handlers_when_started_callback_fails():
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+
+    def host_handler(signum, frame):
+        pass
+
+    app = App()
+
+    def fail_started(_app):
+        raise RuntimeError("started failed")
+
+    try:
+        for sig in previous:
+            signal.signal(sig, host_handler)
+        with pytest.raises(RuntimeError, match="started failed"):
+            await serve(app, "127.0.0.1", 0, on_started=fail_started)
+        assert signal.getsignal(signal.SIGINT) is host_handler
+        assert signal.getsignal(signal.SIGTERM) is host_handler
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signal semantics")
+async def test_public_serve_rolls_back_all_handlers_when_registration_fails(
+    monkeypatch,
+):
+    """A later registration failure restores every earlier host handler."""
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+
+    def host_handler(signum, frame):
+        pass
+
+    app = App()
+    loop = asyncio.get_running_loop()
+    real_add_signal_handler = loop.add_signal_handler
+    real_remove_signal_handler = loop.remove_signal_handler
+    removed = []
+
+    def fail_sigterm(sig, callback):
+        if sig == signal.SIGTERM:
+            raise RuntimeError("injected SIGTERM registration failure")
+        return real_add_signal_handler(sig, callback)
+
+    def track_removal(sig):
+        removed.append(sig)
+        return real_remove_signal_handler(sig)
+
+    try:
+        for sig in previous:
+            signal.signal(sig, host_handler)
+        with monkeypatch.context() as patches:
+            patches.setattr(loop, "add_signal_handler", fail_sigterm)
+            patches.setattr(loop, "remove_signal_handler", track_removal)
+            with pytest.raises(RuntimeError, match="injected SIGTERM"):
+                await serve(app, "127.0.0.1", 0)
+            assert removed == [signal.SIGTERM, signal.SIGINT]
+            assert signal.getsignal(signal.SIGINT) is host_handler
+            assert signal.getsignal(signal.SIGTERM) is host_handler
+    finally:
+        app.shutdown()
+        for sig, handler in previous.items():
+            loop.remove_signal_handler(sig)
+            signal.signal(sig, handler)
 
 
 @pytest.mark.parametrize("entrypoint", ["serve", "run"])

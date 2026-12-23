@@ -18,7 +18,7 @@ Requires Python 3.10+, zero external dependencies.
 
 from __future__ import annotations
 
-__version__ = "2026.12.18"
+__version__ = "2026.12.23"
 
 import argparse
 import ast

@@ -29,7 +29,6 @@ import contextlib
 import contextvars
 import json
 import logging
-import math
 import os
 import re
 import secrets
@@ -107,12 +106,23 @@ _SUBSCHEMA_LIST = frozenset({"allOf", "anyOf", "oneOf", "prefixItems"})
 _SUBSCHEMA_MAP = frozenset(
     {"$defs", "definitions", "dependentSchemas", "patternProperties"}
 )
+_REMOVED_MODERN_REQUESTS = frozenset(
+    {"ping", "resources/subscribe", "resources/unsubscribe", "logging/setLevel"}
+)
+_REMOVED_MODERN_NOTIFICATIONS = frozenset(
+    {
+        "notifications/initialized",
+        "notifications/progress",
+        "notifications/roots/list_changed",
+    }
+)
 _CACHEABLE_METHODS = frozenset(
     {
         "server/discover",
         "tools/list",
         "prompts/list",
         "resources/list",
+        "resources/read",
         "resources/templates/list",
     }
 )
@@ -219,6 +229,8 @@ class _InFlight:
     handler_task: asyncio.Task[Any] | None = None
     cancel_requested: bool = False
     cancellation_sent: bool = False
+    stdio_wrapper: bool = False
+    stdio_subscription: bool = False
 
 
 @dataclass
@@ -231,6 +243,7 @@ class _Session:
     created_at: float = field(default_factory=time.monotonic)
     last_used: float = field(default_factory=time.monotonic)
     queue: _MessageQueue = field(default_factory=lambda: _MessageQueue(maxsize=256))
+    stdio_delivery: Callable[[Mapping[str, Any]], bool] | None = None
     listeners: int = 0
     in_flight: dict[tuple[type, Any], _InFlight] = field(default_factory=dict)
 
@@ -774,6 +787,11 @@ class MCPServer:
                             )
                         else:
                             _validate_param_headers(schema, arguments, headers)
+            if protocol_version in MODERN_PROTOCOL_VERSIONS:
+                if is_notification and context.method in _REMOVED_MODERN_NOTIFICATIONS:
+                    return None
+                if not is_notification and context.method in _REMOVED_MODERN_REQUESTS:
+                    raise MCPError(METHOD_NOT_FOUND, "Method not found")
             token = _current_context.set(context)
             try:
                 if is_notification:
@@ -994,24 +1012,31 @@ class MCPServer:
     async def notify_session(
         self, session_id: str, message: Mapping[str, Any], *, owner: Any
     ) -> bool:
-        """Queue a notification only when *owner* matches the session binding."""
+        """Deliver a notification only when *owner* matches the session binding."""
         session = self.get_session(session_id, owner=owner)
         if session is None:
             return False
-        offered = _offer(session.queue, dict(message))
+        if session.stdio_delivery is not None:
+            offered = session.stdio_delivery(dict(message))
+        else:
+            offered = _offer(session.queue, dict(message))
         if not offered:
             self.terminate_session(session_id, owner=owner)
         return offered
 
     @staticmethod
-    def _cancel_session_work(session: _Session) -> None:
-        """Cancel and forget all request work owned by one logical session."""
-        for entry in list(session.in_flight.values()):
+    def _cancel_session_work(
+        session: _Session, *, graceful_subscriptions: bool = False
+    ) -> None:
+        """Cancel request work, optionally letting listen streams close gracefully."""
+        for key, entry in list(session.in_flight.items()):
+            if graceful_subscriptions and entry.stdio_subscription:
+                continue
             entry.cancel_requested = True
             target = entry.handler_task or entry.task
             if target is not None:
                 _cancel_task_once(target, entry)
-        session.in_flight.clear()
+            session.in_flight.pop(key, None)
 
     def _open_subscription(
         self, request_id: Any, notifications: Any
@@ -1063,12 +1088,12 @@ class MCPServer:
         if self._closed:
             return
         self._closed = True
-        for session in list(self._sessions.values()):
-            self._cancel_session_work(session)
-            _close_queue(session.queue)
-        self._sessions.clear()
         for queue in list(self._subscriptions):
             self._close_subscription(queue)
+        for session in list(self._sessions.values()):
+            self._cancel_session_work(session, graceful_subscriptions=True)
+            _close_queue(session.queue)
+        self._sessions.clear()
 
 
 def _reject_json_constant(value: str) -> Any:
@@ -1143,9 +1168,34 @@ def _cancel_in_flight(session: _Session, message: Mapping[str, Any]) -> None:
     if entry is None:
         return
     entry.cancel_requested = True
+    if (
+        entry.stdio_wrapper
+        and entry.handler_task is None
+        and entry.task is not None
+        and not entry.task.done()
+    ):
+        # A stdio wrapper cancelled before its first execution never reaches its
+        # finally block.  Retire only this entry; a done callback handles started
+        # wrappers and cannot remove a newer request that reuses the same ID.
+        if session.in_flight.get(key) is entry:
+            session.in_flight.pop(key, None)
     target = entry.handler_task or entry.task
     if target is not None:
         _cancel_task_once(target, entry)
+
+
+def _retire_in_flight(
+    session: _Session,
+    key: tuple[type, Any],
+    entry: _InFlight,
+    task: asyncio.Task[Any],
+) -> None:
+    """Remove one entry if it is still current, consuming wrapper failure."""
+    if not task.cancelled():
+        with contextlib.suppress(Exception):
+            task.exception()
+    if session.in_flight.get(key) is entry:
+        session.in_flight.pop(key, None)
 
 
 class _StdioConnection:
@@ -1166,6 +1216,7 @@ class _StdioConnection:
         self.writer = writer
         self.principal = principal
         self.pending = session.in_flight
+        session.stdio_delivery = self.emit_notification
         self.tasks: set[asyncio.Task[Any]] = set()
         self.work_tasks: set[asyncio.Task[Any]] = set()
         self.handler_tasks: set[asyncio.Task[Any]] = set()
@@ -1248,8 +1299,12 @@ class _StdioConnection:
 
     def emit(self, message: Mapping[str, Any]) -> None:
         """Enqueue without creating unbounded work; overflow closes the client."""
+        self.emit_notification(message)
+
+    def emit_notification(self, message: Mapping[str, Any]) -> bool:
+        """Offer output to this connection, reporting overflow or termination."""
         if self.output_closed or self.writer_failed:
-            return
+            return False
         try:
             self.output_queue.put_nowait(message)
         except asyncio.QueueFull:
@@ -1257,6 +1312,8 @@ class _StdioConnection:
             logger.error("Stdio output queue full; closing the connection")
             if self.main_task is not None:
                 self.main_task.cancel()
+            return False
+        return True
 
     def _signal_output_closed(self) -> None:
         self.output_closed = True
@@ -1270,11 +1327,17 @@ class _StdioConnection:
     async def run_request(
         self, message: Mapping[str, Any], key: tuple[type, Any], entry: _InFlight
     ) -> None:
-        handler_task = asyncio.create_task(
-            self.transport._handle_stdio_message(
+        if (
+            self.transport.modern
+            and self.transport._has_modern_meta(message)
+            and message.get("method") == "subscriptions/listen"
+        ):
+            coroutine = self._run_subscription(message)
+        else:
+            coroutine = self.transport._handle_stdio_message(
                 self.session, self.session_id, message, self.principal
             )
-        )
+        handler_task = asyncio.create_task(coroutine)
         # The protocol entry owns the actual user handler, not just this
         # response wrapper.  Cleanup can therefore cancel/detach the same task
         # through every path without losing the user's cancellation-suppression
@@ -1294,8 +1357,91 @@ class _StdioConnection:
         finally:
             if handler_task.done():
                 entry.handler_task = None
-            if self.pending.get(key) is entry:
-                self.pending.pop(key, None)
+
+    async def _run_subscription(
+        self, message: Mapping[str, Any]
+    ) -> dict[str, Any] | None:
+        """Serve one modern listen stream on the stdio response channel."""
+        params = message.get("params")
+        meta = params.get("_meta") if isinstance(params, Mapping) else None
+        version = (
+            meta.get(PROTOCOL_VERSION_META_KEY) if isinstance(meta, Mapping) else None
+        )
+        request_id = message.get("id")
+        try:
+            if not isinstance(version, str):
+                raise MCPError(
+                    HEADER_MISMATCH, "Modern requests require a protocol version"
+                )
+            context = self.server._context(
+                message,
+                protocol_version=version,
+                session_id=self.session_id,
+                principal=self.principal,
+                session=self.session,
+            )
+            self.server._validate_modern_meta(context)
+            notifications = (
+                params.get("notifications") if isinstance(params, Mapping) else None
+            )
+            queue, honored = self.server._open_subscription(request_id, notifications)
+        except MCPError as exc:
+            return _error(request_id, exc.code, exc.message, exc.data)
+        subscription_meta = {SUBSCRIPTION_ID_META_KEY: request_id}
+        unsubscribe: Callable[[], None] | None = None
+        cleaned = False
+        overflowed = False
+
+        def cleanup() -> None:
+            nonlocal cleaned, unsubscribe
+            if cleaned:
+                return
+            cleaned = True
+            self.server._close_subscription(queue)
+            callback, unsubscribe = unsubscribe, None
+            if callback is not None:
+                with contextlib.suppress(Exception):
+                    callback()
+
+        def deliver(event: Any) -> None:
+            nonlocal overflowed
+            notification = StreamableHTTPServer._subscription_notification(
+                event, honored, subscription_meta
+            )
+            if notification is not None and not _offer(queue, notification):
+                overflowed = True
+                cleanup()
+
+        if self.server.subscription_bus is not None:
+            try:
+                unsubscribe = self.server.subscription_bus.subscribe(deliver)
+            except Exception:
+                cleanup()
+                logger.exception("Stdio subscription setup failed")
+                return _error(request_id, INTERNAL_ERROR, "Internal error")
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                self.emit(item)
+            if overflowed:
+                self.emit(
+                    _notification(
+                        "notifications/cancelled",
+                        {
+                            "requestId": request_id,
+                            "reason": "Subscription backlog overflow",
+                        },
+                    )
+                )
+                return _error(
+                    request_id, INTERNAL_ERROR, "Subscription event backlog overflow"
+                )
+            result = self.server._modern_result(context, {"_meta": subscription_meta})
+            return _response(request_id, result)
+        finally:
+            cleanup()
 
     def start_request(self, message: Mapping[str, Any]) -> None:
         request_id = message["id"]
@@ -1309,9 +1455,19 @@ class _StdioConnection:
         if not self.work_slots_available():
             self.emit(_error(request_id, INTERNAL_ERROR, "Server is overloaded"))
             return
-        entry = _InFlight()
+        entry = _InFlight(
+            stdio_wrapper=True,
+            stdio_subscription=(
+                self.transport.modern
+                and self.transport._has_modern_meta(message)
+                and message.get("method") == "subscriptions/listen"
+            ),
+        )
         self.pending[key] = entry
         entry.task = self.spawn(self.run_request(message, key, entry), work=True)
+        entry.task.add_done_callback(
+            lambda completed: _retire_in_flight(self.session, key, entry, completed)
+        )
 
     async def dispatch(self, message: Any) -> None:
         if not isinstance(message, Mapping) or not _valid_envelope(message):
@@ -1530,18 +1686,39 @@ class _StdioConnection:
             failure = exc
         finally:
             self.output_closed = True
+            self.session.stdio_delivery = None
             self.server.terminate_session(self.session_id, owner=self.principal)
-            with contextlib.suppress(Exception):
-                self.writer.close()
-            with contextlib.suppress(Exception):
-                wait_closed = asyncio.ensure_future(self.writer.wait_closed())
-                _, pending = await asyncio.wait(
-                    {wait_closed}, timeout=self.transport.cleanup_timeout
-                )
-                for task in pending:
-                    _cancel_task_once(task)
+            await self._close_writer()
         if failure is not None:
             raise failure
+
+    async def _close_writer(self) -> None:
+        """Close the writer and consume bounded wait_closed completion."""
+        with contextlib.suppress(Exception):
+            self.writer.close()
+        try:
+            wait_closed = asyncio.ensure_future(self.writer.wait_closed())
+        except Exception:
+            return
+        try:
+            _, pending = await asyncio.wait(
+                {wait_closed}, timeout=self.transport.cleanup_timeout
+            )
+            for task in pending:
+                _cancel_task_once(task)
+            if pending:
+                _, pending = await asyncio.wait(
+                    pending, timeout=self.transport.cleanup_timeout
+                )
+        finally:
+            # Pipe transports may not implement wait_closed.  Consume completed
+            # failures and eventual detached failures without blocking forever.
+            if not wait_closed.done():
+                _cancel_task_once(wait_closed)
+            if wait_closed.done():
+                _consume_detached_exception(wait_closed)
+            else:
+                _detach_task(wait_closed)
 
 
 class StdioServer:
@@ -1824,13 +2001,33 @@ _MEDIA_RANGE = re.compile(
 )
 
 
+def _accept_values(headers: Mapping[str, str]) -> list[str]:
+    """Return every Accept field line in wire order when the mapping exposes it."""
+    get_all = getattr(headers, "get_all", None)
+    if get_all is not None:
+        values = list(get_all("accept"))
+        if values:
+            return values
+    items_multi = getattr(headers, "items_multi", None)
+    if items_multi is not None:
+        values = [value for name, value in items_multi() if name.lower() == "accept"]
+        if values:
+            return values
+    value = headers.get("accept")
+    return [value] if value is not None else []
+
+
+_QVALUE = re.compile(r"(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)")
+
+
 def _accept_quality(headers: Mapping[str, str], content_type: str) -> float:
     """Return the quality for *content_type*, honoring q=0 and specificity."""
     target = content_type.split(";", 1)[0].strip().lower()
     target_kind, _, target_subtype = target.partition("/")
     matches: list[tuple[int, float]] = []
     ranges: dict[tuple[str, str], float] = {}
-    for item in headers.get("accept", "").split(","):
+    items = (item for value in _accept_values(headers) for item in value.split(","))
+    for item in items:
         parts = [part.strip() for part in item.split(";")]
         match = _MEDIA_RANGE.fullmatch(parts[0].lower())
         if match is None:
@@ -1850,12 +2047,10 @@ def _accept_quality(headers: Mapping[str, str], content_type: str) -> float:
             if seen_q:
                 return 0.0
             seen_q = True
-            try:
-                quality = float(value.strip())
-            except ValueError:
+            text = value.strip()
+            if _QVALUE.fullmatch(text) is None:
                 return 0.0
-            if not math.isfinite(quality) or not 0.0 <= quality <= 1.0:
-                return 0.0
+            quality = float(text)
         range_key = (kind, subtype)
         if range_key in ranges and ranges[range_key] != quality:
             return 0.0
@@ -1917,26 +2112,14 @@ def _duplicate_header_error(request: Any) -> Any | None:
 
 
 def _close_queue(queue: _MessageQueue, *, discard_pending: bool = False) -> None:
-    """Close a queue, preserving its first frame and optionally dropping backlog."""
+    """Close a queue, draining normally or dropping backlog after overflow."""
     if queue._mcp_closed:
         return
     queue._mcp_closed = True
     if discard_pending:
         queue.discard_pending()
-    try:
+    with contextlib.suppress(asyncio.QueueFull):
         queue.put_nowait(None)
-    except asyncio.QueueFull:
-        first = (
-            queue._take_first() if queue._mcp_first is not _MCP_EMPTY else _MCP_EMPTY
-        )
-        try:
-            with contextlib.suppress(asyncio.QueueEmpty):
-                queue.get_nowait()
-        finally:
-            if first is not _MCP_EMPTY:
-                queue._mcp_first = first
-        with contextlib.suppress(asyncio.QueueFull):
-            queue.put_nowait(None)
 
 
 def _offer(queue: _MessageQueue, message: Any) -> bool:

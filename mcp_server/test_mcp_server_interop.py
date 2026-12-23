@@ -82,24 +82,37 @@ async def test_sibling_client_legacy_sse():
             assert result.structured_content["value"] == 8
 
 
-def _require_official_sdk():
-    """Skip only when a clean interpreter cannot import the official SDK."""
+def _official_env():
+    """Preserve external SDK paths while removing repository import paths."""
     import os
-    import subprocess
 
     env = dict(os.environ)
-    env["PYTHONPATH"] = ""
+    entries = []
+    for entry in env.get("PYTHONPATH", "").split(os.pathsep):
+        candidate = Path(entry or os.curdir).resolve()
+        if candidate == _ROOT or _ROOT in candidate.parents:
+            continue
+        if entry:
+            entries.append(entry)
+    env["PYTHONPATH"] = os.pathsep.join(entries)
+    return env
+
+
+def _require_official_sdk():
+    """Skip only when a clean interpreter cannot import the official SDK."""
+    import subprocess
+
     probe = subprocess.run(
         [
             sys.executable,
-            "-I",
             "-c",
             "from mcp import ClientSession; "
             "from mcp.client.session import ClientSession",
         ],
         capture_output=True,
         text=True,
-        env=env,
+        env=_official_env(),
+        cwd=_ROOT,
         check=False,
     )
     if probe.returncode != 0:
@@ -108,16 +121,12 @@ def _require_official_sdk():
 
 def _official_probe(source, *args):
     """Run an official SDK probe without the sibling mcp.py shadowing it."""
-    import os
     import subprocess
 
     _require_official_sdk()
-    env = dict(os.environ)
-    env["PYTHONPATH"] = ""
     process = subprocess.run(
         [
             sys.executable,
-            "-I",
             "-c",
             source,
             str(_HERE),
@@ -126,10 +135,47 @@ def _official_probe(source, *args):
         capture_output=True,
         text=True,
         timeout=20,
-        env=env,
+        env=_official_env(),
+        cwd=_ROOT,
         check=False,
     )
     assert process.returncode == 0, process.stderr
+
+
+def test_official_sdk_pythonpath_only_discovery_is_not_skipped(monkeypatch, tmp_path):
+    """Preserve non-repository SDK paths when user site is disabled."""
+    import os
+    import subprocess
+
+    _require_official_sdk()
+    sdk_root = Path(
+        subprocess.check_output(
+            [
+                sys.executable,
+                "-c",
+                "import mcp, pathlib; print(pathlib.Path(mcp.__file__).parent.parent)",
+            ],
+            text=True,
+            env=_official_env(),
+        ).strip()
+    )
+    monkeypatch.setenv("PYTHONNOUSERSITE", "1")
+    monkeypatch.setenv(
+        "PYTHONPATH",
+        os.pathsep.join([str(sdk_root), str(_ROOT / "mcp"), str(tmp_path)]),
+    )
+    env = _official_env()
+    assert str(sdk_root) in env["PYTHONPATH"].split(os.pathsep)
+    assert str(_ROOT / "mcp") not in env["PYTHONPATH"].split(os.pathsep)
+    assert str(tmp_path) in env["PYTHONPATH"].split(os.pathsep)
+    _official_probe(
+        """
+import mcp
+from pathlib import Path
+assert Path(mcp.__file__).is_file()
+from mcp import ClientSession
+"""
+    )
 
 
 def test_official_sdk_streamable_http_modern_and_handshake():
@@ -226,10 +272,15 @@ def test_official_sdk_stdio_handshake_and_modern():
     driver = """
 import asyncio, sys
 sys.path.insert(0, sys.argv[1])
-from mcp_server import MCPServer, StdioServer
+from mcp_server import MCPServer, StdioServer, InMemorySubscriptionBus
+bus = InMemorySubscriptionBus()
 async def list_tools(ctx, params):
     return {"tools": [{"name": "echo", "inputSchema": {"type": "object"}}]}
 async def call_tool(ctx, name, arguments):
+    if arguments["text"] == "publish":
+        await bus.publish(
+            {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+        )
     return {"content": [{"type": "text", "text": arguments["text"]}], "isError": False}
 async def main():
     loop = asyncio.get_running_loop()
@@ -240,7 +291,9 @@ async def main():
     )
     writer = asyncio.StreamWriter(writer_transport, writer_protocol, None, loop)
     server = MCPServer(
-        "official-stdio", version="1", list_tools=list_tools, call_tool=call_tool
+        "official-stdio", version="1", list_tools=list_tools, call_tool=call_tool,
+        subscription_bus=bus,
+        queue_size=int(sys.argv[3]) if len(sys.argv) > 3 else 256,
     )
     transport = StdioServer(server, modern=sys.argv[2] == "modern")
     task = asyncio.create_task(transport.serve(reader, writer))
@@ -257,13 +310,16 @@ asyncio.run(main())
 import asyncio, sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.client.subscriptions import listen
 async def main():
-    for modern in (False, True):
+    overflow = len(sys.argv) > 3 and sys.argv[3] == "overflow"
+    for modern in ((True,) if overflow else (False, True)):
         params = StdioServerParameters(
             command=sys.executable,
             args=[
                 "-I", "-c", sys.argv[2], sys.argv[1],
                 "modern" if modern else "handshake",
+                *(["1"] if overflow else []),
             ],
         )
         async with stdio_client(params) as (read, write):
@@ -278,6 +334,90 @@ async def main():
                 assert [tool.name for tool in tools.tools] == ["echo"]
                 result = await session.call_tool("echo", {"text": "hello"})
                 assert result.content[0].text == "hello"
+                if modern:
+                    from mcp.client.subscriptions import SubscriptionLost
+                    async with listen(session, tools_list_changed=True) as subscription:
+                        if overflow:
+                            await session.call_tool("echo", {"text": "publish"})
+                            await session.call_tool("echo", {"text": "publish"})
+                            try:
+                                await asyncio.wait_for(anext(subscription), timeout=3)
+                            except SubscriptionLost:
+                                pass
+                            else:
+                                raise AssertionError(
+                                    "overflow did not terminate subscription"
+                                )
+                        else:
+                            await session.call_tool("echo", {"text": "publish"})
+                            event = await asyncio.wait_for(
+                                anext(subscription), timeout=3
+                            )
+                            assert type(event).__name__ == "ToolsListChanged"
+                    tools = await session.list_tools()
+                    assert [tool.name for tool in tools.tools] == ["echo"]
+asyncio.run(main())
+"""
+    _official_probe(probe, driver)
+
+
+def test_official_sdk_stdio_subscription_overflow_terminates_promptly():
+    _require_official_sdk()
+    driver = """
+import asyncio, sys
+sys.path.insert(0, sys.argv[1])
+from mcp_server import MCPServer, StdioServer, InMemorySubscriptionBus
+bus = InMemorySubscriptionBus()
+async def list_tools(ctx, params):
+    return {"tools": [{"name": "echo", "inputSchema": {"type": "object"}}]}
+async def call_tool(ctx, name, arguments):
+    for listener in list(bus._listeners.values()):
+        listener({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+        listener({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+    return {"content": [{"type": "text", "text": "published"}], "isError": False}
+async def main():
+    loop = asyncio.get_running_loop()
+    reader = asyncio.StreamReader()
+    writer_transport, writer_protocol = await loop.connect_write_pipe(
+        asyncio.streams.FlowControlMixin, sys.stdout.buffer
+    )
+    writer = asyncio.StreamWriter(writer_transport, writer_protocol, None, loop)
+    server = MCPServer(
+        "official-overflow", list_tools=list_tools, call_tool=call_tool,
+        subscription_bus=bus, queue_size=1,
+    )
+    task = asyncio.create_task(StdioServer(server, modern=True).serve(reader, writer))
+    while True:
+        line = await loop.run_in_executor(None, sys.stdin.buffer.readline)
+        if not line:
+            reader.feed_eof()
+            break
+        reader.feed_data(line)
+    await task
+asyncio.run(main())
+"""
+    probe = """
+import asyncio, sys
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.client.subscriptions import listen, SubscriptionLost
+async def main():
+    params = StdioServerParameters(
+        command=sys.executable, args=["-I", "-c", sys.argv[2], sys.argv[1]]
+    )
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write, read_timeout_seconds=3) as session:
+            await session.discover()
+            async with listen(session, tools_list_changed=True) as subscription:
+                await session.call_tool("echo", {})
+                try:
+                    await asyncio.wait_for(anext(subscription), timeout=3)
+                except SubscriptionLost:
+                    pass
+                else:
+                    raise AssertionError("overflow left subscription blocked")
+            tools = await session.list_tools()
+            assert [tool.name for tool in tools.tools] == ["echo"]
 asyncio.run(main())
 """
     _official_probe(probe, driver)

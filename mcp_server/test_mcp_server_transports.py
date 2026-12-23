@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import http.client
 import json
+import os
+import select
 import socket
 import subprocess
 import sys
@@ -39,6 +42,7 @@ from mcp_server import (  # noqa: E402
     MCPServer,
     StdioServer,
     StreamableHTTPServer,
+    _accept_quality,
     _accepts,
     get_request_context,
 )
@@ -441,15 +445,23 @@ def test_legacy_disconnect_cleans_session():
         assert not transport._sessions
 
 
-def test_real_stdio_subprocess():
+def test_real_stdio_subprocess_and_notify_session():
     driver = """
 import asyncio, os, sys
 sys.path.insert(0, sys.argv[1])
 from mcp_server import MCPServer, StdioServer
-async def list_tools(ctx, params):
-    return {"tools": [{"name": "echo", "inputSchema": {"type": "object"}}]}
-async def call_tool(ctx, name, arguments):
-    return {"content": [{"type": "text", "text": arguments["text"]}], "isError": False}
+
+def make_handler(server):
+    async def call_tool(ctx, name, arguments):
+        delivered = await server.notify_session(
+            ctx.session_id,
+            {"jsonrpc": "2.0", "method": "notifications/custom"},
+            owner=ctx.principal,
+        )
+        assert delivered
+        return {"content": [{"type": "text", "text": "done"}], "isError": False}
+    return call_tool
+
 async def main():
     loop = asyncio.get_running_loop()
     reader = asyncio.StreamReader()
@@ -461,9 +473,8 @@ async def main():
         asyncio.streams.FlowControlMixin, os.fdopen(os.dup(1), "wb", buffering=0)
     )
     writer = asyncio.StreamWriter(write_transport, write_protocol, None, loop)
-    server = MCPServer(
-        "subprocess", version="1", list_tools=list_tools, call_tool=call_tool
-    )
+    server = MCPServer("subprocess", version="1")
+    server.call_tool = make_handler(server)
     await StdioServer(server).serve(reader, writer)
 asyncio.run(main())
 """
@@ -472,27 +483,176 @@ asyncio.run(main())
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        bufsize=0,
     )
     assert process.stdin and process.stdout and process.stderr
-    messages = [
-        rpc(
-            "initialize",
-            {
-                "protocolVersion": "2025-11-25",
-                "capabilities": {},
-                "clientInfo": {"name": "pipe", "version": "1"},
-            },
-        ),
-        {"jsonrpc": "2.0", "method": "notifications/initialized"},
-        rpc("tools/list", {}, 2),
-        rpc("tools/call", {"name": "echo", "arguments": {"text": "hello"}}, 3),
+    messages = initialized_messages() + [
+        rpc("tools/call", {"name": "echo", "arguments": {}}, 2)
     ]
-    payload = b"".join(json.dumps(message).encode() + b"\n" for message in messages)
-    stdout, stderr = process.communicate(payload, timeout=10)
-    assert process.returncode == 0, stderr.decode()
-    responses = [json.loads(line) for line in stdout.splitlines()]
-    assert [response["id"] for response in responses] == [1, 2, 3]
-    assert responses[-1]["result"]["content"][0]["text"] == "hello"
+    for message in messages:
+        process.stdin.write(json.dumps(message).encode() + b"\n")
+    process.stdin.flush()
+    responses = []
+    errors = bytearray()
+    output = bytearray()
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline and len(responses) < 3:
+        ready, _, _ = select.select([process.stdout, process.stderr], [], [], 0.1)
+        for stream in ready:
+            chunk = os.read(stream.fileno(), 65536)
+            if stream is process.stderr:
+                errors.extend(chunk)
+            else:
+                output.extend(chunk)
+        while b"\n" in output:
+            line, _, remainder = output.partition(b"\n")
+            output = bytearray(remainder)
+            responses.append(json.loads(line))
+    assert [m["id"] for m in responses if "id" in m] == [1, 2], (
+        responses,
+        bytes(errors).decode(),
+        process.poll(),
+    )
+    assert any(m.get("method") == "notifications/custom" for m in responses)
+    process.stdin.close()
+    assert process.wait(timeout=10) == 0, bytes(errors).decode()
+    assert process.stdout.read() == b""
+
+
+@pytest.mark.asyncio
+async def test_modern_stdio_subscription_events_cancellation_and_reuse():
+    bus = InMemorySubscriptionBus()
+    server = make_server(subscription_bus=bus)
+    reader = asyncio.StreamReader()
+    writer = MemoryWriter()
+    task = asyncio.create_task(StdioServer(server, modern=True).serve(reader, writer))
+    discover = rpc("server/discover", {"_meta": meta()}, 1)
+    reader.feed_data(json.dumps(discover).encode() + b"\n")
+    await wait_until(lambda: any(m.get("id") == 1 for m in writer.messages()))
+    listen_id = "listen-1"
+    listen = rpc(
+        "subscriptions/listen",
+        {"notifications": {"toolsListChanged": True}, "_meta": meta()},
+        listen_id,
+    )
+    reader.feed_data(json.dumps(listen).encode() + b"\n")
+    await wait_until(
+        lambda: any(
+            m.get("method") == "notifications/subscriptions/acknowledged"
+            for m in writer.messages()
+        )
+    )
+    await bus.publish({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+    await wait_until(
+        lambda: any(
+            m.get("method") == "notifications/tools/list_changed"
+            for m in writer.messages()
+        )
+    )
+    cancel = {
+        "jsonrpc": "2.0",
+        "method": "notifications/cancelled",
+        "params": {"requestId": listen_id, "_meta": meta()},
+    }
+    reader.feed_data(json.dumps(cancel).encode() + b"\n")
+    await wait_until(lambda: not server._subscriptions and not bus._listeners)
+    listed = rpc("tools/list", {"_meta": meta()}, 2)
+    reader.feed_data(json.dumps(listed).encode() + b"\n")
+    await wait_until(lambda: any(m.get("id") == 2 for m in writer.messages()))
+    reader.feed_eof()
+    await asyncio.wait_for(task, 2)
+    assert not any(m.get("id") == listen_id for m in writer.messages())
+    assert any(m.get("id") == 2 and "result" in m for m in writer.messages())
+
+
+@pytest.mark.asyncio
+async def test_modern_stdio_subscription_graceful_close_drains_and_finishes():
+    bus = InMemorySubscriptionBus()
+    server = make_server(subscription_bus=bus, queue_size=1)
+    reader = asyncio.StreamReader()
+    writer = MemoryWriter()
+    task = asyncio.create_task(StdioServer(server, modern=True).serve(reader, writer))
+    listen_id = "listen-graceful"
+    listen = rpc(
+        "subscriptions/listen",
+        {"notifications": {"toolsListChanged": True}, "_meta": meta()},
+        listen_id,
+    )
+    reader.feed_data(json.dumps(listen).encode() + b"\n")
+    await wait_until(
+        lambda: any(
+            m.get("method") == "notifications/subscriptions/acknowledged"
+            for m in writer.messages()
+        )
+    )
+    assert len(server._subscriptions) == 1
+    event = {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+    for listener in list(bus._listeners.values()):
+        listener(event)
+    await server.aclose()
+    await wait_until(lambda: any(m.get("id") == listen_id for m in writer.messages()))
+    reader.feed_eof()
+    await asyncio.wait_for(task, 2)
+    messages = writer.messages()
+    assert any(m.get("method") == "notifications/tools/list_changed" for m in messages)
+    final = next(m for m in messages if m.get("id") == listen_id)
+    assert final["result"]["resultType"] == "complete"
+    assert final["result"]["_meta"][SUBSCRIPTION_ID_META_KEY] == listen_id
+    assert not server._subscriptions and not bus._listeners
+
+
+@pytest.mark.asyncio
+async def test_modern_stdio_subscription_overflow_and_eof_cleanup():
+    bus = InMemorySubscriptionBus()
+    server = make_server(subscription_bus=bus, queue_size=1)
+    reader = asyncio.StreamReader()
+    writer = MemoryWriter()
+    transport = StdioServer(server, modern=True, eof_grace=0, cleanup_timeout=0.05)
+    task = asyncio.create_task(transport.serve(reader, writer))
+    listen_id = "listen-overflow"
+    listen = rpc(
+        "subscriptions/listen",
+        {"notifications": {"toolsListChanged": True}, "_meta": meta()},
+        listen_id,
+    )
+    reader.feed_data(json.dumps(listen).encode() + b"\n")
+    await wait_until(
+        lambda: any(
+            m.get("method") == "notifications/subscriptions/acknowledged"
+            for m in writer.messages()
+        )
+    )
+    event = {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+    for listener in list(bus._listeners.values()):
+        listener(event)
+        listener(event)
+    await wait_until(lambda: not server._subscriptions and not bus._listeners)
+    listed = rpc("tools/list", {"_meta": meta()}, 2)
+    reader.feed_data(json.dumps(listed).encode() + b"\n")
+    await wait_until(lambda: any(m.get("id") == 2 for m in writer.messages()))
+    cancelled = next(
+        m
+        for m in writer.messages()
+        if m.get("method") == "notifications/cancelled"
+        and m.get("params", {}).get("requestId") == listen_id
+    )
+    assert "overflow" in cancelled["params"]["reason"].lower()
+    overflow_response = next(m for m in writer.messages() if m.get("id") == listen_id)
+    assert overflow_response["error"]["code"] == INTERNAL_ERROR
+    assert "result" not in overflow_response
+
+    second_id = "listen-eof"
+    second = rpc(
+        "subscriptions/listen",
+        {"notifications": {"toolsListChanged": True}, "_meta": meta()},
+        second_id,
+    )
+    reader.feed_data(json.dumps(second).encode() + b"\n")
+    await wait_until(lambda: len(server._subscriptions) == 1)
+    reader.feed_eof()
+    await asyncio.wait_for(task, 2)
+    assert not server._subscriptions and not bus._listeners
+    assert not any(m.get("id") == second_id for m in writer.messages())
 
 
 @pytest.mark.asyncio
@@ -944,6 +1104,33 @@ async def test_modern_stdio_cancellation_is_connection_scoped():
 
 
 @pytest.mark.asyncio
+async def test_stdio_immediate_cancellation_cleans_pending_id_for_retry():
+    server = make_server()
+    reader = asyncio.StreamReader()
+    writer = MemoryWriter()
+    task = asyncio.create_task(StdioServer(server).serve(reader, writer))
+    for message in initialized_messages():
+        reader.feed_data(json.dumps(message).encode() + b"\n")
+    await wait_until(lambda: len(writer.messages()) == 1)
+    call = rpc("ping", {}, 7)
+    cancel = {
+        "jsonrpc": "2.0",
+        "method": "notifications/cancelled",
+        "params": {"requestId": 7},
+    }
+    reader.feed_data((json.dumps(call) + "\n" + json.dumps(cancel) + "\n").encode())
+    reader.feed_data(json.dumps(call).encode() + b"\n")
+    reader.feed_eof()
+
+    await asyncio.wait_for(task, 2)
+
+    responses = [m for m in writer.messages() if m.get("id") == 7]
+    assert len(responses) == 1
+    assert responses[0]["result"] == {}
+    assert server._sessions == {}
+
+
+@pytest.mark.asyncio
 async def test_stdio_rejects_duplicate_id_without_cancelling_original():
     release = asyncio.Event()
 
@@ -1059,6 +1246,164 @@ async def test_core_notify_session_requires_owner():
 
 
 @pytest.mark.asyncio
+async def test_graceful_subscription_close_drains_full_queue_before_eof():
+    from mcp_server import _close_queue
+
+    server = make_server(queue_size=1)
+    queue, _ = server._open_subscription(7, {})
+    acknowledgment = queue.get_nowait()
+    assert acknowledgment["method"] == "notifications/subscriptions/acknowledged"
+    buffered = {"jsonrpc": "2.0", "method": "notifications/buffered"}
+    assert queue.put_nowait(buffered) is None
+
+    _close_queue(queue)
+
+    assert await asyncio.wait_for(queue.get(), 0.2) == buffered
+    assert await asyncio.wait_for(queue.get(), 0.2) is None
+    await server.aclose()
+
+
+@pytest.mark.asyncio
+async def test_graceful_subscription_close_emits_buffered_event_and_final_result():
+    server = make_server(queue_size=1)
+    transport = StreamableHTTPServer(server)
+    with RunningApp(transport) as running:
+        method = "subscriptions/listen"
+        params = {"notifications": {}, "_meta": meta()}
+        connection = http.client.HTTPConnection("127.0.0.1", running.port, timeout=3)
+        connection.request(
+            "POST",
+            "/mcp",
+            body=json.dumps(rpc(method, params, 41)).encode(),
+            headers=modern_headers(method, params)
+            | {"Content-Type": "application/json"},
+        )
+        response = connection.getresponse()
+        assert response.status == 200
+        _, payload = await asyncio.to_thread(read_sse, response)
+        assert (
+            json.loads(payload)["method"] == "notifications/subscriptions/acknowledged"
+        )
+        queue = next(iter(server._subscriptions))
+        buffered = {
+            "jsonrpc": "2.0",
+            "method": "notifications/tools/list_changed",
+            "params": {"_meta": {SUBSCRIPTION_ID_META_KEY: 41}},
+        }
+        queue.put_nowait(buffered)
+
+        await server.aclose()
+
+        _, payload = await asyncio.to_thread(read_sse, response)
+        assert json.loads(payload) == buffered
+        _, payload = await asyncio.to_thread(read_sse, response)
+        assert json.loads(payload)["id"] == 41
+        assert "result" in json.loads(payload)
+        assert await asyncio.to_thread(response.read) == b""
+        connection.close()
+
+
+@pytest.mark.asyncio
+async def test_subscription_overflow_discards_backlog_without_final_result():
+    bus = InMemorySubscriptionBus()
+    server = make_server(subscription_bus=bus, queue_size=1)
+    transport = StreamableHTTPServer(server)
+    with RunningApp(transport) as running:
+        method = "subscriptions/listen"
+        params = {
+            "notifications": {"toolsListChanged": True},
+            "_meta": meta(),
+        }
+        connection = http.client.HTTPConnection("127.0.0.1", running.port, timeout=3)
+        connection.request(
+            "POST",
+            "/mcp",
+            body=json.dumps(rpc(method, params, 41)).encode(),
+            headers=modern_headers(method, params)
+            | {"Content-Type": "application/json"},
+        )
+        response = connection.getresponse()
+        assert response.status == 200
+        _, payload = await asyncio.to_thread(read_sse, response)
+        assert (
+            json.loads(payload)["method"] == "notifications/subscriptions/acknowledged"
+        )
+        queue = next(iter(server._subscriptions))
+        queue.put_nowait(
+            {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+        )
+
+        await bus.publish(
+            {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+        )
+
+        assert queue._mcp_closed
+        assert await asyncio.to_thread(response.read) == b""
+        connection.close()
+
+
+@pytest.mark.asyncio
+async def test_core_notify_session_stdio_overflow_returns_false_and_terminates():
+    server = make_server()
+    reader = asyncio.StreamReader()
+    writer = MemoryWriter()
+    writer.block_drain = True
+    transport = StdioServer(server, max_pending_writes=1)
+    task = asyncio.create_task(transport.serve(reader, writer, principal="alice"))
+    for message in initialized_messages():
+        reader.feed_data(json.dumps(message).encode() + b"\n")
+    await asyncio.wait_for(writer.drain_started.wait(), 1)
+    session_id = next(iter(server._sessions))
+    notification = {"jsonrpc": "2.0", "method": "notifications/custom"}
+
+    assert not await server.notify_session(session_id, notification, owner="bob")
+    assert await server.notify_session(session_id, notification, owner="alice")
+    assert not await server.notify_session(session_id, notification, owner="alice")
+    assert session_id not in server._sessions
+
+    writer.drain_release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, 2)
+    assert writer.closed
+
+
+@pytest.mark.asyncio
+async def test_real_pipe_writer_wait_closed_failure_is_retrieved():
+    loop = asyncio.get_running_loop()
+    contexts = []
+    previous_handler = loop.get_exception_handler()
+    loop.set_exception_handler(lambda _loop, context: contexts.append(context))
+    read_fd, write_fd = os.pipe()
+    try:
+        write_transport, write_protocol = await loop.connect_write_pipe(
+            asyncio.streams.FlowControlMixin,
+            os.fdopen(write_fd, "wb", buffering=0),
+        )
+        writer = asyncio.StreamWriter(write_transport, write_protocol, None, loop)
+        with pytest.raises(NotImplementedError):
+            await writer.wait_closed()
+        reader = asyncio.StreamReader()
+        reader.feed_eof()
+
+        await asyncio.wait_for(
+            StdioServer(make_server(), cleanup_timeout=0.05).serve(reader, writer),
+            1,
+        )
+        await asyncio.sleep(0)
+        gc.collect()
+        await asyncio.sleep(0)
+
+        assert not [
+            context
+            for context in contexts
+            if context.get("message") == "Task exception was never retrieved"
+        ]
+    finally:
+        loop.set_exception_handler(previous_handler)
+        os.close(read_fd)
+
+
+@pytest.mark.asyncio
 async def test_subscription_queue_overflow_preserves_ack_and_closes_promptly():
     from mcp_server import _offer
 
@@ -1110,6 +1455,58 @@ def test_subscription_accepts_sse_only_and_honors_q_zero():
             modern_headers("tools/list") | {"Accept": "not-a-media-range"},
         )
         assert status == 406
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_repeated_accept_lines_are_combined_in_wire_order(reverse):
+    transport = StreamableHTTPServer(make_server())
+    accepts = ["application/json", "text/event-stream"]
+    if reverse:
+        accepts.reverse()
+    with RunningApp(transport) as running:
+        body = json.dumps(rpc("tools/list", {"_meta": meta()})).encode()
+        headers = modern_headers("tools/list")
+        headers.pop("Accept")
+        lines = [
+            "POST /mcp HTTP/1.1",
+            "Host: 127.0.0.1",
+            *(f"Accept: {value}" for value in accepts),
+            *(f"{name}: {value}" for name, value in headers.items()),
+            "Content-Type: application/json",
+            f"Content-Length: {len(body)}",
+            "Connection: close",
+            "",
+            "",
+        ]
+        request = "\r\n".join(lines).encode() + body
+        with socket.create_connection(("127.0.0.1", running.port), timeout=3) as sock:
+            sock.sendall(request)
+            response = b""
+            while chunk := sock.recv(4096):
+                response += chunk
+        assert response.startswith(b"HTTP/1.1 200"), response[:500]
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["0", "0.", "0.0", "0.125", "0.999", "1", "1.", "1.0", "1.000"],
+)
+def test_accept_qvalue_accepts_rfc_boundaries(value):
+    quality = _accept_quality(
+        {"accept": f"application/json;q={value}"}, "application/json"
+    )
+    assert quality == float(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [".5", "00.5", "+0.5", "1e-1", "0.1234", "1.0000", "-0", "2"],
+)
+def test_accept_qvalue_rejects_non_rfc_syntax(value):
+    assert (
+        _accept_quality({"accept": f"application/json;q={value}"}, "application/json")
+        == 0
+    )
 
 
 def test_non_finite_accept_quality_is_rejected():

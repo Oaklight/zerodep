@@ -18,6 +18,7 @@ from mcp_server import (  # noqa: E402
     HANDSHAKE_PROTOCOL_VERSIONS,
     LATEST_PROTOCOL_VERSION,
     LEGACY_PROTOCOL_VERSION,
+    METHOD_NOT_FOUND,
     PROTOCOL_VERSION_META_KEY,
     LegacySSEServer,
     MCPServer,
@@ -82,6 +83,152 @@ async def test_modern_discover_list_and_call():
         )
         assert response["result"]
         assert "error" not in response
+    await server.aclose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "method",
+    ["ping", "resources/subscribe", "resources/unsubscribe", "logging/setLevel"],
+)
+async def test_modern_removed_requests_fail_before_registered_dispatch(method):
+    calls = []
+
+    async def handler(ctx, params):
+        calls.append(method)
+        return {"ok": True}
+
+    server = make_server()
+    server.register_handler(method, handler)
+    response = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": method,
+            "params": {"_meta": modern_meta()},
+        },
+        protocol_version=LATEST_PROTOCOL_VERSION,
+    )
+    assert response["error"]["code"] == METHOD_NOT_FOUND
+    assert calls == []
+
+    handshake = await server.handle_message(
+        {"jsonrpc": "2.0", "id": 2, "method": method, "params": {}},
+        protocol_version=LEGACY_PROTOCOL_VERSION,
+    )
+    if method == "ping":
+        assert handshake["result"] == {}
+        assert calls == []
+    else:
+        assert handshake["result"] == {"ok": True}
+        assert calls == [method]
+    await server.aclose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "method",
+    [
+        "notifications/initialized",
+        "notifications/progress",
+        "notifications/roots/list_changed",
+    ],
+)
+async def test_modern_removed_notifications_drop_but_cancelled_dispatches(method):
+    calls = []
+
+    async def handler(ctx, params):
+        calls.append(ctx.method)
+
+    server = make_server()
+    server.register_notification_handler(method, handler)
+    server.register_notification_handler("notifications/cancelled", handler)
+    response = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": {"_meta": modern_meta()},
+        },
+        protocol_version=LATEST_PROTOCOL_VERSION,
+    )
+    assert response is None
+    assert calls == []
+
+    cancelled = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "method": "notifications/cancelled",
+            "params": {"requestId": 1, "_meta": modern_meta()},
+        },
+        protocol_version=LATEST_PROTOCOL_VERSION,
+    )
+    assert cancelled is None
+    assert calls == ["notifications/cancelled"]
+    await server.aclose()
+
+
+@pytest.mark.asyncio
+async def test_handshake_subscription_listen_remains_method_not_found():
+    server = make_server()
+    response = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "subscriptions/listen",
+            "params": {"notifications": {}},
+        },
+        protocol_version=LEGACY_PROTOCOL_VERSION,
+    )
+    assert response["error"]["code"] == METHOD_NOT_FOUND
+    await server.aclose()
+
+
+@pytest.mark.asyncio
+async def test_resources_read_cache_defaults_explicit_values_and_handshake():
+    async def read_resource(ctx, params):
+        return {"contents": [], "ttlMs": 12, "cacheScope": "public"}
+
+    server = make_server()
+    server.register_handler("resources/read", read_resource)
+    modern = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "resources/read",
+            "params": {"uri": "test:resource", "_meta": modern_meta()},
+        },
+        protocol_version=LATEST_PROTOCOL_VERSION,
+    )
+    assert modern["result"]["ttlMs"] == 12
+    assert modern["result"]["cacheScope"] == "public"
+
+    async def defaults(ctx, params):
+        return {"contents": []}
+
+    server.register_handler("resources/read", defaults)
+    modern = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "resources/read",
+            "params": {"uri": "test:resource", "_meta": modern_meta()},
+        },
+        protocol_version=LATEST_PROTOCOL_VERSION,
+    )
+    assert modern["result"]["ttlMs"] == 0
+    assert modern["result"]["cacheScope"] == "private"
+
+    handshake = await server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "resources/read",
+            "params": {"uri": "test:resource"},
+        },
+        protocol_version=LEGACY_PROTOCOL_VERSION,
+    )
+    assert "ttlMs" not in handshake["result"]
+    assert "cacheScope" not in handshake["result"]
     await server.aclose()
 
 

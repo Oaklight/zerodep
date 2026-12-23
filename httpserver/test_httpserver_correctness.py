@@ -21,6 +21,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "httpclient"))
 
+import httpserver
 from httpclient import delete, get, patch, post, put
 from httpserver import (
     App,
@@ -2862,6 +2863,102 @@ async def test_before_request_short_circuit_uses_buffered_body_not_stream():
 
 
 @pytest.mark.asyncio
+async def test_before_request_sees_preloaded_buffered_body():
+    app = App()
+    observed = []
+
+    @app.before_request
+    async def observe(request: Request):
+        observed.append(request.body)
+
+    @app.post("/upload")
+    async def upload(request: Request):
+        return {"body": request.body.decode()}
+
+    running = await _composition_start(app)
+    try:
+        response = await _composition_request(
+            app,
+            "/upload",
+            method="POST",
+            headers=b"Content-Length: 7\r\n",
+            body=b"payload",
+        )
+        assert response.status == 200
+        assert observed == [b"payload"]
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stream_body", [False, True])
+async def test_overlong_decimal_content_length_gets_controlled_413(stream_body):
+    app = App(max_body_size=10)
+    rejections = []
+
+    @app.on_request_rejected
+    async def record(rejection):
+        rejections.append(rejection)
+
+    @app.post("/upload", stream_body=stream_body)
+    async def upload(request: Request):
+        raise AssertionError("overlong Content-Length reached the handler")
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(
+            b"POST /upload HTTP/1.1\r\nHost: test\r\nContent-Length: "
+            + b"9" * 4301
+            + b"\r\n\r\n"
+        )
+        await writer.drain()
+        response = await _composition_read_response(reader)
+        assert response.status == 413
+        assert len(rejections) == 1
+        assert rejections[0].reason == "too_large"
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stream_body", [False, True])
+async def test_overlong_chunk_size_line_gets_controlled_400(stream_body):
+    app = App()
+    rejections = []
+
+    @app.on_request_rejected
+    async def record(rejection):
+        rejections.append(rejection)
+
+    @app.post("/upload", stream_body=stream_body)
+    async def upload(request: Request):
+        if stream_body:
+            async for _chunk in request.body_stream():
+                pass
+        return {"unexpected": True}
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(
+            b"POST /upload HTTP/1.1\r\nHost: test\r\n"
+            b"Transfer-Encoding: chunked\r\n\r\n" + b"1" * 65537 + b"\r\n"
+        )
+        await writer.drain()
+        response = await _composition_read_response(reader)
+        assert response.status == 400
+        assert len(rejections) == 1
+        assert rejections[0].reason == "bad_request"
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
 async def test_shutdown_deadline_survives_cancellation_suppressing_handler():
     app = App(shutdown_grace_timeout=0.1)
     entered = asyncio.Event()
@@ -3348,6 +3445,344 @@ else:
     )
     assert completed.returncode == 0, completed.stderr
     assert int(completed.stdout.strip()) > 0
+
+
+@pytest.mark.asyncio
+async def test_streaming_disconnect_bounds_cancellation_resistant_cleanup():
+    cancelled = asyncio.Event()
+    release_cleanup = asyncio.Event()
+    generator_closed = asyncio.Event()
+    background_started = asyncio.Event()
+    release_background = asyncio.Event()
+    background_closed = asyncio.Event()
+
+    class ClosingWriter(_TrackingWriter):
+        closing = False
+
+        def is_closing(self):
+            return self.closing
+
+    writer = ClosingWriter()
+
+    async def generate():
+        try:
+            yield b"first"
+            writer.closing = True
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            await release_cleanup.wait()
+            raise
+        finally:
+            generator_closed.set()
+
+    async def background():
+        background_started.set()
+        try:
+            await release_background.wait()
+        finally:
+            background_closed.set()
+
+    response = StreamingResponse(
+        generate(),
+        background=background,
+        disconnect_check_interval=0.01,
+        disconnect_cleanup_timeout=0.05,
+    )
+    started = asyncio.get_running_loop().time()
+    with pytest.raises(BrokenPipeError):
+        await response._write(writer)
+    elapsed = asyncio.get_running_loop().time() - started
+    assert cancelled.is_set()
+    assert background_started.is_set()
+    assert elapsed < 0.3
+    release_cleanup.set()
+    release_background.set()
+    await asyncio.wait_for(generator_closed.wait(), timeout=1)
+    await asyncio.wait_for(background_closed.wait(), timeout=1)
+
+
+@pytest.mark.asyncio
+async def test_detached_anext_late_yield_is_closed_exactly_once():
+    writer = _TrackingWriter()
+    writer.closing = False
+    writer.is_closing = lambda: writer.closing
+    release = asyncio.Event()
+    finalized = asyncio.Event()
+    events = []
+
+    async def generate():
+        try:
+            yield b"first"
+            writer.closing = True
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            events.append("cancelled")
+            await release.wait()
+            events.append("late-yield")
+            yield b"late"
+        finally:
+            events.append("finally")
+            finalized.set()
+
+    response = StreamingResponse(
+        generate(), disconnect_check_interval=0.01, disconnect_cleanup_timeout=0.03
+    )
+    with pytest.raises(BrokenPipeError):
+        await response._write(writer)
+    assert events == ["cancelled"]
+    release.set()
+    await asyncio.wait_for(finalized.wait(), timeout=1)
+    assert events == ["cancelled", "late-yield", "finally"]
+
+
+@pytest.mark.asyncio
+async def test_direct_opted_in_route_disconnects_during_blocking_before_hook():
+    app = App(shutdown_grace_timeout=0.2)
+    entered = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    @app.before_request
+    async def block(request: Request):
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    @app.post("/upload", disconnect_on_eof=True, disconnect_check_interval=0.01)
+    async def upload(request: Request):
+        return {"ok": True}
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(
+            b"POST /upload HTTP/1.1\r\nHost: test\r\nContent-Length: 0\r\n\r\n"
+        )
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        writer.write_eof()
+        await asyncio.wait_for(cancelled.wait(), timeout=1)
+        assert await asyncio.wait_for(reader.read(), timeout=1) == b""
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_initial_opt_in_rewritten_to_final_mounted_opt_out_keeps_half_close():
+    root = App()
+    child = App()
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    cancelled = asyncio.Event()
+    finished = asyncio.Event()
+
+    @root.before_request
+    async def rewrite(request: Request):
+        if request.path == "/initial":
+            request.path = "/api/final"
+
+    @root.post("/initial", disconnect_on_eof=True, disconnect_check_interval=0.01)
+    async def initial(request: Request):
+        raise AssertionError("initial handler ran")
+
+    @child.before_request
+    async def hold(request: Request):
+        entered.set()
+        try:
+            await release.wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    @child.post("/final")
+    async def final(request: Request):
+        finished.set()
+        return {"ok": True}
+
+    root.mount("/api", child)
+    running = await _composition_start(root)
+    reader, writer = await asyncio.open_connection(root.host, root.port)
+    try:
+        writer.write(
+            b"POST /initial HTTP/1.1\r\nHost: test\r\nContent-Length: 0\r\n\r\n"
+        )
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        writer.write_eof()
+        await asyncio.sleep(0.1)
+        assert not cancelled.is_set()
+        release.set()
+        response = await _composition_read_response(reader)
+        assert response.status == 200
+        assert response.json() == {"ok": True}
+        assert finished.is_set()
+        assert not cancelled.is_set()
+    finally:
+        release.set()
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_mounted_disconnect_policy_and_half_close_over_real_socket():
+    root = App()
+    child = App()
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+    release = asyncio.Event()
+
+    @child.post(
+        "/events",
+        disconnect_on_eof=True,
+        disconnect_check_interval=0.01,
+        disconnect_cleanup_timeout=0.03,
+    )
+    async def events(request: Request):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            await release.wait()
+            raise
+        return {"unreachable": True}
+
+    @child.get("/half-close")
+    async def half_close(request: Request):
+        await asyncio.sleep(0.05)
+        return {"finished": True}
+
+    root.mount("/api", child)
+    running = await _composition_start(root)
+    writer = None
+    try:
+        reader, writer = await asyncio.open_connection(root.host, root.port)
+        writer.write(
+            b"POST /api/events HTTP/1.1\r\nHost: test\r\nContent-Length: 0\r\n\r\n"
+        )
+        await writer.drain()
+        await asyncio.wait_for(started.wait(), timeout=1)
+        writer.close()
+        await writer.wait_closed()
+        writer = None
+        await asyncio.wait_for(cancelled.wait(), timeout=1)
+
+        reader, writer = await asyncio.open_connection(root.host, root.port)
+        writer.write(b"GET /api/half-close HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        writer.write_eof()
+        response = await _composition_read_response(reader)
+        assert response.status == 200
+        assert response.json() == {"finished": True}
+    finally:
+        release.set()
+        if writer is not None:
+            writer.close()
+            await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_short_circuit_drain_returns_when_source_resists_cancellation():
+    app = App()
+    release = asyncio.Event()
+    installed = asyncio.Event()
+    observed = []
+    original_iter = httpserver._iter_exact_body
+
+    def resistant_iter(*args, **kwargs):
+        async def generate():
+            try:
+                yield b"abc"
+                installed.set()
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                await release.wait()
+                raise
+
+        return generate()
+
+    httpserver._iter_exact_body = resistant_iter
+
+    @app.before_request
+    async def short(request: Request):
+        observed.append(("before", request.body))
+        return {"rejected": True}
+
+    @app.after_request
+    async def after(request: Request, response: Response):
+        observed.append(("after", request.body))
+
+    @app.post("/upload", stream_body=True)
+    async def upload(request: Request):
+        raise AssertionError("handler ran")
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(
+            b"POST /upload HTTP/1.1\r\nHost: test\r\nContent-Length: 10\r\n\r\nabc"
+        )
+        await writer.drain()
+        await asyncio.wait_for(installed.wait(), timeout=1)
+        started = asyncio.get_running_loop().time()
+        response = await _composition_read_response(reader)
+        elapsed = asyncio.get_running_loop().time() - started
+        assert response.status == 200
+        assert 1.8 <= elapsed < 3.0
+        assert observed == [("before", b""), ("after", b"abc")]
+    finally:
+        release.set()
+        httpserver._iter_exact_body = original_iter
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_external_cancellation_closes_active_stream_generator():
+    app = App()
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+    closed = asyncio.Event()
+
+    @app.get("/stream")
+    async def stream(request: Request):
+        async def generate():
+            try:
+                yield b"first"
+                started.set()
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+            finally:
+                closed.set()
+
+        return StreamingResponse(generate(), disconnect_check_interval=0.01)
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(b"GET /stream HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        await asyncio.wait_for(started.wait(), timeout=1)
+        running.task.cancel()
+        await asyncio.gather(running.task, return_exceptions=True)
+        await asyncio.wait_for(cancelled.wait(), timeout=1)
+        await asyncio.wait_for(closed.wait(), timeout=1)
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        if not running.task.done():
+            running.task.cancel()
+            await asyncio.gather(running.task, return_exceptions=True)
 
 
 def test_blocking_run_in_thread_shuts_down_without_signal_registration():

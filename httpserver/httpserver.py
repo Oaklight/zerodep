@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.10.0"
+# version = "0.10.1"
 # deps = []
 # tier = "subsystem"
 # category = "network"
@@ -152,6 +152,7 @@ _T = TypeVar("_T")
 # a streaming generator.  Only matters when the generator is blocked on
 # slow upstream I/O; fast generators never hit the timeout.
 _STREAMING_DISCONNECT_CHECK_INTERVAL: float = 30.0
+_STREAMING_DISCONNECT_CLEANUP_TIMEOUT: float = 1.0
 
 # Chunks at or below this size are framed (size line, payload, CRLF) in a
 # single transport write.  An idle transport issues a syscall per write, and
@@ -920,6 +921,90 @@ def _write_chunk_frame(writer: asyncio.StreamWriter, chunk: bytes) -> None:
     writer.write(b"\r\n")
 
 
+class _StreamingCleanup:
+    """Bound stream cleanup and finalize a detached generator exactly once."""
+
+    def __init__(self, timeout: float) -> None:
+        self.next_task: asyncio.Task[Any] | None = None
+        self.timeout = max(0, timeout)
+        self.deadline: float | None = None
+        self.generator: AsyncIterator[Any] | None = None
+        self.close_started = False
+        self.close_task: asyncio.Task[Any] | None = None
+
+    def _remaining(self) -> float:
+        if self.deadline is None:
+            return self.timeout
+        return max(0, self.deadline - asyncio.get_running_loop().time())
+
+    def _start(self) -> None:
+        if self.deadline is None:
+            self.deadline = asyncio.get_running_loop().time() + self.timeout
+
+    async def _wait(self, task: asyncio.Task[Any]) -> bool:
+        """Wait without cancelling *task* or changing its completion callbacks."""
+        self._start()
+        await asyncio.wait({task}, timeout=self._remaining())
+        return task.done()
+
+    def _close_generator(self) -> None:
+        """Start generator aclose once, including after a detached __anext__."""
+        if self.close_started or self.generator is None:
+            return
+        aclose = getattr(self.generator, "aclose", None)
+        if aclose is None:
+            return
+        self.close_started = True
+        try:
+            self.close_task = asyncio.ensure_future(aclose())
+            self.close_task.add_done_callback(_consume_task_exception)
+        except Exception:
+            logger.debug("Generator aclose failed", exc_info=True)
+
+    def _next_done(self, task: asyncio.Task[Any]) -> None:
+        """Finalize after a detached __anext__ finishes, then consume its result."""
+        _consume_task_exception(task)
+        self._close_generator()
+
+    async def cancel_next(self) -> bool:
+        """Cancel the active __anext__ once; return whether it finished."""
+        task = self.next_task
+        self.next_task = None
+        if task is None:
+            return True
+        if not task.done():
+            task.cancel()
+        # Attach finalization before the first await so external cancellation
+        # cannot leave a detached __anext__ without an owner.
+        task.add_done_callback(self._next_done)
+        return await self._wait(task)
+
+    async def run(self, awaitable: Any, description: str) -> None:
+        """Run one cleanup awaitable within the shared deadline."""
+        task = asyncio.ensure_future(awaitable)
+        task.add_done_callback(_consume_task_exception)
+        if await self._wait(task):
+            return
+        logger.warning("Detached cancellation-resistant %s", description)
+
+    async def finish(self, generator: AsyncIterator[Any], background: Any) -> None:
+        """Clean up in order without closing a generator concurrently."""
+        self._start()
+        self.generator = generator
+        generator_running = not await self.cancel_next()
+        if not generator_running:
+            self._close_generator()
+            if self.close_task is not None:
+                await self._wait(self.close_task)
+        if background is not None:
+            try:
+                result = background()
+                if inspect.isawaitable(result):
+                    await self.run(result, "background callback")
+            except Exception:
+                logger.warning("Background callback failed", exc_info=True)
+
+
 class StreamingResponse:
     """HTTP response streamed from an async generator.
 
@@ -946,6 +1031,9 @@ class StreamingResponse:
             half-closing clients keep receiving the stream; enable it when
             clients never half-close (browsers and common HTTP libraries)
             to tear down a generator whose upstream never yields again.
+        disconnect_cleanup_timeout: Seconds allowed for generator and
+            background cleanup after disconnect or cancellation. The final
+            route's value is used when this is omitted.
     """
 
     __slots__ = (
@@ -957,6 +1045,7 @@ class StreamingResponse:
         "_cookie_headers",
         "_disconnect_check_interval",
         "_disconnect_on_eof",
+        "_disconnect_cleanup_timeout",
     )
 
     def __init__(
@@ -968,6 +1057,7 @@ class StreamingResponse:
         background: Callable[[], Any] | None = None,
         disconnect_check_interval: float | None = None,
         disconnect_on_eof: bool = False,
+        disconnect_cleanup_timeout: float | None = None,
     ):
         self._generator = generator
         self.status_code = status_code
@@ -981,6 +1071,7 @@ class StreamingResponse:
             if disconnect_check_interval is not None
             else _STREAMING_DISCONNECT_CHECK_INTERVAL
         )
+        self._disconnect_cleanup_timeout = disconnect_cleanup_timeout
 
     def set_cookie(
         self,
@@ -1028,32 +1119,19 @@ class StreamingResponse:
         self,
         writer: asyncio.StreamWriter,
         reader: asyncio.StreamReader | None = None,
+        *,
+        disconnect_cleanup_timeout: float | None = None,
+        disconnect_on_eof: bool | None = None,
     ) -> None:
-        """Write status line, headers, then stream the body.
-
-        Raises ``BrokenPipeError``, ``ConnectionResetError``, or
-        ``ConnectionAbortedError`` on client disconnect.  The caller
-        (``_handle_connection``) is responsible for handling these.
-        Generator cleanup and the background callback still run via
-        the ``finally`` block before the exception propagates.
-
-        Args:
-            writer: Transport to write the response to.
-            reader: Request reader, when available.  A client that closes
-                its side of the connection leaves ``writer.is_closing()``
-                false on some platforms, but ``reader.at_eof()`` turns true;
-                streaming uses both to tear down a blocked generator.
-        """
+        """Write a streaming response with bounded disconnect cleanup."""
         reason = _STATUS_REASONS.get(self.status_code, "Unknown")
         is_sse = self.content_type.startswith("text/event-stream")
-
         self.headers["Content-Type"] = self.content_type
         self.headers.setdefault("Transfer-Encoding", "chunked")
         if is_sse:
             self.headers.setdefault("Cache-Control", "no-cache")
         self.headers.setdefault("Date", _http_date())
         self.headers.setdefault("Connection", "close")
-
         buf = bytearray()
         buf.extend(f"HTTP/1.1 {self.status_code} {reason}\r\n".encode("latin-1"))
         for k, v in self.headers.items():
@@ -1061,90 +1139,58 @@ class StreamingResponse:
         for cookie_line in self._cookie_headers:
             buf.extend(f"Set-Cookie: {cookie_line}\r\n".encode("latin-1"))
         buf.extend(b"\r\n")
+        timeout = (
+            self._disconnect_cleanup_timeout
+            if self._disconnect_cleanup_timeout is not None
+            else disconnect_cleanup_timeout
+            if disconnect_cleanup_timeout is not None
+            else _STREAMING_DISCONNECT_CLEANUP_TIMEOUT
+        )
+        cleanup = _StreamingCleanup(timeout)
         try:
             aiter = self._generator.__aiter__()
             writer.write(bytes(buf))
             await writer.drain()
             is_closing = getattr(writer, "is_closing", None)
+            eof_enabled = self._disconnect_on_eof or bool(disconnect_on_eof)
             at_eof = (
-                getattr(reader, "at_eof", None)
-                if reader is not None and self._disconnect_on_eof
+                getattr(reader, "at_eof")
+                if reader is not None and eof_enabled
                 else None
             )
 
             def disconnected() -> bool:
-                """Whether the peer is gone, per the writer or the read side.
-
-                ``is_closing()`` stays false on some platforms after the
-                peer sends FIN, while ``at_eof()`` turns true.
-                """
-                if is_closing is not None and is_closing():
-                    return True
-                return at_eof is not None and at_eof()
+                return bool(is_closing is not None and is_closing()) or bool(
+                    at_eof is not None and at_eof()
+                )
 
             while True:
-                # Detect client disconnect between generator yields.
-                # When the generator blocks on slow upstream I/O (e.g.
-                # an LLM API producing the next SSE chunk), plain
-                # ``async for`` never checks the writer state.  We
-                # race the next-chunk coroutine against a periodic
-                # disconnect check so CLOSE_WAIT connections don't
-                # accumulate.
                 if is_closing is not None and is_closing():
                     raise BrokenPipeError("client disconnected (detected)")
-
                 next_coro = aiter.__anext__()
                 if is_closing is None and at_eof is None:
-                    # Writer and reader cannot report a disconnect (mock) —
-                    # fall back to plain await.
                     try:
                         chunk = await next_coro
                     except StopAsyncIteration:
                         break
                 else:
-                    next_task = asyncio.ensure_future(next_coro)
+                    pending = asyncio.ensure_future(next_coro)
+                    cleanup.next_task = pending
                     try:
                         chunk = await _anext_or_disconnect(
-                            next_task,
-                            disconnected,
-                            self._disconnect_check_interval,
+                            pending, disconnected, self._disconnect_check_interval
                         )
                     except StopAsyncIteration:
                         break
-                    except (
-                        BrokenPipeError,
-                        ConnectionResetError,
-                        ConnectionAbortedError,
-                    ):
-                        next_task.cancel()
-                        try:
-                            await next_task
-                        except (asyncio.CancelledError, Exception):
-                            pass
-                        raise
-
+                cleanup.next_task = None
                 if isinstance(chunk, str):
                     chunk = chunk.encode("utf-8")
                 _write_chunk_frame(writer, chunk)
                 await writer.drain()
             writer.write(b"0\r\n\r\n")
             await writer.drain()
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            raise
         finally:
-            aclose = getattr(self._generator, "aclose", None)
-            if aclose is not None:
-                try:
-                    await aclose()
-                except Exception:
-                    logger.debug("Generator aclose failed", exc_info=True)
-            if self.background is not None:
-                try:
-                    result = self.background()
-                    if inspect.isawaitable(result):
-                        await result
-                except Exception:
-                    logger.warning("Background callback failed", exc_info=True)
+            await cleanup.finish(self._generator, self.background)
 
 
 class FileResponse(Response):
@@ -1192,6 +1238,17 @@ class _Route:
     param_names: list[str]
     param_converters: list[Callable[[str], Any]]
     stream_body: bool = False
+    disconnect_on_eof: bool = False
+    disconnect_check_interval: float = 0.1
+    disconnect_cleanup_timeout: float = 1.0
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class _RouteProbe:
+    """Method and path used for route policy lookup before body loading."""
+
+    method: str
+    path: str
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -1204,9 +1261,14 @@ class _Mount:
 
 @dataclasses.dataclass(slots=True)
 class _DispatchContext:
-    """Applications and requests traversed while dispatching one response."""
+    """Applications, requests, and cancellation policy for one response."""
 
     entries: list[tuple[App, Request]] = dataclasses.field(default_factory=list)
+    disconnect_on_eof: bool = False
+    disconnect_check_interval: float = 0.1
+    disconnect_cleanup_timeout: float = 1.0
+    initial_direct_disconnect: bool = False
+    policy_finalized: bool = False
 
 
 def _compile_route(
@@ -1368,6 +1430,15 @@ def _read_error_response(exc: Exception) -> Response:
     return JSONResponse({"error": "Internal Server Error"}, status_code=500)
 
 
+async def _readline(reader: asyncio.StreamReader, timeout: float | None) -> bytes:
+    """Read one parser line, translating asyncio's line-limit ValueError."""
+    try:
+        read = reader.readline()
+        return await (asyncio.wait_for(read, timeout=timeout) if timeout else read)
+    except ValueError as exc:
+        raise _BadRequest("HTTP parser line exceeds the stream limit") from exc
+
+
 async def _read_request_head(
     reader: asyncio.StreamReader,
     timeout: float,
@@ -1415,9 +1486,7 @@ async def _read_request_head(
     # budget, so a client that uploads slowly after its headers is not cut off.
     request_line_timeout = timeout if idle_timeout is None else idle_timeout
     try:
-        raw_line = await asyncio.wait_for(
-            reader.readline(), timeout=request_line_timeout
-        )
+        raw_line = await _readline(reader, request_line_timeout)
     except asyncio.TimeoutError:
         if idle_timeout is not None:
             raise _IdleTimeout from None
@@ -1450,7 +1519,7 @@ async def _read_request_head(
     if state is not None:
         state.headers = headers
     while True:
-        line = await asyncio.wait_for(reader.readline(), timeout=timeout)
+        line = await _readline(reader, timeout)
         decoded = line.decode("latin-1").rstrip("\r\n")
         if not decoded:
             break
@@ -1506,10 +1575,24 @@ def _parse_content_length(
     # 1*DIGIT only: int() would also take "1_0", "+5" and non-ASCII digits.
     if not (cl.isascii() and cl.isdigit()):
         raise _BadRequest(f"Invalid Content-Length: {cl!r}")
-    length = int(cl)
+    significant = cl.lstrip("0") or "0"
+    limit = str(max_body_size)
+    over_limit = len(significant) > len(limit) or (
+        len(significant) == len(limit) and significant > limit
+    )
+    # Python limits decimal int conversion to 4300 digits by default. Compare
+    # first, but retain the declared value whenever the existing bounded drain
+    # needs it. Larger values cannot be drained within the configured budget.
+    if len(significant) > 4300:
+        raise HTTPException(413, "Request body too large")
+    try:
+        length = int(significant)
+    except ValueError:
+        # The interpreter's configurable decimal limit may be below 4300.
+        raise HTTPException(413, "Request body too large") from None
     if state is not None:
         state.content_length = length
-    if length > max_body_size:
+    if over_limit:
         raise HTTPException(413, f"Request body too large ({length} bytes)")
     return length
 
@@ -1662,7 +1745,7 @@ async def _iter_chunked_body(
     """Yield the data of a chunked transfer-encoded body, chunk by chunk."""
     total = 0
     while True:
-        size_line = await asyncio.wait_for(reader.readline(), timeout=timeout)
+        size_line = await _readline(reader, timeout)
         size_str = size_line.decode("latin-1").split(";")[0].strip()
         if not size_str:
             break
@@ -1670,7 +1753,7 @@ async def _iter_chunked_body(
             raise _BadRequest(f"Invalid chunk size: {size_str!r}")
         chunk_size = int(size_str, 16)
         if chunk_size == 0:
-            await asyncio.wait_for(reader.readline(), timeout=timeout)
+            await _readline(reader, timeout)
             break
         total += chunk_size
         if total > max_body_size:
@@ -1678,7 +1761,7 @@ async def _iter_chunked_body(
                 state.pending_chunk_size = chunk_size
             raise HTTPException(413, "Request body too large")
         data = await asyncio.wait_for(reader.readexactly(chunk_size), timeout=timeout)
-        await asyncio.wait_for(reader.readline(), timeout=timeout)
+        await _readline(reader, timeout)
         if state is not None:
             state.bytes_received = total
         yield data
@@ -1784,7 +1867,7 @@ class _BodyStream:
 
 
 class _RequestBody:
-    """Lazy request body shared by every app in a mount chain."""
+    """Request body shared by every app in a mount chain."""
 
     def __init__(
         self,
@@ -1803,13 +1886,19 @@ class _RequestBody:
         self.source: _BodyStream | None = None
         self.loaded = False
         self.streaming = False
+        self.drain_attempted = False
+        self.preload_required = False
 
     async def load(self, stream: bool) -> None:
-        """Load the body once, using the final route's streaming choice."""
+        """Select the final body mode, replaying an already buffered body."""
         if self.loaded:
-            if self.streaming != stream:
-                raise RuntimeError("request body mode was already selected")
-            return
+            if self.streaming == stream:
+                return
+            if not self.streaming and stream:
+                self.source = _BodyStream(_buffered_body_iter(self.body))
+                self.streaming = True
+                return
+            raise RuntimeError("a streaming request body cannot be buffered later")
         if not stream:
             self.body = await _read_request_body(
                 self.reader,
@@ -1843,6 +1932,52 @@ class _RequestBody:
         self.loaded = True
         self.streaming = True
 
+    async def preload(self) -> None:
+        """Buffer a request before hooks when its initial route is not streaming."""
+        await self.load(stream=False)
+
+    async def drain(self) -> None:
+        """Boundedly drain a short-circuited stream and retain received bytes."""
+        if self.source is None or self.source.exhausted or self.drain_attempted:
+            return
+        self.drain_attempted = True
+        source = self.source
+        assert source is not None
+        chunks: list[bytes] = []
+
+        async def collect() -> None:
+            async for chunk in source:
+                chunks.append(chunk)
+
+        task = asyncio.ensure_future(collect())
+        task.add_done_callback(_consume_task_exception)
+        try:
+            await asyncio.wait({task}, timeout=_REJECT_DRAIN_TIMEOUT)
+        except asyncio.CancelledError:
+            task.cancel()
+            raise
+        if not task.done():
+            task.cancel()
+        if task.done():
+            try:
+                task.result()
+            except (
+                asyncio.CancelledError,
+                asyncio.IncompleteReadError,
+                OSError,
+                ValueError,
+                HTTPException,
+                _BadRequest,
+            ):
+                pass
+        self.body = b"".join(chunks)
+
+
+async def _buffered_body_iter(body: bytes) -> AsyncGenerator[bytes, None]:
+    """Replay a body buffered before a rewrite selected a streaming route."""
+    if body:
+        yield body
+
 
 async def _empty_body_iter() -> AsyncGenerator[bytes, None]:
     """Body-source generator for a streaming request with no body."""
@@ -1858,34 +1993,23 @@ async def _anext_or_disconnect(
     is_disconnected: Callable[[], bool],
     interval: float,
 ) -> Any:
-    """Await *next_task* while periodically checking for client disconnect.
-
-    Polls *is_disconnected* every *interval* seconds.  If it reports the
-    peer gone, cancels the pending ``__anext__`` task and raises
-    ``BrokenPipeError`` so the caller can clean up the generator.
-
-    The predicate may include the read side: after a peer FIN,
-    ``writer.is_closing()`` can stay false while ``reader.at_eof()`` turns
-    true.  Callers decide whether EOF counts, because a half-close (client
-    stops sending, keeps reading) looks identical on the wire.
-
-    If the task completes normally the chunk value is returned.  If it
-    raises ``StopAsyncIteration`` (generator exhausted) that exception
-    propagates to the caller unchanged.
-    """
+    """Await a chunk while polling; the caller owns task cancellation."""
     while True:
         done, _ = await asyncio.wait({next_task}, timeout=interval)
         if done:
-            # Propagates StopAsyncIteration to the caller unchanged.
             return next_task.result()
         if is_disconnected():
-            next_task.cancel()
-            try:
-                await next_task
-            except (asyncio.CancelledError, StopAsyncIteration, Exception):
-                pass
             raise BrokenPipeError("client disconnected (detected)")
-        # Generator is still working on the next chunk; keep waiting.
+
+
+def _consume_task_exception(task: asyncio.Task[Any]) -> None:
+    """Consume a detached task's eventual exception without raising it."""
+    if task.cancelled():
+        return
+    try:
+        task.exception()
+    except (asyncio.CancelledError, Exception):
+        pass
 
 
 def _http_date(timestamp: float | None = None) -> str:
@@ -2068,6 +2192,9 @@ class App:
         methods: list[str] | None = None,
         *,
         stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
     ) -> Callable[..., Any]:
         """Register a route handler.
 
@@ -2082,6 +2209,11 @@ class App:
                 buffered in memory. A route that opts in always closes its
                 connection afterward (no keep-alive), the same rule applied
                 to a handler that returns a :class:`StreamingResponse`.
+            disconnect_on_eof: Cancel dispatch when the request reader reaches
+                EOF. Opt in only for protocols where a half-closed request
+                cannot still consume its response (MCP request/response POSTs).
+            disconnect_check_interval: Polling interval for dispatch EOF and
+                writer-state checks when *disconnect_on_eof* is enabled.
 
         Example::
 
@@ -2104,31 +2236,109 @@ class App:
                     param_names=param_names,
                     param_converters=converters,
                     stream_body=stream_body,
+                    disconnect_on_eof=disconnect_on_eof,
+                    disconnect_check_interval=disconnect_check_interval,
+                    disconnect_cleanup_timeout=disconnect_cleanup_timeout,
                 )
             )
             return handler
 
         return decorator
 
-    def get(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def get(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["GET"])``."""
-        return self.route(path, methods=["GET"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["GET"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def post(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def post(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["POST"])``."""
-        return self.route(path, methods=["POST"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["POST"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def put(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def put(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["PUT"])``."""
-        return self.route(path, methods=["PUT"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["PUT"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def delete(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def delete(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["DELETE"])``."""
-        return self.route(path, methods=["DELETE"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["DELETE"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
-    def patch(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
+    def patch(
+        self,
+        path: str,
+        *,
+        stream_body: bool = False,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
+    ) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["PATCH"])``."""
-        return self.route(path, methods=["PATCH"], stream_body=stream_body)
+        return self.route(
+            path,
+            methods=["PATCH"],
+            stream_body=stream_body,
+            disconnect_on_eof=disconnect_on_eof,
+            disconnect_check_interval=disconnect_check_interval,
+            disconnect_cleanup_timeout=disconnect_cleanup_timeout,
+        )
 
     def mount(self, prefix: str, app: App) -> None:
         """Mount a child application at an exact path or path-segment prefix.
@@ -2388,13 +2598,23 @@ class App:
         ]
         return max(matches, key=lambda mount: len(mount.prefix), default=None)
 
+    def _initial_route(self, method: str, path: str) -> _Route | None:
+        """Find the initial route, following mounts without running hooks."""
+        mount = self._match_mount(path)
+        if mount is not None:
+            return mount.app._initial_route(
+                method, self._mounted_path(path, mount.prefix)
+            )
+        route, _match, _existed = self._match_route(_RouteProbe(method, path))
+        return route
+
     @staticmethod
     def _mounted_path(path: str, prefix: str) -> str:
         """Strip a matched mount prefix, retaining a leading slash."""
         return path[len(prefix) :] or "/"
 
     def _match_route(
-        self, request: Request
+        self, request: Request | _RouteProbe
     ) -> tuple[_Route | None, re.Match[str] | None, bool]:
         """Find the first route matching the request path and method.
 
@@ -2527,15 +2747,27 @@ class App:
         if context is None:
             context = _DispatchContext()
             context.entries.append((self, request))
+        body_state = request._body_state
+        if (
+            body_state is not None
+            and body_state.preload_required
+            and not body_state.loaded
+        ):
+            await request._load_body(stream=False)
         # -- before_request hooks --
         short_circuit = await self._run_before_hooks(request)
         if short_circuit is not None:
-            await request._load_body(stream=False)
+            body_state = request._body_state
+            if body_state is not None and not body_state.loaded:
+                await request._load_body(stream=True)
+            if body_state is not None and body_state.streaming:
+                await body_state.drain()
             return short_circuit
 
         # -- Mounted application check --
         mount = self._match_mount(request.path)
         if mount is not None:
+            context.initial_direct_disconnect = False
             child_path = self._mounted_path(request.path, mount.prefix)
             root_path = request.root_path.rstrip("/") + mount.prefix
             child_request = request._for_mount(mount.app, child_path, root_path)
@@ -2552,6 +2784,11 @@ class App:
         route, match, path_existed = self._match_route(request)
 
         if route is not None and match is not None:
+            context.initial_direct_disconnect = False
+            context.policy_finalized = True
+            context.disconnect_on_eof = route.disconnect_on_eof
+            context.disconnect_check_interval = route.disconnect_check_interval
+            context.disconnect_cleanup_timeout = route.disconnect_cleanup_timeout
             await request._load_body(stream=route.stream_body)
             return await self._invoke_route(route, match, request)
 
@@ -2803,6 +3040,15 @@ class App:
                 body_state = _RequestBody(
                     reader, headers, self.read_timeout, self.max_body_size, read_state
                 )
+                route = self._initial_route(method, path)
+                body_state.preload_required = route is None or not route.stream_body
+                dispatch_disconnect = route is not None and route.disconnect_on_eof
+                dispatch_interval = (
+                    route.disconnect_check_interval if route is not None else 0.1
+                )
+                dispatch_cleanup_timeout = (
+                    route.disconnect_cleanup_timeout if route is not None else 1.0
+                )
 
                 keep_alive = self._keep_alive_requested(version, headers, served + 1)
                 served += 1
@@ -2819,6 +3065,9 @@ class App:
                         keep_alive,
                         reader,
                         body_state=body_state,
+                        disconnect_on_eof=dispatch_disconnect,
+                        disconnect_check_interval=dispatch_interval,
+                        disconnect_cleanup_timeout=dispatch_cleanup_timeout,
                     ):
                         break
                 except Exception:
@@ -2969,6 +3218,53 @@ class App:
             del headers[key]
         headers["Connection"] = value
 
+    async def _dispatch_with_disconnect(
+        self,
+        request: Request,
+        context: _DispatchContext,
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+    ) -> Response | StreamingResponse:
+        """Dispatch using the final route's disconnect policy.
+
+        Writer closure is always monitored. Initial direct opt-in remains
+        active until mount/final route policy replaces it.
+        """
+        dispatch = asyncio.create_task(self._dispatch(request, context))
+        cancel_requested = False
+
+        async def cancel_and_detach() -> None:
+            nonlocal cancel_requested
+            if dispatch.done():
+                return
+            if not cancel_requested:
+                dispatch.cancel()
+                cancel_requested = True
+            timeout = context.disconnect_cleanup_timeout
+            if timeout:
+                await asyncio.wait({dispatch}, timeout=timeout)
+            if not dispatch.done():
+                logger.warning("Detached cancellation-resistant HTTP handler")
+                dispatch.add_done_callback(_consume_task_exception)
+
+        try:
+            while True:
+                done, _ = await asyncio.wait(
+                    {dispatch}, timeout=context.disconnect_check_interval
+                )
+                if done:
+                    return dispatch.result()
+                is_closing = getattr(writer, "is_closing", None)
+                writer_closed = is_closing is not None and is_closing()
+                eof_disconnect = context.disconnect_on_eof and (
+                    context.initial_direct_disconnect or context.policy_finalized
+                )
+                if writer_closed or (eof_disconnect and reader.at_eof()):
+                    await cancel_and_detach()
+                    raise BrokenPipeError("client disconnected during dispatch")
+        finally:
+            await cancel_and_detach()
+
     async def _serve_one(
         self,
         method: str,
@@ -2984,6 +3280,9 @@ class App:
         *,
         body_source: _BodyStream | None = None,
         body_state: _RequestBody | None = None,
+        disconnect_on_eof: bool = False,
+        disconnect_check_interval: float = 0.1,
+        disconnect_cleanup_timeout: float = 1.0,
     ) -> bool:
         """Dispatch and write one request.
 
@@ -3019,9 +3318,35 @@ class App:
         request._body_state = body_state
         logger.debug("%s %s from %s", method, path, client_addr)
 
-        context = _DispatchContext()
+        policy_route = self._initial_route(method, path)
+        initial_direct_disconnect = bool(
+            self._match_mount(path) is None
+            and policy_route is not None
+            and policy_route.disconnect_on_eof
+        )
+        context = _DispatchContext(
+            disconnect_on_eof=(
+                policy_route.disconnect_on_eof if policy_route is not None else False
+            ),
+            disconnect_check_interval=(
+                policy_route.disconnect_check_interval
+                if policy_route is not None
+                else disconnect_check_interval
+            ),
+            disconnect_cleanup_timeout=(
+                policy_route.disconnect_cleanup_timeout
+                if policy_route is not None
+                else disconnect_cleanup_timeout
+            ),
+            initial_direct_disconnect=initial_direct_disconnect,
+        )
         try:
-            response = await self._dispatch(request, context)
+            if reader is not None:
+                response = await self._dispatch_with_disconnect(
+                    request, context, reader, writer
+                )
+            else:
+                response = await self._dispatch(request, context)
         except (
             _BadRequest,
             HTTPException,
@@ -3040,7 +3365,11 @@ class App:
 
         if body_state is not None:
             body_source = body_state.source
-        if body_source is not None and not body_source.exhausted:
+        if (
+            body_source is not None
+            and not body_source.exhausted
+            and not (body_state is not None and body_state.drain_attempted)
+        ):
             await self._drain_unconsumed_body_stream(body_source)
 
         # A HEAD response has no body (RFC 9110 §9.3.2), and 204/304 carry
@@ -3071,6 +3400,7 @@ class App:
             keep_alive
             and not isinstance(response, StreamingResponse)
             and body_source is None
+            and not (body_state is not None and body_state.streaming)
         )
         if keep_alive and "close" not in self._connection_tokens(response.headers):
             self._set_connection_header(response.headers, "keep-alive")
@@ -3089,7 +3419,15 @@ class App:
             )
 
         try:
-            await response._write(writer, reader)
+            if isinstance(response, StreamingResponse):
+                await response._write(
+                    writer,
+                    reader,
+                    disconnect_cleanup_timeout=context.disconnect_cleanup_timeout,
+                    disconnect_on_eof=context.disconnect_on_eof,
+                )
+            else:
+                await response._write(writer, reader)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             for app, signal_request in context.entries:
                 await app._fire_signal(

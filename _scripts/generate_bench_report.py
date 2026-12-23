@@ -51,7 +51,19 @@ _REF_LIBS: dict[str, str] = {
     "commentjson": "commentjson",
     "tenacity": "tenacity",
     "beautifulsoup4": "beautifulsoup4",
+    # ``bs4`` is the import/benchmark alias for beautifulsoup4. Without it the
+    # soup scale-curve fallback pairs parse/serialize/css_select operations.
+    "bs4": "beautifulsoup4",
     "pydantic": "pydantic",
+    # Reference markers missing from the static map. Without these the
+    # multipart/png/profiler scale cases fall back to cross-product pairing
+    # (encode vs parse, decode vs encode, text vs HTML).
+    "python_multipart": "python-multipart",
+    "pillow": "Pillow",
+    "pyinstrument": "pyinstrument",
+    "yappi": "yappi",
+    # stdlib cProfile reference used by the profiler benchmark.
+    "raw_cprofile": "cProfile (stdlib)",
     "httpx_sse": "httpx-sse",
     "mistune": "mistune",
     "unidiff": "unidiff",

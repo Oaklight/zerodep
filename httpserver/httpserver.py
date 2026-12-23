@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.9.1"
+# version = "0.9.2"
 # deps = []
 # tier = "subsystem"
 # category = "network"
@@ -1526,7 +1526,7 @@ def _resolve_static_file(
     Returns a FileResponse if the file exists and the path is safe,
     otherwise None.
     """
-    if not request_path.startswith(url_prefix):
+    if request_path != url_prefix and not request_path.startswith(url_prefix + "/"):
         return None
 
     relative = request_path[len(url_prefix) :].lstrip("/")
@@ -1536,8 +1536,11 @@ def _resolve_static_file(
     base = Path(directory).resolve()
     target = (base / relative).resolve()
 
-    # Prevent directory traversal
-    if not str(target).startswith(str(base)):
+    # Containment is path-aware: a string prefix would also accept sibling
+    # directories such as ``static-secret`` when the root is ``static``.
+    try:
+        target.relative_to(base)
+    except ValueError:
         return None
 
     if not target.is_file():

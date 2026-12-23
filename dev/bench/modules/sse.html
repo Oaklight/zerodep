@@ -145,16 +145,16 @@ td { white-space: nowrap; }
 <h1>sse</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 5d88146 | Commit: 5d88146d | 2026-12-18T16:10:28.465466+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-18T16:10:28.465466+00:00"></span></p>
+<p class="meta">Version: 1253ec2 | Commit: 1253ec23 | 2026-12-23T17:02:43.143075+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-23T17:02:43.143075+00:00"></span></p>
 <h2>sse</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Large Stream</td><td>zerodep</td><td>httpx-sse</td><td>2.80 ms</td><td>2.08 ms</td><td>357.1</td><td>480.4</td><td title="CV=2.4% | rounds=271">2.73 ms</td><td title="CV=2.4% | rounds=271">3.45 ms</td><td title="CV=2.4% | rounds=271">68.5 µs</td><td title="CV=2.4% | rounds=271">2.90 ms</td><td title="CV=2.8% | rounds=447">2.04 ms</td><td title="CV=2.8% | rounds=447">2.90 ms</td><td title="CV=2.8% | rounds=447">58.0 µs</td><td title="CV=2.8% | rounds=447">2.15 ms</td><td class="ratio-cell slower">1.3x slower</td></tr>
-<tr><td>Medium Stream</td><td>zerodep</td><td>httpx-sse</td><td>373.9 µs</td><td>295.5 µs</td><td>2.7K</td><td>3.4K</td><td title="CV=7.5% | rounds=2418">360.4 µs</td><td title="CV=7.5% | rounds=2418">717.0 µs</td><td title="CV=7.5% | rounds=2418">27.9 µs</td><td title="CV=7.5% | rounds=2418">390.0 µs</td><td title="CV=3.6% | rounds=2816">287.8 µs</td><td title="CV=3.6% | rounds=2816">467.6 µs</td><td title="CV=3.6% | rounds=2816">10.6 µs</td><td title="CV=3.6% | rounds=2816">312.8 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
-<tr><td>Small Stream</td><td>zerodep</td><td>httpx-sse</td><td>29.4 µs</td><td>20.2 µs</td><td>34.0K</td><td>49.4K</td><td title="CV=8.4% | rounds=16185">28.3 µs</td><td title="CV=8.4% | rounds=16185">76.2 µs</td><td title="CV=8.4% | rounds=16185">2.5 µs</td><td title="CV=8.4% | rounds=16185">30.1 µs</td><td title="CV=12.9% | rounds=22999">19.3 µs</td><td title="CV=12.9% | rounds=22999">83.9 µs</td><td title="CV=12.9% | rounds=22999">2.6 µs</td><td title="CV=12.9% | rounds=22999">21.1 µs</td><td class="ratio-cell slower">1.5x slower</td></tr>
+<tr><td>Large Stream</td><td>zerodep</td><td>httpx-sse</td><td>2.91 ms</td><td>2.17 ms</td><td>344.2</td><td>461.5</td><td title="CV=2.3% | rounds=272">2.85 ms</td><td title="CV=2.3% | rounds=272">3.69 ms</td><td title="CV=2.3% | rounds=272">67.1 µs</td><td title="CV=2.3% | rounds=272">2.97 ms</td><td title="CV=2.4% | rounds=432">2.11 ms</td><td title="CV=2.4% | rounds=432">2.90 ms</td><td title="CV=2.4% | rounds=432">51.9 µs</td><td title="CV=2.4% | rounds=432">2.24 ms</td><td class="ratio-cell slower">1.3x slower</td></tr>
+<tr><td>Medium Stream</td><td>zerodep</td><td>httpx-sse</td><td>391.5 µs</td><td>311.9 µs</td><td>2.6K</td><td>3.2K</td><td title="CV=4.1% | rounds=2351">373.9 µs</td><td title="CV=4.1% | rounds=2351">778.5 µs</td><td title="CV=4.1% | rounds=2351">16.0 µs</td><td title="CV=4.1% | rounds=2351">409.1 µs</td><td title="CV=3.9% | rounds=2839">303.1 µs</td><td title="CV=3.9% | rounds=2839">615.4 µs</td><td title="CV=3.9% | rounds=2839">12.1 µs</td><td title="CV=3.9% | rounds=2839">319.7 µs</td><td class="ratio-cell slower">1.3x slower</td></tr>
+<tr><td>Small Stream</td><td>zerodep</td><td>httpx-sse</td><td>29.8 µs</td><td>21.7 µs</td><td>33.6K</td><td>46.1K</td><td title="CV=9.6% | rounds=12179">28.8 µs</td><td title="CV=9.6% | rounds=12179">85.7 µs</td><td title="CV=9.6% | rounds=12179">2.9 µs</td><td title="CV=9.6% | rounds=12179">30.1 µs</td><td title="CV=8.9% | rounds=22345">20.9 µs</td><td title="CV=8.9% | rounds=22345">75.5 µs</td><td title="CV=8.9% | rounds=22345">1.9 µs</td><td title="CV=8.9% | rounds=22345">21.9 µs</td><td class="ratio-cell slower">1.4x slower</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -226,13 +226,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [357.05404536080744, 2674.1557951711957, 34048.25718754269],
+        data: [344.18771340952344, 2554.54558138067, 33551.64095101802],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "httpx-sse" + ' (ops/s)',
-        data: [480.35207318207995, 3384.0171945077955, 49412.19352126311],
+        data: [461.4682636375163, 3206.604273824759, 46058.05712783038],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

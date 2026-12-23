@@ -145,18 +145,18 @@ td { white-space: nowrap; }
 <h1>markdown</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: 5d88146 | Commit: 5d88146d | 2026-12-18T16:10:28.465466+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-18T16:10:28.465466+00:00"></span></p>
+<p class="meta">Version: 1253ec2 | Commit: 1253ec23 | 2026-12-23T17:02:43.143075+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-23T17:02:43.143075+00:00"></span></p>
 <h2>markdown</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Render (Large)</td><td>zerodep</td><td>mistune</td><td>6.04 ms</td><td>13.48 ms</td><td>165.6</td><td>74.2</td><td title="CV=1.0% | rounds=157">5.94 ms</td><td title="CV=1.0% | rounds=157">6.32 ms</td><td title="CV=1.0% | rounds=157">62.3 µs</td><td title="CV=1.0% | rounds=157">6.14 ms</td><td title="CV=2.9% | rounds=73">13.11 ms</td><td title="CV=2.9% | rounds=73">16.10 ms</td><td title="CV=2.9% | rounds=73">384.5 µs</td><td title="CV=2.9% | rounds=73">13.99 ms</td><td class="ratio-cell faster">2.2x faster</td></tr>
-<tr><td>Render (Medium)</td><td>zerodep</td><td>mistune</td><td>374.6 µs</td><td>910.0 µs</td><td>2.7K</td><td>1.1K</td><td title="CV=3.5% | rounds=1399">361.0 µs</td><td title="CV=3.5% | rounds=1399">537.3 µs</td><td title="CV=3.5% | rounds=1399">13.0 µs</td><td title="CV=3.5% | rounds=1399">392.8 µs</td><td title="CV=13.7% | rounds=141">854.3 µs</td><td title="CV=13.7% | rounds=141">1.73 ms</td><td title="CV=13.7% | rounds=141">124.5 µs</td><td title="CV=13.7% | rounds=141">953.9 µs</td><td class="ratio-cell faster">2.4x faster</td></tr>
-<tr><td>Render (Small)</td><td>zerodep</td><td>mistune</td><td>53.6 µs</td><td>110.3 µs</td><td>18.7K</td><td>9.1K</td><td title="CV=15.4% | rounds=3636">48.5 µs</td><td title="CV=15.4% | rounds=3636">119.8 µs</td><td title="CV=15.4% | rounds=3636">8.3 µs</td><td title="CV=15.4% | rounds=3636">76.0 µs</td><td title="CV=7.1% | rounds=321">104.8 µs</td><td title="CV=7.1% | rounds=321">162.2 µs</td><td title="CV=7.1% | rounds=321">7.8 µs</td><td title="CV=7.1% | rounds=321">125.3 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
-<tr><td>Render GFMLarge</td><td>zerodep</td><td>mistune</td><td>6.95 ms</td><td>13.46 ms</td><td>143.9</td><td>74.3</td><td title="CV=1.8% | rounds=136">6.77 ms</td><td title="CV=1.8% | rounds=136">8.01 ms</td><td title="CV=1.8% | rounds=136">127.8 µs</td><td title="CV=1.8% | rounds=136">7.11 ms</td><td title="CV=2.1% | rounds=71">13.00 ms</td><td title="CV=2.1% | rounds=71">14.44 ms</td><td title="CV=2.1% | rounds=71">284.1 µs</td><td title="CV=2.1% | rounds=71">13.89 ms</td><td class="ratio-cell faster">1.9x faster</td></tr>
-<tr><td>Render GFMMedium</td><td>zerodep</td><td>mistune</td><td>347.3 µs</td><td>765.9 µs</td><td>2.9K</td><td>1.3K</td><td title="CV=4.5% | rounds=2032">333.1 µs</td><td title="CV=4.5% | rounds=2032">540.2 µs</td><td title="CV=4.5% | rounds=2032">15.6 µs</td><td title="CV=4.5% | rounds=2032">369.9 µs</td><td title="CV=3.6% | rounds=290">734.3 µs</td><td title="CV=3.6% | rounds=290">979.5 µs</td><td title="CV=3.6% | rounds=290">27.6 µs</td><td title="CV=3.6% | rounds=290">825.3 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
+<tr><td>Render (Large)</td><td>zerodep</td><td>mistune</td><td>6.22 ms</td><td>13.36 ms</td><td>160.8</td><td>74.8</td><td title="CV=1.5% | rounds=154">6.10 ms</td><td title="CV=1.5% | rounds=154">6.95 ms</td><td title="CV=1.5% | rounds=154">93.2 µs</td><td title="CV=1.5% | rounds=154">6.35 ms</td><td title="CV=1.2% | rounds=67">13.14 ms</td><td title="CV=1.2% | rounds=67">14.04 ms</td><td title="CV=1.2% | rounds=67">154.0 µs</td><td title="CV=1.2% | rounds=67">13.62 ms</td><td class="ratio-cell faster">2.1x faster</td></tr>
+<tr><td>Render (Medium)</td><td>zerodep</td><td>mistune</td><td>377.7 µs</td><td>920.3 µs</td><td>2.6K</td><td>1.1K</td><td title="CV=4.8% | rounds=1425">362.3 µs</td><td title="CV=4.8% | rounds=1425">749.4 µs</td><td title="CV=4.8% | rounds=1425">18.2 µs</td><td title="CV=4.8% | rounds=1425">398.0 µs</td><td title="CV=3.5% | rounds=144">877.1 µs</td><td title="CV=3.5% | rounds=144">1.06 ms</td><td title="CV=3.5% | rounds=144">32.1 µs</td><td title="CV=3.5% | rounds=144">1.00 ms</td><td class="ratio-cell faster">2.4x faster</td></tr>
+<tr><td>Render (Small)</td><td>zerodep</td><td>mistune</td><td>53.5 µs</td><td>113.6 µs</td><td>18.7K</td><td>8.8K</td><td title="CV=6.6% | rounds=3667">51.0 µs</td><td title="CV=6.6% | rounds=3667">124.2 µs</td><td title="CV=6.6% | rounds=3667">3.5 µs</td><td title="CV=6.6% | rounds=3667">62.4 µs</td><td title="CV=8.7% | rounds=317">107.1 µs</td><td title="CV=8.7% | rounds=317">186.8 µs</td><td title="CV=8.7% | rounds=317">9.9 µs</td><td title="CV=8.7% | rounds=317">130.1 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
+<tr><td>Render GFMLarge</td><td>zerodep</td><td>mistune</td><td>6.97 ms</td><td>13.49 ms</td><td>143.4</td><td>74.1</td><td title="CV=4.6% | rounds=137">6.78 ms</td><td title="CV=4.6% | rounds=137">9.89 ms</td><td title="CV=4.6% | rounds=137">323.9 µs</td><td title="CV=4.6% | rounds=137">7.20 ms</td><td title="CV=6.0% | rounds=71">13.16 ms</td><td title="CV=6.0% | rounds=71">19.78 ms</td><td title="CV=6.0% | rounds=71">803.7 µs</td><td title="CV=6.0% | rounds=71">13.67 ms</td><td class="ratio-cell faster">1.9x faster</td></tr>
+<tr><td>Render GFMMedium</td><td>zerodep</td><td>mistune</td><td>347.2 µs</td><td>777.1 µs</td><td>2.9K</td><td>1.3K</td><td title="CV=3.9% | rounds=2245">334.2 µs</td><td title="CV=3.9% | rounds=2245">524.5 µs</td><td title="CV=3.9% | rounds=2245">13.4 µs</td><td title="CV=3.9% | rounds=2245">363.2 µs</td><td title="CV=2.6% | rounds=288">740.3 µs</td><td title="CV=2.6% | rounds=288">866.4 µs</td><td title="CV=2.6% | rounds=288">20.1 µs</td><td title="CV=2.6% | rounds=288">824.6 µs</td><td class="ratio-cell faster">2.2x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -228,13 +228,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [165.56378635237726, 2669.4146792994334, 18653.785731212516, 143.90228992184714, 2879.6855800425137],
+        data: [160.8288455332304, 2647.332964279248, 18691.555628935814, 143.39457045560374, 2880.4874676867394],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "mistune" + ' (ops/s)',
-        data: [74.16219855758492, 1098.935914388304, 9067.277162673108, 74.28282368839024, 1305.7304027306232],
+        data: [74.84213442469037, 1086.5853455591207, 8804.845542358711, 74.13555871100331, 1286.8501205209482],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

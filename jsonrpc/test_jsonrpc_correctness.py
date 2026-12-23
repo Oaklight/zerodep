@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -267,6 +268,18 @@ class TestJSONRPCDispatcher:
         resp = d.dispatch(req)
         assert isinstance(resp, JSONRPCResponse)
         assert resp.result == {"msg": "hi"}
+
+    def test_empty_list_params_are_preserved(self):
+        d = JSONRPCDispatcher()
+
+        @d.register("echo")
+        def echo(params):
+            return params
+
+        empty_list = d.dispatch(JSONRPCRequest(method="echo", params=[], id=1))
+        missing = d.dispatch(JSONRPCRequest(method="echo", params=None, id=2))
+        assert empty_list.result == []
+        assert missing.result == {}
 
     def test_method_not_found(self):
         d = JSONRPCDispatcher()
@@ -859,6 +872,91 @@ class TestAsyncJSONRPCDispatcher:
 
         asyncio.run(run())
 
+    def test_forced_context_supports_sole_named_and_kwargs_forms(self):
+        dispatcher = AsyncJSONRPCDispatcher()
+
+        @dispatcher.register("ctx", pass_context=True)
+        def ctx(context):
+            return context, get_current_context()
+
+        @dispatcher.register("kw", pass_context=True)
+        def kw(params, **kwargs):
+            return params, kwargs["context"], get_current_context()
+
+        @dispatcher.register("keyword", pass_context=True)
+        def keyword(params, *, context):
+            return params, context
+
+        @dispatcher.register("named", pass_context=True)
+        def named(params, ctx):
+            return params, ctx
+
+        async def run():
+            marker = object()
+            sole = await dispatcher.dispatch(
+                JSONRPCRequest(method="ctx", params={"ignored": True}, id=1),
+                context=marker,
+            )
+            by_kwargs = await dispatcher.dispatch(
+                JSONRPCRequest(method="kw", params=[], id=2), context=marker
+            )
+            by_keyword = await dispatcher.dispatch(
+                JSONRPCRequest(method="keyword", params={"x": 1}, id=3),
+                context=marker,
+            )
+            by_name = await dispatcher.dispatch(
+                JSONRPCRequest(method="named", params={"x": 2}, id=4),
+                context=marker,
+            )
+            assert sole.result == (marker, marker)
+            assert by_kwargs.result == ([], marker, marker)
+            assert by_keyword.result == ({"x": 1}, marker)
+            assert by_name.result == ({"x": 2}, marker)
+            assert get_current_context() is None
+
+        asyncio.run(run())
+
+    def test_sync_handler_does_not_block_other_dispatch(self):
+        dispatcher = AsyncJSONRPCDispatcher()
+        entered = threading.Event()
+        release = threading.Event()
+        marker = object()
+
+        @dispatcher.register("block")
+        def block(params):
+            entered.set()
+            released = release.wait(timeout=1)
+            return released, get_current_context()
+
+        @dispatcher.register("ping")
+        async def ping(params):
+            return get_current_context()
+
+        async def run():
+            blocking = asyncio.create_task(
+                dispatcher.dispatch(
+                    JSONRPCRequest(method="block", id=1), context=marker
+                )
+            )
+            try:
+                entered_in_thread = await asyncio.wait_for(
+                    asyncio.to_thread(entered.wait, 1), timeout=2
+                )
+                assert entered_in_thread
+                ping_response = await asyncio.wait_for(
+                    dispatcher.dispatch(JSONRPCRequest(method="ping", id=2)),
+                    timeout=1,
+                )
+                assert ping_response.result is None
+            finally:
+                release.set()
+                await asyncio.gather(blocking, return_exceptions=True)
+            response = blocking.result()
+            assert response.result == (True, marker)
+            assert get_current_context() is None
+
+        asyncio.run(run())
+
     def test_enabled_batch_collects_errors_and_omits_notifications(self):
         dispatcher = AsyncJSONRPCDispatcher(allow_batches=True)
 
@@ -981,6 +1079,263 @@ class TestAsyncJSONRPCDispatcher:
             assert closed == [True]
 
         asyncio.run(run())
+
+    def test_sync_generator_iteration_and_close_are_offloaded(self):
+        dispatcher = AsyncJSONRPCDispatcher()
+        main_thread = threading.get_ident()
+        next_entered = threading.Event()
+        next_release = threading.Event()
+        close_entered = threading.Event()
+        close_release = threading.Event()
+        closed = []
+        marker = object()
+
+        @dispatcher.register("stream")
+        def stream(params):
+            try:
+                next_entered.set()
+                next_released = next_release.wait(timeout=1)
+                yield next_released, get_current_context()
+                yield "unused"
+            finally:
+                close_entered.set()
+                close_released = close_release.wait(timeout=1)
+                closed.append(
+                    (close_released, threading.get_ident(), get_current_context())
+                )
+
+        @dispatcher.register("ping")
+        async def ping(params):
+            return "pong"
+
+        async def run():
+            responses = await dispatcher.dispatch(
+                JSONRPCRequest(method="stream", id=1), context=marker
+            )
+            iterator = responses.__aiter__()
+            pending = [asyncio.create_task(iterator.__anext__())]
+            try:
+                next_started = await asyncio.wait_for(
+                    asyncio.to_thread(next_entered.wait, 1), timeout=2
+                )
+                assert next_started
+                ping_response = await asyncio.wait_for(
+                    dispatcher.dispatch(JSONRPCRequest(method="ping", id=2)),
+                    timeout=1,
+                )
+                assert ping_response.result == "pong"
+                next_release.set()
+                first = await asyncio.wait_for(pending[0], timeout=2)
+                assert first.result == (True, marker)
+
+                pending.append(asyncio.create_task(iterator.aclose()))
+                close_started = await asyncio.wait_for(
+                    asyncio.to_thread(close_entered.wait, 1), timeout=2
+                )
+                assert close_started
+                ping_response = await asyncio.wait_for(
+                    dispatcher.dispatch(JSONRPCRequest(method="ping", id=3)),
+                    timeout=1,
+                )
+                assert ping_response.result == "pong"
+                close_release.set()
+                await asyncio.wait_for(pending[1], timeout=2)
+                assert closed[0][0] is True
+                assert closed[0][1] != main_thread
+                assert closed[0][2] is marker
+            finally:
+                next_release.set()
+                close_release.set()
+                await asyncio.gather(*pending, return_exceptions=True)
+
+        asyncio.run(run())
+
+    @pytest.mark.parametrize("late_error", [False, True])
+    def test_cancelled_sync_next_closes_only_after_worker_finishes(
+        self, late_error, caplog
+    ):
+        caplog.set_level("ERROR")
+        dispatcher = AsyncJSONRPCDispatcher()
+        next_entered = threading.Event()
+        next_release = threading.Event()
+        closed = threading.Event()
+        loop_errors = []
+        marker = object()
+
+        @dispatcher.register("stream")
+        def stream(params):
+            try:
+                next_entered.set()
+                released = next_release.wait()
+                if late_error:
+                    raise RuntimeError("late next failure")
+                yield released, get_current_context()
+            finally:
+                closed.set()
+
+        async def run():
+            asyncio.get_running_loop().set_exception_handler(
+                lambda loop, context: loop_errors.append(context)
+            )
+            responses = await dispatcher.dispatch(
+                JSONRPCRequest(method="stream", id=1), context=marker
+            )
+            pending = asyncio.create_task(responses.__anext__())
+            assert await asyncio.to_thread(next_entered.wait, 1)
+            pending.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await pending
+
+            # Cleanup waits for the active next() instead of calling close()
+            # concurrently and raising "generator already executing".
+            await asyncio.sleep(0.15)
+            assert not closed.is_set()
+            assert not loop_errors
+            assert "generator already executing" not in caplog.text
+
+            next_release.set()
+            assert await asyncio.to_thread(closed.wait, 1)
+            await asyncio.sleep(0)
+            assert not loop_errors
+            assert "generator already executing" not in caplog.text
+
+        try:
+            asyncio.run(run())
+        finally:
+            next_release.set()
+
+    def test_cancelled_sync_cleanup_detaches_after_bounded_wait(self):
+        dispatcher = AsyncJSONRPCDispatcher()
+        next_entered = threading.Event()
+        next_release = threading.Event()
+        close_entered = threading.Event()
+        close_release = threading.Event()
+        closed = threading.Event()
+        closed_context = []
+        marker = object()
+
+        @dispatcher.register("stream")
+        def stream(params):
+            try:
+                next_entered.set()
+                next_release.wait()
+                yield get_current_context()
+            finally:
+                close_entered.set()
+                close_release.wait()
+                closed_context.append(get_current_context())
+                closed.set()
+
+        async def run():
+            responses = await dispatcher.dispatch(
+                JSONRPCRequest(method="stream", id=1), context=marker
+            )
+            pending = asyncio.create_task(responses.__anext__())
+            assert await asyncio.to_thread(next_entered.wait, 1)
+            pending.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await pending
+
+            cleanup = asyncio.create_task(responses.aclose())
+            await asyncio.wait_for(cleanup, timeout=1)
+            assert not closed.is_set()
+
+            repeated_cleanup = asyncio.create_task(responses.aclose())
+            repeated_cleanup.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await repeated_cleanup
+
+            # The detached cleanup still owns the iterator after the bounded
+            # wait and retains the handler context for its eventual close.
+            next_release.set()
+            assert await asyncio.to_thread(close_entered.wait, 1)
+            close_release.set()
+            assert await asyncio.to_thread(closed.wait, 1)
+            assert closed_context == [marker]
+            assert get_current_context() is None
+
+        try:
+            asyncio.run(run())
+        finally:
+            next_release.set()
+            close_release.set()
+
+    @pytest.mark.parametrize("close_error", [False, True])
+    def test_idle_blocking_sync_close_is_bounded_and_detached(
+        self, close_error, caplog
+    ):
+        caplog.set_level("ERROR")
+        dispatcher = AsyncJSONRPCDispatcher()
+        close_entered = threading.Event()
+        close_release = threading.Event()
+        closed = threading.Event()
+        closed_context = []
+        loop_errors = []
+        marker = object()
+
+        class BlockingIterator:
+            def __init__(self):
+                self._yielded = False
+
+            def __iter__(self):
+                return self
+
+            def __next__(self):
+                if self._yielded:
+                    raise StopIteration
+                self._yielded = True
+                return "item"
+
+            def close(self):
+                close_entered.set()
+                close_release.wait()
+                if close_error:
+                    raise RuntimeError("late close failure")
+                closed_context.append(get_current_context())
+                closed.set()
+
+        iterator = BlockingIterator()
+
+        @dispatcher.register("stream")
+        def stream(params):
+            return iterator
+
+        async def run():
+            asyncio.get_running_loop().set_exception_handler(
+                lambda loop, context: loop_errors.append(context)
+            )
+            responses = await dispatcher.dispatch(
+                JSONRPCRequest(method="stream", id=1), context=marker
+            )
+            iterator = responses.__aiter__()
+            assert (await iterator.__anext__()).result == "item"
+
+            started = asyncio.get_running_loop().time()
+            await asyncio.wait_for(iterator.aclose(), timeout=1)
+            elapsed = asyncio.get_running_loop().time() - started
+            assert elapsed < 0.15
+            assert await asyncio.to_thread(close_entered.wait, 1)
+            assert not closed.is_set()
+
+            close_release.set()
+            if close_error:
+                # The detached task consumes the late exception. The existing
+                # safe-close logging policy remains unchanged.
+                for _ in range(100):
+                    if "late close failure" in caplog.text:
+                        break
+                    await asyncio.sleep(0.01)
+                assert "late close failure" in caplog.text
+            else:
+                assert await asyncio.to_thread(closed.wait, 1)
+                assert closed_context == [marker]
+            assert not loop_errors
+            assert get_current_context() is None
+
+        try:
+            asyncio.run(run())
+        finally:
+            close_release.set()
 
     def test_stream_error_is_safe_and_iterator_closes(self):
         dispatcher = AsyncJSONRPCDispatcher()

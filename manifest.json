@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-23T20:45:05.151385+00:00",
+  "generated": "2026-12-23T21:27:18.924551+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -215,12 +215,12 @@
         "jsonrpc/jsonrpc.py"
       ],
       "primary_file": "jsonrpc/jsonrpc.py",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "deps": [],
       "tier": "medium",
       "category": "protocol",
-      "last_updated": "2026-12-02T23:37:38-06:00",
-      "content_hash": "2b81176e42ab6d78a85e126870d391154ba0293425c8c88bc1794564e78fe563"
+      "last_updated": "2026-12-23T12:58:25-06:00",
+      "content_hash": "e4160619249af81dc2df1aee43ac97c571d21fb2ff973daaec27edb1f31a3056"
     },
     "jsonschema": {
       "description": "JSON Schema flattening, sanitization & validation — zero dependencies, stdlib only",

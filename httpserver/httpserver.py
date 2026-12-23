@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.9.1"
+# version = "0.10.0"
 # deps = []
 # tier = "subsystem"
 # category = "network"
@@ -47,19 +47,30 @@ import re
 import signal
 import ssl
 import sys
+import threading
 import uuid
-from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping
+from collections.abc import (
+    AsyncGenerator,
+    AsyncIterator,
+    Callable,
+    Iterable,
+    Iterator,
+    Mapping,
+    MutableMapping,
+)
 from email.utils import formatdate
 from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 from urllib.parse import parse_qs, unquote, urlparse
 
 __all__ = [
     # Application
     "App",
+    "serve",
     # Request / Response
+    "Headers",
     "Request",
     "Response",
     "JSONResponse",
@@ -230,6 +241,148 @@ class State:
 # ── Request ──────────────────────────────────────────────────────────────────
 
 
+class Headers(MutableMapping[str, str]):
+    """Case-insensitive HTTP headers that retain repeated field lines.
+
+    Normal mapping operations keep the traditional last-value behavior:
+    ``headers["x-tag"]`` returns the last ``X-Tag`` value, iteration yields
+    each field name once, and assignment replaces all values for that name.
+    Use :meth:`get_all` or :meth:`items_multi` when every value is needed.
+
+    Args:
+        headers: A mapping or an iterable of ``(name, value)`` pairs. An
+            iterable retains duplicate names in their original order.
+        _read_only: Internal flag used for rejection-event header snapshots.
+
+    Names are normalized to lowercase. Values are preserved as supplied.
+    Request headers are mutable; rejection-event snapshots are read-only.
+    """
+
+    __slots__ = ("_items", "_values", "_duplicates", "_read_only")
+
+    def __init__(
+        self,
+        headers: Mapping[str, str] | Iterable[tuple[str, str]] | None = None,
+        *,
+        _read_only: bool = False,
+    ) -> None:
+        items: Iterable[tuple[str, str]]
+        if headers is None:
+            items = ()
+        elif isinstance(headers, Headers):
+            items = headers.items_multi()
+        elif isinstance(headers, Mapping):
+            items = cast(Iterable[tuple[str, str]], headers.items())
+        else:
+            items = cast(Iterable[tuple[str, str]], headers)
+        self._items: list[tuple[str, str]] = [
+            (name.strip().lower(), value) for name, value in items
+        ]
+        self._read_only = _read_only
+        self._values: dict[str, list[str]] = {}
+        self._duplicates: dict[str, tuple[str, ...]] = {}
+        self._reindex()
+
+    @staticmethod
+    def _name(name: str) -> str:
+        return name.strip().lower()
+
+    def _reindex(self) -> None:
+        values: dict[str, list[str]] = {}
+        for name, value in self._items:
+            values.setdefault(name, []).append(value)
+        self._values = values
+        self._duplicates = {
+            name: tuple(field_values)
+            for name, field_values in values.items()
+            if len(field_values) > 1
+        }
+
+    def _check_mutable(self) -> None:
+        if self._read_only:
+            raise TypeError("Headers are read-only")
+
+    def __getitem__(self, name: str) -> str:
+        return self._values[self._name(name)][-1]
+
+    def __setitem__(self, name: str, value: str) -> None:
+        self._check_mutable()
+        normalized = self._name(name)
+        replaced = False
+        items: list[tuple[str, str]] = []
+        for existing_name, existing_value in self._items:
+            if existing_name != normalized:
+                items.append((existing_name, existing_value))
+            elif not replaced:
+                items.append((normalized, value))
+                replaced = True
+        if not replaced:
+            items.append((normalized, value))
+        self._items = items
+        self._reindex()
+
+    def __delitem__(self, name: str) -> None:
+        self._check_mutable()
+        normalized = self._name(name)
+        if normalized not in self._values:
+            raise KeyError(name)
+        self._items = [item for item in self._items if item[0] != normalized]
+        self._reindex()
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return f"Headers({list(self._items)!r})"
+
+    def add(self, name: str, value: str) -> None:
+        """Append a field line without discarding earlier values."""
+        self._check_mutable()
+        normalized = self._name(name)
+        self._items.append((normalized, value))
+        values = self._values.setdefault(normalized, [])
+        values.append(value)
+        if len(values) > 1:
+            self._duplicates[normalized] = tuple(values)
+
+    def get_all(self, name: str, default: Iterable[str] | None = None) -> list[str]:
+        """Return every value for *name* in wire order.
+
+        Args:
+            name: Case-insensitive header name.
+            default: Values returned when the header is absent. By default,
+                an absent header returns an empty list.
+        """
+        values = self._values.get(self._name(name))
+        if values is not None:
+            return list(values)
+        return list(default) if default is not None else []
+
+    def items_multi(self) -> list[tuple[str, str]]:
+        """Return all field lines, including duplicates, in wire order."""
+        return list(self._items)
+
+    @property
+    def duplicates(self) -> Mapping[str, tuple[str, ...]]:
+        """Repeated field values keyed by lowercase name.
+
+        The returned mapping and its tuples are immutable snapshots. Names
+        occurring only once are omitted.
+        """
+        return MappingProxyType(dict(self._duplicates))
+
+    def copy(self) -> Headers:
+        """Return an independent header collection with the same mutability."""
+        return Headers(self._items, _read_only=self._read_only)
+
+    def as_read_only(self) -> Headers:
+        """Return an independent snapshot that rejects mutation."""
+        return Headers(self._items, _read_only=True)
+
+
 class Request:
     """Parsed HTTP request.
 
@@ -238,7 +391,12 @@ class Request:
         path: URL path, percent-decoded.
         query_string: Raw query string (without leading ``?``).
         query_params: Parsed query string as ``{key: [values]}``.
-        headers: Case-insensitive header dict (keys stored lowercase).
+        headers: Case-insensitive multi-value header mapping. Normal lookups
+            return the last value; ``get_all`` and ``items_multi`` retain all
+            repeated fields.
+        raw_path: Original percent-encoded URL path, without the query string.
+        root_path: Concatenated prefixes of the mounts that dispatched this
+            request. Empty for an unmounted request.
         body: Raw request body bytes.
         path_params: Parameters extracted from the route pattern.
         client_addr: Client ``(host, port)`` tuple.
@@ -249,6 +407,8 @@ class Request:
     __slots__ = (
         "method",
         "path",
+        "raw_path",
+        "root_path",
         "query_string",
         "query_params",
         "headers",
@@ -267,16 +427,21 @@ class Request:
         method: str,
         path: str,
         query_string: str,
-        headers: dict[str, str],
+        headers: Mapping[str, str] | Iterable[tuple[str, str]],
         body: bytes,
         client_addr: tuple[str, int],
         app: App | None = None,
+        *,
+        raw_path: str | None = None,
+        root_path: str = "",
     ):
         self.method = method
         self.path = path
+        self.raw_path = path if raw_path is None else raw_path
+        self.root_path = root_path
         self.query_string = query_string
         self.query_params: dict[str, list[str]] = parse_qs(query_string)
-        self.headers = headers
+        self.headers = headers if isinstance(headers, Headers) else Headers(headers)
         self.body = body
         self.path_params: dict[str, Any] = {}
         self.client_addr = client_addr
@@ -285,6 +450,23 @@ class Request:
         self._json: Any = _SENTINEL
         self._cookies: Any = _SENTINEL
         self._body_source: _BodyStream | None = None
+
+    def _for_mount(self, app: App, path: str, root_path: str) -> Request:
+        """Clone this request for a mounted app without sharing mutable fields."""
+        mounted = Request(
+            method=self.method,
+            path=path,
+            raw_path=self.raw_path,
+            root_path=root_path,
+            query_string=self.query_string,
+            headers=self.headers.copy(),
+            body=self.body,
+            client_addr=self.client_addr,
+            app=app,
+        )
+        mounted.state = State(**self.state.__dict__)
+        mounted._body_source = self._body_source
+        return mounted
 
     @property
     def cookies(self) -> dict[str, str]:
@@ -879,6 +1061,14 @@ class _Route:
     stream_body: bool = False
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class _Mount:
+    """A child application registered at a decoded URL prefix."""
+
+    prefix: str
+    app: App
+
+
 class _RouteProbe:
     """Minimal (method, path) stand-in for :meth:`App._match_route`.
 
@@ -968,6 +1158,7 @@ class RejectedRequest:
     bytes_received: int = 0
     # Appended last so positional construction keeps its old field order.
     query_string: str = ""
+    raw_path: str | None = None
 
 
 class _ReadState:
@@ -976,6 +1167,7 @@ class _ReadState:
     __slots__ = (
         "method",
         "path",
+        "raw_path",
         "query_string",
         "headers",
         "content_length",
@@ -986,8 +1178,9 @@ class _ReadState:
     def __init__(self) -> None:
         self.method: str | None = None
         self.path: str | None = None
+        self.raw_path: str | None = None
         self.query_string: str = ""
-        self.headers: dict[str, str] | None = None
+        self.headers: Headers | dict[str, str] | None = None
         self.content_length: int | None = None
         self.bytes_received = 0
         #: Declared data length of the chunk whose size line crossed the body
@@ -1001,7 +1194,7 @@ class _ReadState:
 _REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._~:/+=@-]{1,128}")
 
 
-def _request_id_from(headers: dict[str, str] | None) -> str:
+def _request_id_from(headers: Mapping[str, str] | None) -> str:
     """Return the client's ``X-Request-Id`` if usable, else a generated id."""
     candidate = (headers or {}).get("x-request-id", "").strip()
     if _REQUEST_ID_RE.fullmatch(candidate):
@@ -1057,7 +1250,7 @@ async def _read_request_head(
     idle_timeout: float | None = None,
     on_request_start: Callable[[], None] | None = None,
     state: _ReadState | None = None,
-) -> tuple[str, str, str, dict[str, str], str]:
+) -> tuple[str, str, str, Headers, str]:
     """Read and parse an HTTP request line and headers, body excluded.
 
     Split out of what used to be ``_read_request`` so a caller can decide,
@@ -1081,6 +1274,8 @@ async def _read_request_head(
 
     Returns:
         Tuple of (method, path, query_string, headers, version).
+        The original encoded path is recorded in ``state.raw_path`` when
+        *state* is supplied.
 
     Raises:
         _ClientDisconnected: If the stream ended before a request line, which
@@ -1116,15 +1311,17 @@ async def _read_request_head(
 
     # -- URL --
     parsed = urlparse(raw_url)
-    path = unquote(parsed.path)
+    raw_path = parsed.path
+    path = unquote(raw_path)
     query_string = parsed.query
     if state is not None:
         state.method = method.upper()
         state.path = path
+        state.raw_path = raw_path
         state.query_string = query_string
 
     # -- Headers --
-    headers: dict[str, str] = {}
+    headers = Headers()
     if state is not None:
         state.headers = headers
     while True:
@@ -1134,13 +1331,13 @@ async def _read_request_head(
             break
         if ":" in decoded:
             k, v = decoded.split(":", 1)
-            headers[k.strip().lower()] = v.strip()
+            headers.add(k, v.strip())
 
     return method.upper(), path, query_string, headers, version.upper()
 
 
 def _parse_content_length(
-    headers: dict[str, str],
+    headers: Mapping[str, str],
     max_body_size: int,
     state: _ReadState | None = None,
 ) -> int | None:
@@ -1167,7 +1364,7 @@ def _parse_content_length(
 
 async def _read_request_body(
     reader: asyncio.StreamReader,
-    headers: dict[str, str],
+    headers: Mapping[str, str],
     timeout: float,
     max_body_size: int,
     state: _ReadState | None = None,
@@ -1234,7 +1431,7 @@ async def _read_request(
         state=state,
     )
     body = await _read_request_body(reader, headers, timeout, max_body_size, state)
-    return method, path, query_string, headers, body, version
+    return method, path, query_string, dict(headers), body, version
 
 
 _CHUNK_SIZE_RE = re.compile(r"[0-9A-Fa-f]+")  # 1*HEXDIG, no sign or 0x prefix
@@ -1605,6 +1802,7 @@ class App:
         shutdown_grace_timeout: float = DEFAULT_SHUTDOWN_GRACE_TIMEOUT,
     ):
         self._routes: list[_Route] = []
+        self._mounts: list[_Mount] = []
         self._static_routes: list[tuple[str, str]] = []
         self._before_request_handlers: list[Callable[..., Any]] = []
         self._after_request_handlers: list[Callable[..., Any]] = []
@@ -1616,6 +1814,8 @@ class App:
         self._on_request_rejected_handlers: list[Callable[..., Any]] = []
         self._error_handlers: dict[int | type, Callable[..., Any]] = {}
         self._server: asyncio.Server | None = None
+        self._serving = False
+        self._socket_path: str | None = None
         self._shutdown_event: asyncio.Event | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         #: Connections currently waiting for their next request line.  A
@@ -1635,6 +1835,7 @@ class App:
         self._tasks: set[asyncio.Task[Any]] = set()
         self.port: int | None = None
         self.host: str | None = None
+        self.socket_path: str | None = None
 
     # ── Route Registration ───────────────────────────────────────────────
 
@@ -1705,6 +1906,34 @@ class App:
     def patch(self, path: str, *, stream_body: bool = False) -> Callable[..., Any]:
         """Shorthand for ``@app.route(path, methods=["PATCH"])``."""
         return self.route(path, methods=["PATCH"], stream_body=stream_body)
+
+    def mount(self, prefix: str, app: App) -> None:
+        """Mount a child application at an exact path or path-segment prefix.
+
+        The longest matching prefix wins. ``/api`` matches both ``/api`` and
+        ``/api/users``, but not ``/apiv2``. The child sees the matched prefix
+        stripped from ``request.path`` and appended to ``request.root_path``.
+        ``request.raw_path``, the query string, and all header values are
+        preserved. The child receives an independent request and header
+        mapping, so path and header mutations do not alter the parent request.
+
+        Args:
+            prefix: Decoded URL prefix beginning with ``/``. A trailing slash
+                is ignored; the root prefix ``/`` is not allowed.
+            app: Child application that will handle matching requests.
+
+        Raises:
+            ValueError: If *prefix* is empty, relative, or the root path.
+            TypeError: If *app* is not an :class:`App`.
+        """
+        if not isinstance(app, App):
+            raise TypeError("mounted app must be an App")
+        if not prefix.startswith("/"):
+            raise ValueError("mount prefix must start with '/'")
+        normalized = prefix.rstrip("/")
+        if not normalized:
+            raise ValueError("mount prefix must not be the root path")
+        self._mounts.append(_Mount(normalized, app))
 
     def static(self, url_prefix: str, directory: str) -> None:
         """Register a directory for static file serving.
@@ -1909,6 +2138,30 @@ class App:
 
     # ── Request Dispatch ─────────────────────────────────────────────────
 
+    def _match_mount(self, path: str) -> _Mount | None:
+        """Return the longest mount matching *path* on a segment boundary."""
+        matches = [
+            mount
+            for mount in self._mounts
+            if path == mount.prefix or path.startswith(mount.prefix + "/")
+        ]
+        return max(matches, key=lambda mount: len(mount.prefix), default=None)
+
+    @staticmethod
+    def _mounted_path(path: str, prefix: str) -> str:
+        """Strip a matched mount prefix, retaining a leading slash."""
+        return path[len(prefix) :] or "/"
+
+    def _stream_body_route(self, method: str, path: str) -> _Route | None:
+        """Find the route that controls body streaming, including in mounts."""
+        mount = self._match_mount(path)
+        if mount is not None:
+            return mount.app._stream_body_route(
+                method, self._mounted_path(path, mount.prefix)
+            )
+        route, _match, _existed = self._match_route(_RouteProbe(method, path))
+        return route
+
     def _match_route(
         self, request: Request | _RouteProbe
     ) -> tuple[_Route | None, re.Match[str] | None, bool]:
@@ -2032,6 +2285,14 @@ class App:
         short_circuit = await self._run_before_hooks(request)
         if short_circuit is not None:
             return short_circuit
+
+        # -- Mounted application check --
+        mount = self._match_mount(request.path)
+        if mount is not None:
+            child_path = self._mounted_path(request.path, mount.prefix)
+            root_path = request.root_path.rstrip("/") + mount.prefix
+            child_request = request._for_mount(mount.app, child_path, root_path)
+            return await mount.app._dispatch(child_request)
 
         # -- Static file check --
         for prefix, directory in self._static_routes:
@@ -2275,6 +2536,9 @@ class App:
                         on_request_start=lambda: self._idle_connections.discard(writer),
                         state=read_state,
                     )
+                    raw_path = read_state.raw_path
+                    if raw_path is None:
+                        raw_path = path
                 except _ClientDisconnected:
                     break
                 except Exception as exc:
@@ -2288,7 +2552,7 @@ class App:
                 # Routing needs only the method and path, never the body, so
                 # it is safe to match before any body byte is read -- that is
                 # what lets a stream_body=True route skip the eager read.
-                route, _match, _existed = self._match_route(_RouteProbe(method, path))
+                route = self._stream_body_route(method, path)
                 stream_body = route is not None and route.stream_body
 
                 body: bytes = b""
@@ -2336,6 +2600,7 @@ class App:
                     if not await self._serve_one(
                         method,
                         path,
+                        raw_path,
                         qs,
                         headers,
                         body,
@@ -2424,10 +2689,15 @@ class App:
                 method=state.method,
                 path=state.path,
                 query_string=state.query_string,
+                raw_path=state.raw_path,
                 headers=(
                     None
                     if state.headers is None
-                    else MappingProxyType(dict(state.headers))
+                    else (
+                        state.headers.as_read_only()
+                        if isinstance(state.headers, Headers)
+                        else Headers(state.headers, _read_only=True)
+                    )
                 ),
                 content_length=state.content_length,
                 bytes_received=bytes_received,
@@ -2440,8 +2710,9 @@ class App:
             rejected = Request(
                 method=state.method,
                 path=state.path,
+                raw_path=state.raw_path,
                 query_string=state.query_string,
-                headers=dict(state.headers or {}),
+                headers=Headers(state.headers or {}),
                 body=b"",
                 client_addr=(client_addr[0], client_addr[1]),
                 app=self,
@@ -2453,7 +2724,7 @@ class App:
         await self._send_error_and_close(writer, response, reader, exc, state)
 
     @staticmethod
-    def _connection_tokens(headers: dict[str, str]) -> set[str]:
+    def _connection_tokens(headers: Mapping[str, str]) -> set[str]:
         """Connection header tokens, looked up case-insensitively.
 
         Args:
@@ -2464,7 +2735,10 @@ class App:
             header under any spelling.
         """
         tokens: set[str] = set()
-        for key, value in headers.items():
+        items = (
+            headers.items_multi() if isinstance(headers, Headers) else headers.items()
+        )
+        for key, value in items:
             if key.lower() == "connection":
                 tokens.update(
                     token.strip().lower() for token in value.split(",") if token.strip()
@@ -2472,7 +2746,7 @@ class App:
         return tokens
 
     @staticmethod
-    def _set_connection_header(headers: dict[str, str], value: str) -> None:
+    def _set_connection_header(headers: MutableMapping[str, str], value: str) -> None:
         """Set ``Connection`` under its canonical spelling, dropping variants.
 
         A caller that wrote ``headers={"connection": "close"}`` should get
@@ -2486,8 +2760,9 @@ class App:
         self,
         method: str,
         path: str,
+        raw_path: str,
         qs: str,
-        headers: dict[str, str],
+        headers: Headers,
         body: bytes,
         client_addr: tuple,
         writer: asyncio.StreamWriter,
@@ -2501,6 +2776,7 @@ class App:
         Args:
             method: Request method.
             path: Decoded request path.
+            raw_path: Original percent-encoded request path.
             qs: Query string.
             headers: Lower-cased request headers.
             body: Request body, ``b""`` when *body_source* is set.
@@ -2518,6 +2794,7 @@ class App:
         request = Request(
             method=method,
             path=path,
+            raw_path=raw_path,
             query_string=qs,
             headers=headers,
             body=body,
@@ -2603,7 +2880,7 @@ class App:
     def _keep_alive_requested(
         self,
         version: str,
-        headers: dict[str, str],
+        headers: Mapping[str, str],
         served: int,
     ) -> bool:
         """Whether this request may be followed by another on the connection.
@@ -2622,11 +2899,7 @@ class App:
             or served >= self.max_requests_per_connection
         ):
             return False
-        tokens = {
-            token.strip().lower()
-            for token in headers.get("connection", "").split(",")
-            if token.strip()
-        }
+        tokens = self._connection_tokens(headers)
         if "close" in tokens:
             return False
         if version == "HTTP/1.0":
@@ -2676,6 +2949,126 @@ class App:
                     exc_info=True,
                 )
 
+    async def serve(
+        self,
+        host: str = DEFAULT_HOST,
+        port: int = DEFAULT_PORT,
+        *,
+        socket: str | None = None,
+        ssl_context: ssl.SSLContext | None = None,
+        backlog: int | None = None,
+        reuse_address: bool | None = None,
+        reuse_port: bool | None = None,
+        on_started: Callable[[App], Any] | None = None,
+    ) -> None:
+        """Serve until :meth:`shutdown` is called or a termination signal arrives.
+
+        Unlike :meth:`run`, this coroutine does not create an event loop and
+        can be composed with other async services. Startup hooks run before
+        the listening socket is bound. Once bound, the actual address is
+        available as ``host`` and ``port`` for TCP, or ``socket_path`` for a
+        Unix socket. ``on_started`` is then invoked with this app; it may be
+        sync or async and is useful for discovering an OS-assigned port.
+
+        Args:
+            host: TCP bind address (ignored when *socket* is set).
+            port: TCP bind port; ``0`` selects an available OS port.
+            socket: Unix domain socket path instead of TCP.
+            ssl_context: Optional TLS context for the listening socket.
+            backlog: Maximum queued connections passed to asyncio.
+            reuse_address: Optional ``SO_REUSEADDR`` override.
+            reuse_port: Optional ``SO_REUSEPORT`` override.
+            on_started: Optional callback invoked as ``on_started(app)`` after
+                binding and before the server waits for shutdown.
+
+        Raises:
+            RuntimeError: If this app is already serving.
+            Exception: Startup, bind, or callback failures propagate after
+                best-effort shutdown cleanup.
+        """
+        if self._serving:
+            raise RuntimeError("application is already serving")
+        self._serving = True
+        self._shutdown_event = asyncio.Event()
+        self._loop = asyncio.get_running_loop()
+        self._socket_path = None
+        self.socket_path = None
+        self.host = None
+        self.port = None
+        server: asyncio.Server | None = None
+        signal_names: list[signal.Signals] = []
+        try:
+            await self._run_startup_hooks()
+            if socket:
+                server = await self._start_unix_socket(
+                    socket, ssl_context=ssl_context, backlog=backlog
+                )
+                self.socket_path = self._socket_path
+            else:
+                kwargs: dict[str, Any] = {}
+                if backlog is not None:
+                    kwargs["backlog"] = backlog
+                if reuse_address is not None:
+                    kwargs["reuse_address"] = reuse_address
+                if reuse_port is not None:
+                    kwargs["reuse_port"] = reuse_port
+                server = await asyncio.start_server(
+                    self._handle_connection,
+                    host,
+                    port,
+                    ssl=ssl_context,
+                    **kwargs,
+                )
+                self._set_bound_address(server, host, port, ssl_context)
+            self._server = server
+
+            if (
+                sys.platform != "win32"
+                and threading.current_thread() is threading.main_thread()
+            ):
+                for sig in (signal.SIGINT, signal.SIGTERM):
+                    self._loop.add_signal_handler(sig, self._shutdown_event.set)
+                    signal_names.append(sig)
+
+            if on_started is not None:
+                result = on_started(self)
+                if inspect.isawaitable(result):
+                    await result
+
+            await self._shutdown_event.wait()
+            logger.info("Shutting down server")
+        finally:
+            # Stop accepting before draining requests, including when startup
+            # notification fails or the serving task is cancelled.
+            if server is not None:
+                server.close()
+            self._close_idle_connections()
+            self._cleanup_socket()
+            try:
+                await self._drain_connection_tasks()
+                if server is not None:
+                    await server.wait_closed()
+            finally:
+                for sig in signal_names:
+                    self._loop.remove_signal_handler(sig)
+                self._server = None
+                self._serving = False
+                await self._run_shutdown_hooks()
+
+    def _set_bound_address(
+        self,
+        server: asyncio.Server,
+        host: str,
+        port: int,
+        ssl_context: ssl.SSLContext | None,
+    ) -> None:
+        """Publish the actual TCP address selected by the operating system."""
+        addrs = server.sockets[0].getsockname() if server.sockets else (host, port)
+        self.host = addrs[0]
+        self.port = addrs[1]
+        scheme = "https" if ssl_context else "http"
+        logger.info("Serving on %s://%s:%d", scheme, self.host, self.port)
+
     def run(
         self,
         host: str = DEFAULT_HOST,
@@ -2711,7 +3104,7 @@ class App:
         """
         try:
             asyncio.run(
-                self._serve(
+                self.serve(
                     host,
                     port,
                     socket=socket,
@@ -2735,65 +3128,16 @@ class App:
         reuse_address: bool | None = None,
         reuse_port: bool | None = None,
     ) -> None:
-        """Internal async server loop."""
-        self._shutdown_event = asyncio.Event()
-        self._loop = asyncio.get_running_loop()
-        self._socket_path: str | None = None
-
-        try:
-            # Run startup hooks before accepting connections
-            await self._run_startup_hooks()
-
-            if socket:
-                server = await self._start_unix_socket(
-                    socket, ssl_context=ssl_context, backlog=backlog
-                )
-            else:
-                kwargs: dict[str, Any] = {}
-                if backlog is not None:
-                    kwargs["backlog"] = backlog
-                if reuse_address is not None:
-                    kwargs["reuse_address"] = reuse_address
-                if reuse_port is not None:
-                    kwargs["reuse_port"] = reuse_port
-                server = await asyncio.start_server(
-                    self._handle_connection,
-                    host,
-                    port,
-                    ssl=ssl_context,
-                    **kwargs,
-                )
-                addrs = (
-                    server.sockets[0].getsockname() if server.sockets else (host, port)
-                )
-                self.host = addrs[0]
-                self.port = addrs[1]
-                scheme = "https" if ssl_context else "http"
-                logger.info("Serving on %s://%s:%d", scheme, self.host, self.port)
-
-            self._server = server
-
-            loop = asyncio.get_running_loop()
-            if sys.platform != "win32":
-                for sig in (signal.SIGINT, signal.SIGTERM):
-                    loop.add_signal_handler(sig, self._shutdown_event.set)
-
-            async with server:
-                await self._shutdown_event.wait()
-                logger.info("Shutting down server")
-                # Stop accepting first, then let in-flight requests finish.
-                # On 3.12+ ``wait_closed()`` waits for connections; on
-                # 3.10/3.11 it returns immediately, so the drain is what
-                # keeps the handler tasks from being cancelled by
-                # ``asyncio.run``.
-                server.close()
-                self._close_idle_connections()
-                if self._socket_path:
-                    self._cleanup_socket()
-                await self._drain_connection_tasks()
-        finally:
-            # Run shutdown hooks after server stops accepting connections
-            await self._run_shutdown_hooks()
+        """Backward-compatible alias for :meth:`serve`."""
+        await self.serve(
+            host,
+            port,
+            socket=socket,
+            ssl_context=ssl_context,
+            backlog=backlog,
+            reuse_address=reuse_address,
+            reuse_port=reuse_port,
+        )
 
     async def _start_unix_socket(
         self,
@@ -2860,6 +3204,7 @@ class App:
             os.chmod(path, 0o600)
 
         self._socket_path = path
+        self.socket_path = path
         scheme = "https+unix" if ssl_context else "unix"
         logger.info("Serving on %s:%s (mode 0600)", scheme, path)
         return server
@@ -2889,7 +3234,15 @@ class App:
         ]
         if not tasks:
             return
-        _done, pending = await asyncio.wait(tasks, timeout=self.shutdown_grace_timeout)
+        try:
+            _done, pending = await asyncio.wait(
+                tasks, timeout=self.shutdown_grace_timeout
+            )
+        except asyncio.CancelledError:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
         for task in pending:
             logger.warning(
                 "Cancelling a connection handler that outlived the shutdown "
@@ -2897,6 +3250,8 @@ class App:
                 self.shutdown_grace_timeout,
             )
             task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
 
     def _close_idle_connections(self) -> None:
         """Close connections that are waiting for another request.
@@ -2939,6 +3294,44 @@ class App:
             # The loop can finish between the ``is_closed()`` check and the
             # call when shutdown races the server thread's exit.
             pass
+
+
+async def serve(
+    app: App,
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    *,
+    socket: str | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+    backlog: int | None = None,
+    reuse_address: bool | None = None,
+    reuse_port: bool | None = None,
+    on_started: Callable[[App], Any] | None = None,
+) -> None:
+    """Run *app* until shutdown; convenience wrapper for :meth:`App.serve`.
+
+    Args:
+        app: Application to serve.
+        host: TCP bind address.
+        port: TCP bind port; ``0`` selects an OS-assigned port.
+        socket: Unix domain socket path instead of TCP.
+        ssl_context: Optional TLS context for the listening socket.
+        backlog: Maximum queued connections passed to asyncio.
+        reuse_address: Optional ``SO_REUSEADDR`` override.
+        reuse_port: Optional ``SO_REUSEPORT`` override.
+        on_started: Optional sync or async callback invoked with *app* after
+            the listening socket has been bound.
+    """
+    await app.serve(
+        host,
+        port,
+        socket=socket,
+        ssl_context=ssl_context,
+        backlog=backlog,
+        reuse_address=reuse_address,
+        reuse_port=reuse_port,
+        on_started=on_started,
+    )
 
 
 # ── Handler Invocation ───────────────────────────────────────────────────────

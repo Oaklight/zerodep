@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-18T10:45:06.459019+00:00",
+  "generated": "2026-12-23T19:09:41.510075+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -42,7 +42,7 @@
       "deps": [],
       "tier": "medium",
       "category": "crypto",
-      "last_updated": "2026-12-15T15:21:21-06:00",
+      "last_updated": "2026-12-18T04:59:16-06:00",
       "content_hash": "822e0dd93a5bcaf37bfe3c89cb54d6a5b25188842ac4d4dba7b4e953fce25851"
     },
     "aiosqlite": {
@@ -193,7 +193,7 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-15T16:19:52-06:00",
+      "last_updated": "2026-12-18T04:59:16-06:00",
       "content_hash": "d4717a888cfc2ffd9f047308888146e7fd5f49bb5505bfc42ca28baf5431d538"
     },
     "httpserver": {
@@ -202,12 +202,12 @@
         "httpserver/httpserver.py"
       ],
       "primary_file": "httpserver/httpserver.py",
-      "version": "0.9.1",
+      "version": "0.10.0",
       "deps": [],
       "tier": "subsystem",
       "category": "network",
       "last_updated": "2026-12-02T23:16:36-06:00",
-      "content_hash": "451322d0d99049354bfa958d2cbbbb568624af8698ef8bbc461fe2589e90c4db"
+      "content_hash": "f6faa214e7f289a94a9e99f9a5c7ab8e4a3562981ff0826609bbe1bbb2b300f6"
     },
     "jsonrpc": {
       "description": "JSON-RPC 2.0 -- Zero-dependency Python implementation",
@@ -232,7 +232,7 @@
       "deps": [],
       "tier": "subsystem",
       "category": "validation",
-      "last_updated": "2026-12-15T16:19:52-06:00",
+      "last_updated": "2026-12-18T04:59:16-06:00",
       "content_hash": "3782712cfc132bc2c1fb13db749276356453f28d8a56316863ab047fb1909d31"
     },
     "jsonx": {
@@ -379,7 +379,7 @@
       "deps": [],
       "tier": "subsystem",
       "category": "serialization",
-      "last_updated": "2026-12-15T15:21:21-06:00",
+      "last_updated": "2026-12-18T04:59:16-06:00",
       "content_hash": "f46fbdb3a052db5a208fcc16b617f44d057a62391d6df6e8f8e95e6590a34a4c"
     },
     "ptyx": {

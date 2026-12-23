@@ -4,9 +4,15 @@ import asyncio
 import json
 import logging
 import os
+import signal
+import stat
+import subprocess
 import sys
 import threading
 import time
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 import pytest
 
@@ -16,6 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "httpclient"))
 from httpclient import delete, get, patch, post, put
 from httpserver import (
     App,
+    Headers,
     HTTPException,
     JSONResponse,
     Request,
@@ -25,6 +32,7 @@ from httpserver import (
     _coerce_response,
     _compile_route,
     abort,
+    serve,
 )
 
 # ── Unit Tests ───────────────────────────────────────────────────────────────
@@ -1918,3 +1926,724 @@ class TestLifecycleSignals:
             )
 
         asyncio.run(_test())
+
+
+# ── Composition and async lifecycle (real sockets) ───────────────────────────
+
+
+@dataclass
+class _CompositionResponse:
+    """Minimal parsed response from a real stream socket."""
+
+    status: int
+    headers: list[tuple[str, str]]
+    body: bytes
+
+    def json(self) -> Any:
+        return json.loads(self.body)
+
+
+async def _composition_read_response(
+    reader: asyncio.StreamReader,
+) -> _CompositionResponse:
+    """Read one non-streaming HTTP response from *reader*."""
+    head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=5)
+    lines = head.decode("latin-1").split("\r\n")
+    status = int(lines[0].split(" ", 2)[1])
+    headers: list[tuple[str, str]] = []
+    for line in lines[1:]:
+        if line:
+            name, value = line.split(":", 1)
+            headers.append((name.lower(), value.strip()))
+    lengths = [value for name, value in headers if name == "content-length"]
+    if lengths:
+        body = await asyncio.wait_for(reader.readexactly(int(lengths[-1])), timeout=5)
+    else:
+        body = await asyncio.wait_for(reader.read(), timeout=5)
+    return _CompositionResponse(status, headers, body)
+
+
+async def _composition_request(
+    app: App,
+    target: str,
+    *,
+    method: str = "GET",
+    headers: bytes = b"",
+    body: bytes = b"",
+    unix_socket: str | None = None,
+) -> _CompositionResponse:
+    """Send one raw HTTP request over a newly opened real socket."""
+    if unix_socket is None:
+        assert app.host is not None and app.port is not None
+        reader, writer = await asyncio.open_connection(app.host, app.port)
+    else:
+        reader, writer = await asyncio.open_unix_connection(unix_socket)
+    try:
+        writer.write(
+            f"{method} {target} HTTP/1.1\r\nHost: test\r\n".encode("ascii")
+            + headers
+            + b"Connection: close\r\n\r\n"
+            + body
+        )
+        await writer.drain()
+        return await _composition_read_response(reader)
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
+@dataclass
+class _CompositionRunningApp:
+    """A serving app and its task, started without timing sleeps."""
+
+    app: App
+    task: asyncio.Task[None]
+
+    async def stop(self) -> None:
+        self.app.shutdown()
+        await asyncio.wait_for(self.task, timeout=5)
+
+
+async def _composition_start(app: App, **kwargs: Any) -> _CompositionRunningApp:
+    """Start *app* and return only after its listening socket is bound."""
+    started = asyncio.Event()
+    callback = kwargs.pop("on_started", None)
+
+    async def notify(running: App) -> None:
+        if callback is not None:
+            result = callback(running)
+            if hasattr(result, "__await__"):
+                await result
+        started.set()
+
+    task = asyncio.create_task(serve(app, "127.0.0.1", 0, on_started=notify, **kwargs))
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+    except BaseException:
+        app.shutdown()
+        await asyncio.wait_for(task, timeout=5)
+        raise
+    return _CompositionRunningApp(app, task)
+
+
+def test_headers_mapping_compatibility_and_duplicate_metadata():
+    headers = Headers([("X-Tag", "one"), ("x-tag", "two"), ("X-Other", "three")])
+
+    assert isinstance(headers, Mapping)
+    assert headers["X-TAG"] == "two"
+    assert headers.get("x-tag") == "two"
+    assert headers.get_all("X-Tag") == ["one", "two"]
+    assert headers.get_all("missing") == []
+    assert headers.get_all("missing", ["fallback"]) == ["fallback"]
+    assert dict(headers) == {"x-tag": "two", "x-other": "three"}
+    assert headers.items_multi() == [
+        ("x-tag", "one"),
+        ("x-tag", "two"),
+        ("x-other", "three"),
+    ]
+    assert headers.duplicates == {"x-tag": ("one", "two")}
+    with pytest.raises(TypeError):
+        headers.duplicates["x-tag"] = ("changed",)  # type: ignore[index]
+
+    headers["X-Tag"] = "replacement"
+    assert headers.get_all("x-tag") == ["replacement"]
+    assert headers.duplicates == {}
+    headers.add("X-Tag", "second")
+    assert headers.get_all("x-tag") == ["replacement", "second"]
+    copied = headers.copy()
+    copied.add("X-Tag", "third")
+    assert headers.get_all("x-tag") == ["replacement", "second"]
+    assert copied.get_all("x-tag") == ["replacement", "second", "third"]
+
+
+def test_request_raw_path_and_root_path_defaults():
+    request = Request("GET", "/decoded path", "", {}, b"", ("127.0.0.1", 0))
+    assert request.path == "/decoded path"
+    assert request.raw_path == "/decoded path"
+    assert request.root_path == ""
+
+
+@pytest.mark.asyncio
+async def test_duplicate_headers_and_raw_path_over_real_tcp_socket():
+    app = App()
+
+    @app.get("/echo")
+    async def echo(request: Request):
+        return {
+            "path": request.path,
+            "raw_path": request.raw_path,
+            "root_path": request.root_path,
+            "last": request.headers["x-tag"],
+            "all": request.headers.get_all("X-Tag"),
+            "items": request.headers.items_multi(),
+            "duplicates": dict(request.headers.duplicates),
+            "query": request.query_string,
+        }
+
+    running = await _composition_start(app)
+    try:
+        assert running.app.port not in (None, 0)
+        response = await _composition_request(
+            app,
+            "/echo?x=1&x=2",
+            headers=b"X-Tag: one\r\nX-Tag: two\r\nX-Other: kept\r\n",
+        )
+        assert response.status == 200
+        assert response.json() == {
+            "path": "/echo",
+            "raw_path": "/echo",
+            "root_path": "",
+            "last": "two",
+            "all": ["one", "two"],
+            "items": [
+                ["host", "test"],
+                ["x-tag", "one"],
+                ["x-tag", "two"],
+                ["x-other", "kept"],
+                ["connection", "close"],
+            ],
+            "duplicates": {"x-tag": ["one", "two"]},
+            "query": "x=1&x=2",
+        }
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_repeated_connection_close_header_wins_over_keep_alive():
+    app = App()
+
+    @app.get("/")
+    async def index(request: Request):
+        return {"ok": True}
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(
+            b"GET / HTTP/1.1\r\nHost: test\r\n"
+            b"Connection: close\r\nConnection: keep-alive\r\n\r\n"
+        )
+        await writer.drain()
+        response = await _composition_read_response(reader)
+        assert response.status == 200
+        assert ("connection", "close") in response.headers
+        assert await asyncio.wait_for(reader.read(), timeout=5) == b""
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_raw_path_preserves_percent_encoding_on_a_dynamic_route():
+    app = App()
+
+    @app.get("/files/<path:name>")
+    async def file(request: Request, name: str):
+        return {"path": request.path, "raw_path": request.raw_path, "name": name}
+
+    running = await _composition_start(app)
+    try:
+        response = await _composition_request(app, "/files/a%20b/%2E%2E")
+        assert response.status == 200
+        assert response.json() == {
+            "path": "/files/a b/..",
+            "raw_path": "/files/a%20b/%2E%2E",
+            "name": "a b/..",
+        }
+    finally:
+        await running.stop()
+
+
+def _composition_gateway() -> tuple[
+    App, dict[str, list[Request]], list[tuple[str, str]]
+]:
+    """Build three levels of apps and retain requests for isolation checks."""
+    root = App()
+    api = App()
+    admin = App()
+    users = App()
+    seen: dict[str, list[Request]] = {"root": [], "api": [], "admin": [], "users": []}
+    admin_inputs: list[tuple[str, str]] = []
+
+    @root.get("/apiary")
+    async def apiary(request: Request):
+        return {"app": "root"}
+
+    @root.before_request
+    async def root_before(request: Request):
+        seen["root"].append(request)
+
+    @root.after_request
+    async def root_after(request: Request, response):
+        seen["root"].append(request)
+        assert request.path.startswith("/api")
+        assert request.root_path == ""
+        response.headers["X-Root"] = "yes"
+
+    @api.before_request
+    async def api_before(request: Request):
+        seen["api"].append(request)
+        request.headers.add("X-Child", "api")
+
+    @api.get("/")
+    async def api_root(request: Request):
+        return {"app": "api", "path": request.path, "root": request.root_path}
+
+    @admin.get("/users/<int:user_id>")
+    async def admin_user(request: Request, user_id: int):
+        seen["admin"].append(request)
+        admin_inputs.append((request.path, request.root_path))
+        request.path = "/mutated-by-child"
+        request.headers["X-Tag"] = "mutated"
+        return {
+            "app": "admin",
+            "id": user_id,
+            "path": request.path,
+            "root": request.root_path,
+            "raw": request.raw_path,
+            "query": request.query_string,
+            "tags": request.headers.get_all("x-tag"),
+            "child": request.headers.get_all("x-child"),
+        }
+
+    @users.get("/")
+    async def users_root(request: Request):
+        seen["users"].append(request)
+        return {"app": "users", "path": request.path, "root": request.root_path}
+
+    @users.route("/upload", methods=["POST"], stream_body=True)
+    async def upload(request: Request):
+        chunks = [chunk async for chunk in request.body_stream()]
+        return {"app": "users", "body": b"".join(chunks).decode()}
+
+    admin.mount("/users/special", users)
+    api.mount("/admin", admin)
+    root.mount("/api", api)
+    return root, seen, admin_inputs
+
+
+@pytest.mark.asyncio
+async def test_nested_mounts_longest_prefix_dynamic_routes_and_isolation():
+    app, seen, admin_inputs = _composition_gateway()
+    running = await _composition_start(app)
+    try:
+        exact = await _composition_request(app, "/api")
+        assert exact.status == 200
+        assert exact.json() == {"app": "api", "path": "/", "root": "/api"}
+
+        nested = await _composition_request(
+            app,
+            "/api/admin/users/%34%32?expand=full&expand=brief",
+            headers=b"X-Tag: one\r\nX-Tag: two\r\n",
+        )
+        assert nested.status == 200
+        assert nested.json() == {
+            "app": "admin",
+            "id": 42,
+            "path": "/mutated-by-child",
+            "root": "/api/admin",
+            "raw": "/api/admin/users/%34%32",
+            "query": "expand=full&expand=brief",
+            "tags": ["mutated"],
+            "child": ["api"],
+        }
+        assert nested.headers.count(("x-root", "yes")) == 1
+        nested_root = [
+            request for request in seen["root"] if request.path.endswith("/42")
+        ]
+        assert [request.path for request in nested_root] == [
+            "/api/admin/users/42",
+            "/api/admin/users/42",
+        ]
+        assert nested_root[-1].headers.get_all("x-tag") == ["one", "two"]
+        assert nested_root[-1].headers.get_all("x-child") == []
+        assert seen["api"][-1].path == "/admin/users/42"
+        assert seen["api"][-1].root_path == "/api"
+        assert admin_inputs == [("/users/42", "/api/admin")]
+
+        # /apiary is not inside /api; it must reach the root route, not a child.
+        boundary = await _composition_request(app, "/apiary")
+        assert boundary.status == 200
+        assert boundary.json() == {"app": "root"}
+
+        # A third-level mount strips each prefix exactly once.
+        users_response = await _composition_request(app, "/api/admin/users/special/")
+        assert users_response.status == 200
+        assert users_response.json() == {
+            "app": "users",
+            "path": "/",
+            "root": "/api/admin/users/special",
+        }
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_mounted_streaming_body_uses_stripped_route_and_preserves_body():
+    app, _seen, _admin_inputs = _composition_gateway()
+    running = await _composition_start(app)
+    try:
+        body = b"streamed through two mounts"
+        response = await _composition_request(
+            app,
+            "/api/admin/users/special/upload",
+            method="POST",
+            headers=(
+                b"Content-Type: text/plain\r\nContent-Length: "
+                + str(len(body)).encode()
+                + b"\r\n"
+            ),
+            body=body,
+        )
+        assert response.status == 200
+        assert response.json() == {"app": "users", "body": body.decode()}
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_longest_mount_prefix_wins():
+    root = App()
+    api = App()
+    admin = App()
+
+    @api.get("/")
+    async def api_root(request: Request):
+        return {"app": "api", "root": request.root_path}
+
+    @admin.get("/")
+    async def admin_root(request: Request):
+        return {"app": "admin", "root": request.root_path}
+
+    root.mount("/api", api)
+    root.mount("/api/admin", admin)
+    running = await _composition_start(root)
+    try:
+        response = await _composition_request(root, "/api/admin")
+        assert response.status == 200
+        assert response.json() == {"app": "admin", "root": "/api/admin"}
+        response = await _composition_request(root, "/api")
+        assert response.json() == {"app": "api", "root": "/api"}
+        response = await _composition_request(root, "/api/other")
+        assert response.status == 404
+    finally:
+        await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_mount_prefix_validation():
+    app = App()
+    for prefix in ("", "api", "/", "///"):
+        with pytest.raises(ValueError):
+            app.mount(prefix, App())
+    with pytest.raises(TypeError):
+        app.mount("/api", object())  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_async_serve_port_zero_startup_callback_and_clean_shutdown():
+    app = App()
+    events: list[str] = []
+    callback_addresses: list[tuple[str | None, int | None]] = []
+
+    @app.on_startup
+    async def startup():
+        events.append("startup")
+        assert app.port is None
+
+    @app.on_shutdown
+    async def shutdown():
+        events.append("shutdown")
+
+    @app.get("/health")
+    async def health(request: Request):
+        return {"ok": True}
+
+    async def on_started(running: App):
+        events.append("started")
+        callback_addresses.append((running.host, running.port))
+        assert running.port not in (None, 0)
+
+    running = await _composition_start(app, on_started=on_started)
+    try:
+        assert events == ["startup", "started"]
+        assert callback_addresses == [(app.host, app.port)]
+        response = await _composition_request(app, "/health")
+        assert response.status == 200
+        assert response.json() == {"ok": True}
+
+        # An idle keep-alive connection must not hold cleanup open.
+        reader, writer = await asyncio.open_connection(app.host, app.port)
+        writer.write(b"GET /health HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        await _composition_read_response(reader)
+        app.shutdown()
+        await asyncio.wait_for(running.task, timeout=5)
+        assert await asyncio.wait_for(reader.read(), timeout=5) == b""
+        writer.close()
+        await writer.wait_closed()
+        assert events == ["startup", "started", "shutdown"]
+        assert app._server is None
+
+        # A closed listening socket refuses new connections.
+        with pytest.raises(OSError):
+            await asyncio.open_connection(app.host, app.port)
+    finally:
+        if not running.task.done():
+            await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_finishes_in_flight_request():
+    app = App(shutdown_grace_timeout=2)
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    @app.get("/slow")
+    async def slow(request: Request):
+        entered.set()
+        await release.wait()
+        return {"finished": True}
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(b"GET /slow HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        app.shutdown()
+        await asyncio.sleep(0)  # Let shutdown begin while the handler is blocked.
+        release.set()
+        response = await _composition_read_response(reader)
+        assert response.status == 200
+        assert response.json() == {"finished": True}
+        await asyncio.wait_for(running.task, timeout=2)
+    finally:
+        release.set()
+        writer.close()
+        await writer.wait_closed()
+        if not running.task.done():
+            await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_grace_timeout_cancels_stuck_handler():
+    app = App(shutdown_grace_timeout=0.1)
+    entered = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    @app.get("/stuck")
+    async def stuck(request: Request):
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    running = await _composition_start(app)
+    reader, writer = await asyncio.open_connection(app.host, app.port)
+    try:
+        writer.write(b"GET /stuck HTTP/1.1\r\nHost: test\r\n\r\n")
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        app.shutdown()
+        await asyncio.wait_for(running.task, timeout=2)
+        assert cancelled.is_set()
+        assert await asyncio.wait_for(reader.read(), timeout=2) == b""
+    finally:
+        writer.close()
+        await writer.wait_closed()
+        if not running.task.done():
+            await running.stop()
+
+
+@pytest.mark.asyncio
+async def test_startup_failure_does_not_bind_or_skip_shutdown():
+    app = App()
+    events: list[str] = []
+
+    @app.on_startup
+    async def fail_startup():
+        raise RuntimeError("startup failed")
+
+    @app.on_shutdown
+    def shutdown():
+        events.append("shutdown")
+
+    with pytest.raises(RuntimeError, match="startup failed"):
+        await app.serve("127.0.0.1", 0)
+    assert events == ["shutdown"]
+    assert app.host is None
+    assert app.port is None
+    assert app._server is None
+    assert not app._serving
+
+
+@pytest.mark.asyncio
+async def test_on_started_failure_closes_bound_socket_and_runs_shutdown():
+    app = App()
+    events: list[str] = []
+
+    @app.on_shutdown
+    def shutdown():
+        events.append("shutdown")
+
+    async def fail_started(running: App):
+        assert running.port not in (None, 0)
+        raise RuntimeError("notification failed")
+
+    with pytest.raises(RuntimeError, match="notification failed"):
+        await app.serve("127.0.0.1", 0, on_started=fail_started)
+    assert events == ["shutdown"]
+    assert app._server is None
+    with pytest.raises(OSError):
+        await asyncio.open_connection("127.0.0.1", app.port)
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(sys.platform == "win32", reason="Unix sockets unavailable")
+async def test_public_serve_unix_socket_and_cleanup(tmp_path):
+    socket_path = str(tmp_path / "gateway.sock")
+    app = App()
+
+    @app.get("/health")
+    async def health(request: Request):
+        return {"transport": "uds"}
+
+    started = asyncio.Event()
+
+    def on_started(running: App):
+        assert running.socket_path == os.path.realpath(socket_path)
+        started.set()
+
+    task = asyncio.create_task(serve(app, socket=socket_path, on_started=on_started))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    running = _CompositionRunningApp(app, task)
+    try:
+        assert app.socket_path == await asyncio.to_thread(os.path.realpath, socket_path)
+        mode = (await asyncio.to_thread(os.stat, socket_path)).st_mode
+        assert stat.S_ISSOCK(mode)
+        assert stat.S_IMODE(mode) == 0o600
+        response = await _composition_request(app, "/health", unix_socket=socket_path)
+        assert response.status == 200
+        assert response.json() == {"transport": "uds"}
+    finally:
+        await running.stop()
+    assert not await asyncio.to_thread(os.path.exists, socket_path)
+
+
+@pytest.mark.asyncio
+async def test_serve_rejects_concurrent_start_on_same_app():
+    app = App()
+    running = await _composition_start(app)
+    try:
+        with pytest.raises(RuntimeError, match="already serving"):
+            await app.serve("127.0.0.1", 0)
+    finally:
+        await running.stop()
+
+
+@pytest.mark.parametrize("entrypoint", ["serve", "run"])
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signal semantics")
+def test_real_signals_stop_public_entrypoints_in_subprocess(entrypoint, sig):
+    """Verify actual process signal behavior without signaling the test runner."""
+    module_dir = os.path.dirname(__file__)
+    program = r"""
+import asyncio
+import os
+import signal
+import sys
+import threading
+
+sys.path.insert(0, sys.argv[1])
+from httpserver import App, serve
+
+entrypoint = sys.argv[2]
+sig = int(sys.argv[3])
+app = App(keep_alive_timeout=30)
+
+@app.get("/health")
+async def health(request):
+    return {"ok": True}
+
+ready = threading.Event()
+
+def started(running):
+    print(running.port, flush=True)
+    ready.set()
+    if entrypoint == "run":
+        timer = threading.Timer(0.05, lambda: os.kill(os.getpid(), sig))
+        timer.start()
+
+if entrypoint == "serve":
+    async def main():
+        started_async = asyncio.Event()
+
+        def notify(running):
+            started(running)
+            started_async.set()
+
+        task = asyncio.create_task(
+            serve(app, "127.0.0.1", 0, on_started=notify)
+        )
+        await started_async.wait()
+        os.kill(os.getpid(), sig)
+        await asyncio.wait_for(task, timeout=2)
+
+    asyncio.run(main())
+else:
+    original_serve = app.serve
+
+    async def notifying_serve(*args, **kwargs):
+        kwargs["on_started"] = started
+        await original_serve(*args, **kwargs)
+
+    app.serve = notifying_serve
+    app.run("127.0.0.1", 0)
+    assert ready.is_set()
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", program, module_dir, entrypoint, str(sig.value)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert int(completed.stdout.strip()) > 0
+
+
+def test_blocking_run_in_thread_shuts_down_without_signal_registration():
+    """A threaded run supports programmatic shutdown; POSIX signals stay main-only."""
+    app = App(keep_alive_timeout=30)
+
+    @app.get("/health")
+    async def health(request: Request):
+        return {"ok": True}
+
+    ready = threading.Event()
+    original_serve = app.serve
+
+    async def notify_started(*args, **kwargs):
+        async def on_started(running: App):
+            ready.set()
+
+        kwargs["on_started"] = on_started
+        await original_serve(*args, **kwargs)
+
+    app.serve = notify_started  # type: ignore[method-assign]
+    thread = threading.Thread(target=app.run, kwargs={"port": 0}, daemon=True)
+    thread.start()
+    assert ready.wait(timeout=5)
+    try:
+        assert app.port not in (None, 0)
+        app.shutdown()
+        thread.join(timeout=2)
+        assert not thread.is_alive()
+    finally:
+        app.shutdown()
+        thread.join(timeout=5)

@@ -1061,11 +1061,10 @@ class StreamingResponse:
         for cookie_line in self._cookie_headers:
             buf.extend(f"Set-Cookie: {cookie_line}\r\n".encode("latin-1"))
         buf.extend(b"\r\n")
-        writer.write(bytes(buf))
-        await writer.drain()
-
         try:
             aiter = self._generator.__aiter__()
+            writer.write(bytes(buf))
+            await writer.drain()
             is_closing = getattr(writer, "is_closing", None)
             at_eof = (
                 getattr(reader, "at_eof", None)
@@ -3239,6 +3238,7 @@ class App:
         self.port = None
         server: asyncio.Server | None = None
         previous_handlers: dict[signal.Signals, Any] = {}
+        externally_cancelled = False
         try:
             await self._run_startup_hooks()
             server = await self._bind_listener(
@@ -3258,8 +3258,18 @@ class App:
                     await result
             await self._shutdown_event.wait()
             logger.info("Shutting down server")
+        except asyncio.CancelledError:
+            # Task.cancelling() is unavailable on Python 3.10.  Record the
+            # exception at the serving boundary so every supported version
+            # can distinguish external cancellation from shutdown().
+            externally_cancelled = True
+            raise
         finally:
-            await self._finish_serving(server, previous_handlers)
+            await self._finish_serving(
+                server,
+                previous_handlers,
+                externally_cancelled=externally_cancelled,
+            )
 
     async def _bind_listener(
         self,
@@ -3325,6 +3335,8 @@ class App:
         self,
         server: asyncio.Server | None,
         previous_handlers: dict[signal.Signals, Any],
+        *,
+        externally_cancelled: bool = False,
     ) -> None:
         """Stop listening, drain within the deadline, and restore host state."""
         if server is not None:
@@ -3335,8 +3347,6 @@ class App:
         assert loop is not None
         deadline = loop.time() + max(0, self.shutdown_grace_timeout)
         current = asyncio.current_task()
-        cancelling = getattr(current, "cancelling", None)
-        externally_cancelled = bool(cancelling and cancelling())
         try:
             if externally_cancelled:
                 self._close_connections()

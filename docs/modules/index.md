@@ -14,7 +14,7 @@ title: 模块概览
 |--------|---------|--------------|
 | [a2a](a2a.md) | 0.4.1 | 2026-12-02 |
 | [acp](acp.md) | 0.3.7 | 2026-10-31 |
-| [aes](aes.md) | 0.5.2 | 2026-12-15 |
+| [aes](aes.md) | 0.5.2 | 2026-12-18 |
 | [aiosqlite](aiosqlite.md) | 0.1.0 | 2026-09-27 |
 | [ansi](ansi.md) | 0.3.0 | 2026-04-11 |
 | [cache](cache.md) | 0.2.4 | 2026-04-27 |
@@ -25,21 +25,22 @@ title: 模块概览
 | [dotenv](dotenv.md) | 0.3.1 | 2026-04-27 |
 | [filelock](filelock.md) | 0.3.0 | 2026-04-27 |
 | [frontmatter](frontmatter.md) | 0.3.6 | 2026-12-18 |
-| [httpclient](httpclient.md) | 0.8.3 | 2026-12-15 |
-| [httpserver](httpserver.md) | 0.9.1 | 2026-12-02 |
-| [jsonrpc](jsonrpc.md) | 0.4.1 | 2026-12-02 |
-| [jsonschema](jsonschema.md) | 0.4.7 | 2026-12-15 |
+| [httpclient](httpclient.md) | 0.8.3 | 2026-12-18 |
+| [httpserver](httpserver.md) | 0.10.2 | 2026-12-23 |
+| [jsonrpc](jsonrpc.md) | 0.5.1 | 2026-12-23 |
+| [jsonschema](jsonschema.md) | 0.4.7 | 2026-12-18 |
 | [jsonx](jsonx.md) | 2.1.0 | 2026-11-28 |
 | [jwt](jwt.md) | 0.2.2 | 2026-12-02 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.5 | 2026-12-18 |
 | [mcp](mcp.md) | 0.4.4 | 2026-12-02 |
+| [mcp_server](mcp_server.md) | 0.1.0 | 2026-12-23 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
 | [profiler](profiler.md) | 0.1.1 | 2026-09-24 |
 | [prompt](prompt.md) | 0.2.0 | 2026-04-11 |
-| [protobuf](protobuf.md) | 0.4.6 | 2026-12-15 |
+| [protobuf](protobuf.md) | 0.4.6 | 2026-12-18 |
 | [ptyx](ptyx.md) | 0.2.0 | 2026-11-11 |
 | [qr](qr.md) | 0.3.4 | 2026-08-25 |
 | [ratelimit](ratelimit.md) | 0.2.0 | 2026-09-14 |
@@ -86,6 +87,7 @@ title: 模块概览
 | [a2a](a2a.md) | Google A2A 协议：JSON-RPC 2.0、SSE 流式传输、任务管理 | a2a-sdk、a2a-python | `a2a-python` |
 | [acp](acp.md) | Anthropic ACP 协议：JSON-RPC 2.0 over stdio、异步客户端/代理 | acp-python | `acp-python` |
 | [mcp](mcp.md) | Model Context Protocol 客户端：现代无状态发现、握手与 stdio 传输、SSE 回退、工具、MRTR、订阅、资源、提示、completion | mcp（官方 SDK，客户端部分） | `mcp` |
+| [mcp_server](mcp_server.md) | Model Context Protocol 服务端：原生 stdio、Streamable HTTP 与旧版 HTTP+SSE 传输、工具、订阅 | mcp（官方 SDK，服务端部分） | -- |
 | [skills](skills.md) | Agent Skills 运行时：解析、发现、管理、选择技能 | -- | -- |
 | [llmstxt](llmstxt.md) | llms.txt 解析器与 Markdown URL 候选发现 | -- | -- |
 | [cdp](cdp.md) | Chrome DevTools Protocol 客户端（无头浏览器自动化） | pychrome、pycdp | `websockets` |
@@ -195,6 +197,9 @@ graph LR
     mcp --> httpclient
     mcp --> jsonrpc
     mcp --> sse
+    mcp_server --> httpserver
+    mcp_server --> jsonrpc
+    mcp_server --> sse
     qr --> png
     readability --> soup
     skills --> frontmatter

@@ -8,7 +8,25 @@
 
 ### 新功能
 
-- **cli**：`zerodep genie <args>` 现在会运行 zerodep-genie 流水线。命令按 `ZERODEP_GENIE_PATH`、最新安装的 `zerodep.commands` entry point、同级源码检出的顺序解析；参数与退出码原样传递，`zerodep --help` 不读取任何插件元数据。（[#368](https://github.com/Oaklight/zerodep/pull/368)）
+- **mcp_server**（v0.1.0）：新模块。纯标准库的 Model Context Protocol 服务端，传输无关的分发器支持 2026-07-28 发现协议、2025-11-25 至 2024-11-05 初始化握手、工具、ping 与订阅，并提供基于同级 `httpserver` 模块的换行分隔 stdio、Streamable HTTP 与旧版 HTTP+SSE 适配器。（[#385](https://github.com/Oaklight/zerodep/pull/385)）
+- **httpserver**（v0.10.2）：新增原生挂载与异步服务，加固原生组合生命周期，支持 Python 3.10 的取消与流清理。（[#384](https://github.com/Oaklight/zerodep/pull/384)）
+- **jsonrpc**（v0.5.1）：新增严格解析与异步分发，加固分发与同步流清理。（[#383](https://github.com/Oaklight/zerodep/pull/383)）
+
+### 问题修复
+
+- **httpserver**（v0.10.2）：按路径组件限制静态文件，限制断连清理，并排空声明的剩余正文，避免过短的请求正文使连接失步。（[#382](https://github.com/Oaklight/zerodep/pull/382)、[#386](https://github.com/Oaklight/zerodep/pull/386)）
+
+## [2026.12.23] - 2026-12-23
+
+### 问题修复
+
+- **基准测试**：修复网站报告中的跨操作回退配对，缺失方法不再与无关操作配对。（[#380](https://github.com/Oaklight/zerodep/pull/380)）
+
+## [2026.12.18] - 2026-12-18
+
+### 新功能
+
+- **cli**：`zerodep add --trim` 与 `zerodep update --trim` 可从复制的模块中切出指定操作。（[#373](https://github.com/Oaklight/zerodep/pull/373)）
 
 ### 问题修复
 
@@ -17,15 +35,49 @@
 - **frontmatter**（v0.3.6）：对齐带围栏 YAML 正文空白与序列化空行至 python-frontmatter，接受更宽松的闭合围栏，并将 JSON/TOML 支持继续记录为 zerodep 扩展。
 - **aes**（v0.5.2）：纯 Python 与 OpenSSL 路径对空、未对齐或畸形填充密文统一抛出受控的 `ValueError`，不再抛出 `IndexError` 或 `RuntimeError`。
 - **protobuf**（v0.4.6）：通过边界检查拒绝截断的嵌套、打包、映射与未知线格式字段、未对齐的固定类型打包字段、零字段编号及过长 varint。
-- **jsonschema**（v0.4.7）：保留并执行布尔 `$ref` 目标、`prefixItems`、`contains`、布尔 `allOf`/`anyOf`，并在 flatten/simplify 中保留布尔约束。
-- **httpclient**（v0.8.3）：修复异步无正文流的 keep-alive、截断与 Content-Length 校验、严格分块/尾部字段解析与连接复用、重定向/Digest 无正文处理，以及 `timeout=None` 流式读取。
-- **jsonschema**（v0.4.8）：`simplify_unions` 与 `flatten_schema` 现在会保留同级的 `anyOf` 与 `oneOf` 约束，不再在两者同时存在时丢弃其中一个联合约束。
-- **httpclient**（v0.8.4）：同步分块解码现在采用与异步路径一致的严格帧校验（仅十六进制分块大小、CRLF 分块终止符、尾部字段与最终空行），畸形帧抛出受控的 `HttpConnectionError`，不再接受畸形帧或泄露 `ValueError`/`IndexError`。
+- **jsonschema**（v0.4.7）：保留并执行布尔 `$ref` 目标、`prefixItems`、`contains`、布尔 `allOf`/`anyOf`，在 flatten/simplify 中保留布尔约束，并使 `simplify_unions` 与 `flatten_schema` 在 `anyOf` 与 `oneOf` 同时存在时保留同级约束，不再丢弃其中一个联合约束。
+- **httpclient**（v0.8.3）：修复异步无正文流的 keep-alive、截断与 Content-Length 校验、严格分块/尾部字段解析与连接复用、重定向/Digest 无正文处理，以及 `timeout=None` 流式读取；同步分块解码现在采用与异步路径一致的严格帧校验（仅十六进制分块大小、CRLF 分块终止符、尾部字段与最终空行），畸形帧抛出受控的 `HttpConnectionError`，不再接受畸形帧或泄露 `ValueError`/`IndexError`。
 
 ### 基础设施
 
-- **基准测试**：基准设施全面整理，历史对比可跨模块重命名复用。新增别名表（`_scripts/benchmark_aliases.yaml`）、`pairing_id` 回退、参考库版本捕获和 `migrate_bench_data.py`（每次 CI 运行时自动精简旧数据）；报告生成器加入可访问性加固（表格 `caption`、`scope="col"`、iframe `title`）；新增 `ptyx`、`semantic_search`、`mcp` stdio 对比文档，并为基准页补齐 Benchmarks 索引导航。
-- **ci**：测试矩阵不再做可以跳过的功。lint 只安装 `ty`，不再安装整个 `[dev]` 额外依赖（每次运行 293 s → 21 s）；所有 `setup-python` 启用 pip 缓存；被新提交取代的 PR 运行会被取消；master push 只测一个 Python 版本，仅改 CI/工具/文档的 PR 测 3.10 和 3.12，任何模块或打包改动仍保留完整 3.10–3.13 矩阵；定时发版先判断是否有内容可发，再启动质量门；所有任务都加了超时。PR 只运行改动模块目录及其传递下游的测试，只安装匹配的 `bench-*` 额外依赖，遇到共享文件改动则回退全量。pytest 使用 `pytest-xdist` 的 `--dist loadfile` 并行，并为无法并行的文件保留串行段。完整 PR 运行实测：24.3 → 10.2 job-min；3.12 测试段从 297 s 降到 109 s。（[#357](https://github.com/Oaklight/zerodep/issues/357)、[#358](https://github.com/Oaklight/zerodep/pull/358)、[#359](https://github.com/Oaklight/zerodep/pull/359)、[#360](https://github.com/Oaklight/zerodep/pull/360)、[#361](https://github.com/Oaklight/zerodep/pull/361)）
+- **仓库**：将智能体技能说明移至仓库根目录，新增在远程测试主机上运行测试与基准的脚本，忽略论文与正确性审计临时产物，将仅用于实验的脚本归档到 `experiments/archive` 分支，并补充剩余 54 对语义审计检查点。（[#372](https://github.com/Oaklight/zerodep/pull/372)、[#374](https://github.com/Oaklight/zerodep/pull/374)、[#375](https://github.com/Oaklight/zerodep/pull/375)、[#376](https://github.com/Oaklight/zerodep/pull/376)、[#377](https://github.com/Oaklight/zerodep/pull/377)）
+
+## [2026.12.15] - 2026-12-15
+
+### 新功能
+
+- **cli**：`zerodep genie <args>` 现在会运行 zerodep-genie 流水线。命令按 `ZERODEP_GENIE_PATH`、最新安装的 `zerodep.commands` entry point、同级源码检出的顺序解析；参数与退出码原样传递，`zerodep --help` 不读取任何插件元数据。（[#368](https://github.com/Oaklight/zerodep/pull/368)）
+
+### 基础设施
+
+- **基准测试**：基准设施全面整理，历史对比可跨模块重命名复用。新增别名表（`_scripts/benchmark_aliases.yaml`）、`pairing_id` 回退、参考库版本捕获和 `migrate_bench_data.py`（每次 CI 运行时自动精简旧数据）；报告生成器加入实时筛选栏、可访问性加固（表格 `caption`、`scope="col"`、iframe `title`）；新增 `ptyx`、`semantic_search`、`mcp` stdio 对比文档，并为基准页补齐 Benchmarks 索引导航。（[#369](https://github.com/Oaklight/zerodep/pull/369)）
+
+## [2026.12.13] - 2026-12-13
+
+### 新功能
+
+- **cli**：从 jsDelivr 获取模块文件，raw.githubusercontent 作为回退。（[#365](https://github.com/Oaklight/zerodep/pull/365)）
+
+### 问题修复
+
+- **soup**（v0.9.1）：跟进 soupsieve 4 折叠旧属性集。
+
+### 基础设施
+
+- **ci**：对 CI/工具/文档改动运行精简矩阵，模块或打包改动仍保留完整 3.10–3.13 矩阵；benchmark 与 PyPI 改用 preflight 输出，preflight 失败路径回退全量矩阵。（[#367](https://github.com/Oaklight/zerodep/pull/367)）
+- **依赖**：为 `bench-soup` 在 Python 3.11+ 固定修复版 soupsieve。（[#366](https://github.com/Oaklight/zerodep/pull/366)）
+
+## [2026.12.11] - 2026-12-11
+
+### 基础设施
+
+- **ci**：在 preflight 任务中选择 PR 的 Python 矩阵。（[#363](https://github.com/Oaklight/zerodep/pull/363)）
+
+## [2026.12.10] - 2026-12-10
+
+### 基础设施
+
+- **ci**：降低每次运行的耗时。PR 只运行改动模块目录及其传递下游，只安装匹配的 `bench-*` 额外依赖，共享文件改动回退全量；pytest 使用 `pytest-xdist` 的 `--dist loadfile` 并行，并为无法并行的文件保留串行段；启用 pip 缓存，取消被取代的 PR 运行，所有任务设置超时，lint 只安装 `ty`（每次运行 293 s → 21 s），定时发版先判断是否有内容再启动质量门。完整 PR 运行实测：24.3 → 10.2 job-min；3.12 测试段从 297 s 降到 109 s。（[#357](https://github.com/Oaklight/zerodep/issues/357)、[#358](https://github.com/Oaklight/zerodep/pull/358)、[#359](https://github.com/Oaklight/zerodep/pull/359)、[#360](https://github.com/Oaklight/zerodep/pull/360)、[#361](https://github.com/Oaklight/zerodep/pull/361)）
 
 ## [2026.12.8] - 2026-12-08
 

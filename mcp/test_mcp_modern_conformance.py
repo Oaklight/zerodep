@@ -13,6 +13,7 @@ import json
 import queue
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -103,6 +104,7 @@ class ModernServer:
         self.tools_call_calls = 0
         self.tools_list_ids: list[Any] = []
         self.session_counter = 0
+        self.client_replies: list[dict[str, Any]] = []
         self.session_id: str | None = None
         self.notification_status = 0
         self.delete_status = 0
@@ -261,7 +263,11 @@ class ModernServer:
     def handle_post(self, handler: BaseHTTPRequestHandler, body: bytes) -> None:
         message = json.loads(body) if body else {}
         method = message.get("method")
-        if method == "server/discover":
+        if method is None and ("result" in message or "error" in message):
+            with self.lock:
+                self.client_replies.append(message)
+            self.respond_empty(handler, status=202)
+        elif method == "server/discover":
             self.handle_discover(handler, message)
         elif method == "initialize":
             self.handle_initialize(handler, message)
@@ -398,6 +404,41 @@ class ModernServer:
     ) -> None:
         self.tools_list_calls += 1
         self.tools_list_ids.append(message.get("id"))
+        if self.mode == "server_requests":
+            self.start_sse(handler)
+            self.sse_event(
+                handler,
+                json.dumps({"jsonrpc": "2.0", "id": "srv-ping", "method": "ping"}),
+            )
+            self.sse_event(
+                handler,
+                json.dumps(
+                    {"jsonrpc": "2.0", "id": 7, "method": "sampling/createMessage"}
+                ),
+            )
+            self.sse_event(
+                handler,
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "method": "notifications/tools/list_changed",
+                    }
+                ),
+            )
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline and len(self.client_replies) < 2:
+                time.sleep(0.01)
+            self.sse_event(
+                handler,
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": message.get("id"),
+                        "result": self.list_result(),
+                    }
+                ),
+            )
+            return
         if self.mode == "sse_retry_always" or (
             self.mode == "sse_retry" and self.tools_list_calls == 1
         ):
@@ -953,6 +994,44 @@ def test_broken_modern_sse_is_retried_once_with_new_id(server_factory) -> None:
     assert server.requests_for("GET") == []
     for entry in server.requests:
         assert "last-event-id" not in entry["headers"]
+
+
+def test_modern_sse_server_requests_are_answered(server_factory) -> None:
+    """Rule MCP-MODERN-SERVER-REQUEST: ping gets {}, other requests -32601."""
+    server = server_factory("server_requests")
+    changed: list[bool] = []
+
+    async def body():
+        async with _client(server, on_tools_changed=lambda: changed.append(True)) as c:
+            return await c.list_tools_page()
+
+    page = run(body())
+    assert [tool.name for tool in page.tools] == [TOOL["name"]]
+    replies = {reply["id"]: reply for reply in server.client_replies}
+    assert replies["srv-ping"] == {"jsonrpc": "2.0", "id": "srv-ping", "result": {}}
+    assert replies[7]["error"]["code"] == -32601
+    assert "result" not in replies[7]
+    assert changed == [True]
+
+
+def test_import_does_not_mutate_sys_path() -> None:
+    """Importing mcp, sse and mcp_server must leave sys.path unchanged."""
+    code = (
+        "import sys, importlib.util as u\n"
+        "before = list(sys.path)\n"
+        "for n in ('mcp', 'sse', 'mcp_server'):\n"
+        f"    p = r'{_REPO_ROOT}/' + n + '/' + n + '.py'\n"
+        "    s = u.spec_from_file_location('t_' + n, p)\n"
+        "    m = u.module_from_spec(s); sys.modules['t_' + n] = m\n"
+        "    s.loader.exec_module(m)\n"
+        "assert sys.path == before, sys.path\n"
+    )
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_broken_modern_sse_retries_only_once(server_factory) -> None:

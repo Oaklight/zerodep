@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-24T04:54:47.902009+00:00",
+  "generated": "2026-12-24T07:12:21.117140+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -206,7 +206,7 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-23T15:42:37-06:00",
+      "last_updated": "2026-12-23T23:06:26-06:00",
       "content_hash": "652e4f91cb61589bfe0bacd639ab08fff9309d1883dc03463e3be8f538ad7096"
     },
     "jsonrpc": {
@@ -293,7 +293,7 @@
         "mcp/mcp.py"
       ],
       "primary_file": "mcp/mcp.py",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "deps": [
         "jsonrpc",
         "httpclient",
@@ -302,7 +302,7 @@
       "tier": "subsystem",
       "category": "protocol",
       "last_updated": "2026-12-02T22:39:18-06:00",
-      "content_hash": "6f67d29c93a6685d6fd97010a47838966a6394dcec60414944a8ab538eaa916f"
+      "content_hash": "27b569dfc661b22380836d2fa288169ac0bf5da7578a8f4869ebd4bf1b30208c"
     },
     "mcp_server": {
       "description": "Stdlib-only Model Context Protocol server and native transports",
@@ -310,7 +310,7 @@
         "mcp_server/mcp_server.py"
       ],
       "primary_file": "mcp_server/mcp_server.py",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "deps": [
         "jsonrpc",
         "httpserver",
@@ -319,7 +319,7 @@
       "tier": "subsystem",
       "category": "protocol",
       "last_updated": "2026-12-23T15:49:26-06:00",
-      "content_hash": "90ac57a922517e9d8d98fdb9e626bb5a660c9fca93fc21eae00caab1897e7a9e"
+      "content_hash": "c9d5575145e7ddb01940174d938642921f183095ab59ed372997c05e0ecb904c"
     },
     "multipart": {
       "description": "Zero-dependency multipart/form-data parser and encoder",
@@ -581,14 +581,14 @@
         "sse/sse.py"
       ],
       "primary_file": "sse/sse.py",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "deps": [
         "httpclient"
       ],
       "tier": "subsystem",
       "category": "network",
       "last_updated": "2026-11-28T07:23:43-06:00",
-      "content_hash": "e2ce1fac23e3ed473c4496ffc2352ca9eb6add9fc8f242808a1b7c16eadd973f"
+      "content_hash": "2a97c60ee1a471803ccb0f6acce6830c5485f4167571b68b26e26ee7f8c6a07c"
     },
     "structlog": {
       "description": "Zero-dependency structured logging with pretty console output",

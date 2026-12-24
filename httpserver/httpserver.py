@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.10.1"
+# version = "0.10.2"
 # deps = []
 # tier = "subsystem"
 # category = "network"
@@ -95,8 +95,8 @@ DEFAULT_KEEP_ALIVE_TIMEOUT = 5.0  # seconds between requests on one connection
 DEFAULT_MAX_REQUESTS_PER_CONNECTION = 100
 DEFAULT_SHUTDOWN_GRACE_TIMEOUT = 5.0  # seconds to let in-flight requests finish
 
-#: Unread body bytes a rejection drains, as a multiple of ``max_body_size``.
-#: A declared length beyond this budget is closed without draining.
+#: Maximum chunked data bytes a rejection drains, as a multiple of
+#: ``max_body_size``. Content-Length drains use only the time bound below.
 _REJECT_DRAIN_FACTOR = 8
 #: Seconds spent draining an unread body after a rejection, so a stalled or
 #: hostile upload cannot pin the connection task.
@@ -1581,8 +1581,9 @@ def _parse_content_length(
         len(significant) == len(limit) and significant > limit
     )
     # Python limits decimal int conversion to 4300 digits by default. Compare
-    # first, but retain the declared value whenever the existing bounded drain
-    # needs it. Larger values cannot be drained within the configured budget.
+    # first, and never convert a declaration that cannot be represented. Its
+    # actual remainder is unknown, so rejection closes immediately without a
+    # drain rather than guessing a read length or allocating a huge integer.
     if len(significant) > 4300:
         raise HTTPException(413, "Request body too large")
     try:
@@ -2896,12 +2897,15 @@ class App:
         Only a 413 is drained.  For ``Content-Length`` the declared remainder
         is read; for chunked transfer encoding the frame that crossed the limit
         and every frame after it are read.  Both paths stop at
-        ``_REJECT_DRAIN_FACTOR * max_body_size`` data bytes or
-        ``_REJECT_DRAIN_TIMEOUT`` seconds.  A body that would need more than
-        that byte budget is not drained at all — for ``Content-Length`` when
-        the declared remainder is larger, for chunked when the next frame
-        would cross the budget.  An absurd upload must not hold the task, so
-        that connection may still see RST.
+        ``_REJECT_DRAIN_TIMEOUT`` seconds.  Chunked draining also stops at
+        ``_REJECT_DRAIN_FACTOR * max_body_size`` data bytes; a frame that would
+        cross that budget is not drained.  A parseable Content-Length has no
+        byte budget because closing with any declared bytes unread can hide the
+        413 behind a RST.  A declaration too large for Python's integer
+        conversion limit is rejected without draining: its actual remainder is
+        unknown. Immediate close avoids holding the connection for the full
+        timeout after a finite upload whose client keeps its write side open;
+        a reset during a follow-up upload is possible at this unsafe boundary.
 
         The drain is asynchronous and bounded per connection: other
         connections keep being served, each rejected connection costs at most
@@ -2918,14 +2922,10 @@ class App:
         if state is None or state.headers is None:
             return
 
-        budget = _REJECT_DRAIN_FACTOR * self.max_body_size
-        if budget <= 0:
-            return
-
         try:
             if state.content_length is not None:
                 remaining = state.content_length - state.bytes_received
-                if remaining <= 0 or remaining > budget:
+                if remaining <= 0:
                     return
                 await asyncio.wait_for(
                     _discard_exact(reader, remaining),
@@ -2935,6 +2935,9 @@ class App:
                 state.headers.get("transfer-encoding", "").lower() == "chunked"
                 and state.pending_chunk_size is not None
             ):
+                budget = _REJECT_DRAIN_FACTOR * self.max_body_size
+                if budget <= 0:
+                    return
                 await asyncio.wait_for(
                     _discard_chunked(reader, state.pending_chunk_size, budget),
                     timeout=_REJECT_DRAIN_TIMEOUT,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import time
 
 import pytest
 from test_httpserver_keepalive import _live
@@ -458,6 +459,131 @@ class TestTooLargeClosesCleanly:
         assert b" 413 " in response.split(b"\r\n", 1)[0]
         assert len(events) == 1
         assert events[0].reason == "too_large"
+
+
+def _read_exact_response(sock: socket.socket) -> tuple[bytes, bytes]:
+    """Read one complete response without consuming bytes beyond its body."""
+    data = b""
+    while b"\r\n\r\n" not in data:
+        chunk = sock.recv(4096)
+        if not chunk:
+            raise AssertionError("EOF before the response headers completed")
+        data += chunk
+    head, body = data.split(b"\r\n\r\n", 1)
+    length = int(_header(head, "content-length"))
+    while len(body) < length:
+        chunk = sock.recv(length - len(body))
+        if not chunk:
+            break
+        body += chunk
+    assert len(body) == length
+    return head, body
+
+
+class TestDeclaredContentLengthDrain:
+    """Parseable declarations drain; unrepresentable ones close immediately."""
+
+    @pytest.mark.parametrize("size", [100_000, 1_048_576, 4_000_000])
+    def test_large_upload_finishes_without_reset(self, size):
+        app, events = _app(max_body_size=1024)
+        prefix = b"x" * 16
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=5)
+            try:
+                sock.sendall(
+                    b"POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n"
+                    % size
+                    + prefix
+                )
+                head, body = _read_exact_response(sock)
+                assert b" 413 " in head.split(b"\r\n", 1)[0]
+                assert b"Request body too large" in body
+
+                # Keep the write side open until the complete upload is sent.
+                sock.sendall(b"x" * (size - len(prefix)))
+                sock.shutdown(socket.SHUT_WR)
+                assert sock.recv(1) == b""
+            finally:
+                sock.close()
+        assert len(events) == 1
+        assert events[0].reason == "too_large"
+
+    def test_unrepresentable_declaration_closes_before_followup_upload(self):
+        """An unknown remainder closes promptly instead of waiting for EOF."""
+        app, events = _app(max_body_size=1024)
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=5)
+            try:
+                sock.sendall(
+                    b"POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: "
+                    + b"9" * 4301
+                    + b"\r\n\r\n"
+                )
+                head, body = _read_exact_response(sock)
+                assert b" 413 " in head.split(b"\r\n", 1)[0]
+                assert b"Request body too large" in body
+
+                started = time.monotonic()
+                assert sock.recv(1) == b""
+                elapsed = time.monotonic() - started
+                # No integer length is guessed and no EOF wait is introduced.
+                # This distinguishes immediate cleanup from the 2 s drain used
+                # when the declared remainder is known.
+                assert elapsed < 1.0
+            finally:
+                sock.close()
+        assert len(events) == 1
+        assert events[0].reason == "too_large"
+        assert events[0].content_length is None
+
+    def test_unrepresentable_declaration_closes_with_write_side_open(self):
+        """A finite upload does not hold cleanup until the 2 s timeout."""
+        app, _ = _app(max_body_size=1024)
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=5)
+            try:
+                sock.sendall(
+                    b"POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: "
+                    + b"9" * 4301
+                    + b"\r\n\r\n"
+                )
+                head, _ = _read_exact_response(sock)
+                assert b" 413 " in head.split(b"\r\n", 1)[0]
+                try:
+                    sock.sendall(b"x" * 4_000_000)
+                except (BrokenPipeError, ConnectionResetError):
+                    # Closing with an unknown unread remainder may reset the
+                    # follow-up upload; it must not delay connection cleanup.
+                    pass
+                started = time.monotonic()
+                try:
+                    final_read = sock.recv(1)
+                except ConnectionResetError:
+                    final_read = b""
+                elapsed = time.monotonic() - started
+                assert final_read == b""
+                assert elapsed < 1.0
+            finally:
+                sock.close()
+
+    def test_stalled_upload_is_bounded_by_drain_timeout(self):
+        app, _ = _app(max_body_size=1024)
+        with _live(app):
+            sock = socket.create_connection((app.host, app.port), timeout=5)
+            try:
+                sock.sendall(
+                    b"POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 100000\r\n\r\nx"
+                )
+                head, _ = _read_exact_response(sock)
+                assert b" 413 " in head.split(b"\r\n", 1)[0]
+                started = time.monotonic()
+                assert sock.recv(1) == b""
+                elapsed = time.monotonic() - started
+                # Allow scheduling margin while distinguishing the 2 s drain
+                # from the immediate close caused by skipping it altogether.
+                assert 1.5 <= elapsed < 4.0
+            finally:
+                sock.close()
 
 
 class _ScriptedReader:

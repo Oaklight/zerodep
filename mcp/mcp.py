@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.5"
+# version = "0.5.0"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -69,7 +69,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
-__version__ = "0.4.5"
+__version__ = "0.5.0"
 
 logger = logging.getLogger("mcp")
 
@@ -4026,6 +4026,9 @@ class StreamableHTTPTransport:
         verify: Whether to verify TLS certificates.
         resolve_to: Optional IP address or addresses to pin the connection to.
         proxy: Optional proxy URL.  Cannot be combined with ``resolve_to``.
+        uds: Optional Unix domain socket path to connect through instead of
+            TCP.  The URL still provides ``Host`` and the endpoint path.
+            Cannot be combined with ``proxy``.
         auth: Optional ``httpclient`` auth object or ``(user, password)``.
         message_handler: Optional callback for notifications and server
             requests received while waiting for a response.
@@ -4051,6 +4054,7 @@ class StreamableHTTPTransport:
         verify: bool = True,
         resolve_to: Any = None,
         proxy: str | None = None,
+        uds: str | None = None,
         auth: Any = None,
         message_handler: Callable[[dict[str, Any]], None] | None = None,
         allow_legacy: bool = True,
@@ -4088,6 +4092,7 @@ class StreamableHTTPTransport:
             auth=auth,
             proxy=proxy,
             resolve_to=resolve_to,
+            uds=uds,
             max_response_size=max_response_size,
         )
 
@@ -4790,6 +4795,9 @@ class MCPClient:
         verify: Whether to verify TLS certificates.
         resolve_to: Optional IP address or addresses to pin the connection to.
         proxy: Optional proxy URL.  Cannot be combined with ``resolve_to``.
+        uds: Optional Unix domain socket path to connect through instead of
+            TCP; the URL still provides ``Host`` and the endpoint path.
+            Cannot be combined with ``proxy``.
         auth: Optional ``httpclient`` auth object or ``(user, password)``.
         client_info: Client implementation info sent to the server.
         capabilities: Client capabilities sent to the server.
@@ -4835,6 +4843,7 @@ class MCPClient:
         verify: bool = True,
         resolve_to: Any = None,
         proxy: str | None = None,
+        uds: str | None = None,
         auth: Any = None,
         client_info: Implementation | None = None,
         capabilities: ClientCapabilities | None = None,
@@ -4925,6 +4934,7 @@ class MCPClient:
                 verify=verify,
                 resolve_to=resolve_to,
                 proxy=proxy,
+                uds=uds,
                 auth=auth,
                 message_handler=self._handle_incoming,
                 allow_legacy=allow_legacy,

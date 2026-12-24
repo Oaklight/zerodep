@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-24T07:12:21.117140+00:00",
+  "generated": "2026-12-24T11:08:10.900971+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -189,12 +189,12 @@
         "httpclient/httpclient.py"
       ],
       "primary_file": "httpclient/httpclient.py",
-      "version": "0.8.3",
+      "version": "0.9.0",
       "deps": [],
       "tier": "subsystem",
       "category": "network",
       "last_updated": "2026-12-18T04:59:16-06:00",
-      "content_hash": "d4717a888cfc2ffd9f047308888146e7fd5f49bb5505bfc42ca28baf5431d538"
+      "content_hash": "7086c1846376356cef4c505cc21405a5d9f1f17f54ae3b5a09ce03d197e9a428"
     },
     "httpserver": {
       "description": "Zero-dependency async HTTP server with decorator-based routing",
@@ -293,7 +293,7 @@
         "mcp/mcp.py"
       ],
       "primary_file": "mcp/mcp.py",
-      "version": "0.4.5",
+      "version": "0.5.0",
       "deps": [
         "jsonrpc",
         "httpclient",
@@ -301,8 +301,8 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-12-02T22:39:18-06:00",
-      "content_hash": "27b569dfc661b22380836d2fa288169ac0bf5da7578a8f4869ebd4bf1b30208c"
+      "last_updated": "2026-12-24T01:14:44-06:00",
+      "content_hash": "80bc2de3168e744897ff092ca062c8f9aa5e7699c0a8ecff5f5bd48420f7db00"
     },
     "mcp_server": {
       "description": "Stdlib-only Model Context Protocol server and native transports",
@@ -318,7 +318,7 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-12-23T15:49:26-06:00",
+      "last_updated": "2026-12-24T01:14:44-06:00",
       "content_hash": "c9d5575145e7ddb01940174d938642921f183095ab59ed372997c05e0ecb904c"
     },
     "multipart": {
@@ -587,7 +587,7 @@
       ],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-11-28T07:23:43-06:00",
+      "last_updated": "2026-12-24T01:14:44-06:00",
       "content_hash": "2a97c60ee1a471803ccb0f6acce6830c5485f4167571b68b26e26ee7f8c6a07c"
     },
     "structlog": {

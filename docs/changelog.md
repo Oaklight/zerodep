@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+## [2026.12.24.1] - 2026-12-24
+
+### Bug 修复
+
+- **mcp**（v0.4.5）：在现代 Streamable HTTP 上应答服务端发起的请求。`ping` 返回空结果，其他请求返回 `-32601`；通知仍交给原有 handler。（[#388](https://github.com/Oaklight/zerodep/pull/388)、[#338](https://github.com/Oaklight/zerodep/issues/338)）
+- **mcp**（v0.4.5）、**sse**（v0.4.3）、**mcp_server**（v0.1.1）：导入时不再修改全局 `sys.path`。同级模块通过包内相对导入、已导入模块或按路径加载，因此 `--bundle` 产物和 vendored 包不再泄漏路径。（[#388](https://github.com/Oaklight/zerodep/pull/388)）
+
 ## [2026.12.24] - 2026-12-24
 
 ### 新模块

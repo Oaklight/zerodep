@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.4.4"
+# version = "0.4.5"
 # deps = ["jsonrpc", "httpclient", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -52,6 +52,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import importlib
+import importlib.util
 import inspect
 import json
 import logging
@@ -67,22 +69,58 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
-__version__ = "0.4.4"
+__version__ = "0.4.5"
 
 logger = logging.getLogger("mcp")
 
 
-def _ensure_sibling_path(name: str) -> str:
-    """Add sibling module paths to ``sys.path`` for flat and nested layouts."""
+def _preload_sibling(name: str) -> None:
+    """Make sibling module *name* importable without touching ``sys.path``.
+
+    Does nothing when *name* is already imported or importable.  Otherwise
+    it loads the package-relative, flat or nested copy next to this file and
+    registers it in ``sys.modules``.  A missing sibling is left to the caller's
+    import statement, which also lets bundles rewrite that statement.
+    """
+    if name in sys.modules:
+        return
+    if __package__:
+        try:
+            module = importlib.import_module(f"{__package__}.{name}")
+        except ModuleNotFoundError as exc:
+            if exc.name != f"{__package__}.{name}":
+                raise
+        else:
+            sys.modules[name] = module
+            return
+    try:
+        found = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        found = None
+    if found is not None and found.origin is not None:
+        return
     base = os.path.dirname(os.path.abspath(__file__))
-    for candidate in [base, os.path.normpath(os.path.join(base, "..", name))]:
-        if candidate not in sys.path:
-            sys.path.insert(0, candidate)
-    return base
+    for path in (
+        os.path.join(base, f"{name}.py"),
+        os.path.normpath(os.path.join(base, "..", name, f"{name}.py")),
+    ):
+        if not os.path.isfile(path):
+            continue
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            continue
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        try:
+            spec.loader.exec_module(module)
+        except BaseException:
+            sys.modules.pop(name, None)
+            raise
+        return
 
 
 for _dependency in ("jsonrpc", "httpclient", "sse"):
-    _ensure_sibling_path(_dependency)
+    _preload_sibling(_dependency)
 
 from httpclient import (  # noqa: E402
     AsyncClient,
@@ -4037,6 +4075,7 @@ class StreamableHTTPTransport:
         self._protocol_version: str | None = None
         self._legacy: _LegacySession | None = None
         self._closed = False
+        self._background: set[asyncio.Task[Any]] = set()
         if auth is None and parsed.username is not None:
             if not any(_is_sensitive_header(name) for name in self._headers):
                 auth = (unquote(parsed.username), unquote(parsed.password or ""))
@@ -4581,7 +4620,15 @@ class StreamableHTTPTransport:
         raise MCPStreamError("resumed SSE stream closed before the response arrived")
 
     def _dispatch_incoming(self, message: dict[str, Any]) -> None:
-        """Pass a non-response message to the configured handler."""
+        """Answer a server request, or pass a notification to the handler.
+
+        Server-initiated requests (``ping`` and anything else with an ``id``)
+        are answered with a ``POST`` of the reply, as on the other transports.
+        """
+        reply = _reply_for_server_request(message)
+        if reply is not None:
+            _spawn_task(self._post_reply(reply), self._background)
+            return
         handler = self._message_handler
         if handler is None:
             return
@@ -4590,11 +4637,21 @@ class StreamableHTTPTransport:
         except Exception:
             logger.debug("MCP message handler raised", exc_info=True)
 
+    async def _post_reply(self, reply: dict[str, Any]) -> None:
+        """POST a reply to a server-initiated request.  Failures are logged."""
+        try:
+            await self._post(reply, expect_response=False)
+        except Exception:
+            logger.debug("could not send a reply to a server request", exc_info=True)
+
     async def close(self) -> None:
         """Close the session and the underlying HTTP resources."""
         if self._closed:
             return
         self._closed = True
+        background, self._background = self._background, set()
+        for task in background:
+            task.cancel()
         try:
             if self._legacy is not None:
                 await self._legacy.close()

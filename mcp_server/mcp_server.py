@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.1.0"
+# version = "0.1.1"
 # deps = ["jsonrpc", "httpserver", "sse"]
 # tier = "subsystem"
 # category = "protocol"
@@ -27,6 +27,8 @@ import base64
 import binascii
 import contextlib
 import contextvars
+import importlib
+import importlib.util
 import json
 import logging
 import os
@@ -38,7 +40,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 logger = logging.getLogger("mcp_server")
 
 LATEST_PROTOCOL_VERSION = "2026-07-28"
@@ -1946,11 +1948,53 @@ class StdioServer:
 
 
 # HTTP imports use the same flat/nested sibling discovery as the MCP client.
-_base = os.path.dirname(os.path.abspath(__file__))
+def _preload_sibling(name: str) -> None:
+    """Make sibling module *name* importable without touching ``sys.path``.
+
+    Does nothing when *name* is already imported or importable.  Otherwise
+    it loads the package-relative, flat or nested copy next to this file and
+    registers it in ``sys.modules``.  A missing sibling is left to the caller's
+    import statement, which also lets bundles rewrite that statement.
+    """
+    if name in sys.modules:
+        return
+    if __package__:
+        try:
+            module = importlib.import_module(f"{__package__}.{name}")
+        except ModuleNotFoundError as exc:
+            if exc.name != f"{__package__}.{name}":
+                raise
+        else:
+            sys.modules[name] = module
+            return
+    try:
+        found = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        found = None
+    if found is not None and found.origin is not None:
+        return
+    base = os.path.dirname(os.path.abspath(__file__))
+    for path in (
+        os.path.join(base, f"{name}.py"),
+        os.path.normpath(os.path.join(base, "..", name, f"{name}.py")),
+    ):
+        if not os.path.isfile(path):
+            continue
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            continue
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        try:
+            spec.loader.exec_module(module)
+        except BaseException:
+            sys.modules.pop(name, None)
+            raise
+        return
+
+
 for _name in ("httpserver", "sse", "jsonrpc"):
-    for _candidate in (_base, os.path.normpath(os.path.join(_base, "..", _name))):
-        if _candidate not in sys.path:
-            sys.path.insert(0, _candidate)
+    _preload_sibling(_name)
 
 from httpserver import JSONResponse, Response, StreamingResponse  # noqa: E402
 from jsonrpc import JSONRPCError, JSONRPCResponse  # noqa: E402

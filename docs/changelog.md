@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.24] - 2026-12-24
+
 ### New Modules
 
 - **mcp_server** (v0.1.0): new module. A stdlib-only Model Context Protocol server with a transport-neutral dispatcher for the 2026-07-28 discovery protocol, the 2025-11-25 through 2024-11-05 initialize handshake, tools, ping and subscriptions, plus newline-delimited stdio, Streamable HTTP and legacy HTTP+SSE adapters built on the sibling `httpserver` module. ([#385](https://github.com/Oaklight/zerodep/pull/385))

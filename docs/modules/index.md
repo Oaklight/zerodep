@@ -14,7 +14,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 |--------|---------|--------------|
 | [a2a](a2a.md) | 0.4.1 | 2026-12-02 |
 | [acp](acp.md) | 0.3.7 | 2026-10-31 |
-| [aes](aes.md) | 0.5.2 | 2026-12-15 |
+| [aes](aes.md) | 0.5.2 | 2026-12-18 |
 | [aiosqlite](aiosqlite.md) | 0.1.0 | 2026-09-27 |
 | [ansi](ansi.md) | 0.3.0 | 2026-04-11 |
 | [cache](cache.md) | 0.2.4 | 2026-04-27 |
@@ -25,21 +25,22 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [dotenv](dotenv.md) | 0.3.1 | 2026-04-27 |
 | [filelock](filelock.md) | 0.3.0 | 2026-04-27 |
 | [frontmatter](frontmatter.md) | 0.3.6 | 2026-12-18 |
-| [httpclient](httpclient.md) | 0.8.3 | 2026-12-15 |
-| [httpserver](httpserver.md) | 0.9.1 | 2026-12-02 |
-| [jsonrpc](jsonrpc.md) | 0.4.1 | 2026-12-02 |
-| [jsonschema](jsonschema.md) | 0.4.7 | 2026-12-15 |
+| [httpclient](httpclient.md) | 0.8.3 | 2026-12-18 |
+| [httpserver](httpserver.md) | 0.10.2 | 2026-12-23 |
+| [jsonrpc](jsonrpc.md) | 0.5.1 | 2026-12-23 |
+| [jsonschema](jsonschema.md) | 0.4.7 | 2026-12-18 |
 | [jsonx](jsonx.md) | 2.1.0 | 2026-11-28 |
 | [jwt](jwt.md) | 0.2.2 | 2026-12-02 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.5 | 2026-12-18 |
 | [mcp](mcp.md) | 0.4.4 | 2026-12-02 |
+| [mcp_server](mcp_server.md) | 0.1.0 | 2026-12-23 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
 | [profiler](profiler.md) | 0.1.1 | 2026-09-24 |
 | [prompt](prompt.md) | 0.2.0 | 2026-04-11 |
-| [protobuf](protobuf.md) | 0.4.6 | 2026-12-15 |
+| [protobuf](protobuf.md) | 0.4.6 | 2026-12-18 |
 | [ptyx](ptyx.md) | 0.2.0 | 2026-11-11 |
 | [qr](qr.md) | 0.3.4 | 2026-08-25 |
 | [ratelimit](ratelimit.md) | 0.2.0 | 2026-09-14 |
@@ -86,6 +87,7 @@ Each zerodep module is a **self-contained single `.py` file** that you can copy 
 | [a2a](a2a.md) | Google A2A protocol: JSON-RPC 2.0, SSE streaming, task management | a2a-sdk, a2a-python | `a2a-python` |
 | [acp](acp.md) | Anthropic ACP protocol: JSON-RPC 2.0 over stdio, async client/agent | acp-python | `acp-python` |
 | [mcp](mcp.md) | Model Context Protocol client: modern stateless discover, handshake and stdio transports, SSE fallback, tools, MRTR, subscriptions, resources, prompts, completion | mcp (official SDK, client side) | `mcp` |
+| [mcp_server](mcp_server.md) | Model Context Protocol server: native stdio, Streamable HTTP and legacy HTTP+SSE transports, tools, subscriptions | mcp (official SDK, server side) | -- |
 | [skills](skills.md) | Agent Skills runtime: parse, discover, manage, select skills | -- | -- |
 | [llmstxt](llmstxt.md) | llms.txt parser and markdown URL candidate finder | -- | -- |
 | [cdp](cdp.md) | Chrome DevTools Protocol client for headless browser automation | pychrome, pycdp | `websockets` |
@@ -195,6 +197,9 @@ graph LR
     mcp --> httpclient
     mcp --> jsonrpc
     mcp --> sse
+    mcp_server --> httpserver
+    mcp_server --> jsonrpc
+    mcp_server --> sse
     qr --> png
     readability --> soup
     skills --> frontmatter

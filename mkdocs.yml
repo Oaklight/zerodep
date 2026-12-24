@@ -65,6 +65,7 @@ plugins:
             - ../llmstxt
             - ../markdown
             - ../mcp
+            - ../mcp_server
             - ../multipart
             - ../persistdict
             - ../png
@@ -117,6 +118,7 @@ plugins:
             - llmstxt
             - markdown
             - mcp
+            - mcp_server
             - multipart
             - persistdict
             - png
@@ -207,6 +209,7 @@ nav:
           - a2a / A2A Protocol: modules/a2a.md
           - acp / ACP Protocol: modules/acp.md
           - mcp / MCP Client: modules/mcp.md
+          - mcp_server / MCP Server: modules/mcp_server.md
           - skills / Agent Skills: modules/skills.md
           - llmstxt / llms.txt Parser: modules/llmstxt.md
           - cdp / CDP Client: modules/cdp.md
@@ -272,6 +275,7 @@ nav:
           - a2a / A2A Protocol: api/a2a.md
           - acp / ACP Protocol: api/acp.md
           - mcp / MCP Client: api/mcp.md
+          - mcp_server / MCP Server: api/mcp_server.md
           - skills / Agent Skills: api/skills.md
           - llmstxt / llms.txt Parser: api/llmstxt.md
           - cdp / CDP Client: api/cdp.md

@@ -8,7 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Features
 
-- **cli**: `zerodep genie <args>` now runs the zerodep-genie pipeline. The command is resolved from `ZERODEP_GENIE_PATH`, the newest installed `zerodep.commands` entry point, or a sibling checkout; arguments and exit codes pass through, and `zerodep --help` reads no plugin metadata. ([#368](https://github.com/Oaklight/zerodep/pull/368))
+- **mcp_server** (v0.1.0): new module. A stdlib-only Model Context Protocol server with a transport-neutral dispatcher for the 2026-07-28 discovery protocol, the 2025-11-25 through 2024-11-05 initialize handshake, tools, ping and subscriptions, plus newline-delimited stdio, Streamable HTTP and legacy HTTP+SSE adapters built on the sibling `httpserver` module. ([#385](https://github.com/Oaklight/zerodep/pull/385))
+- **httpserver** (v0.10.2): add native mounts and async serving, harden the native composition lifecycle, and support cancellation and stream cleanup on Python 3.10. ([#384](https://github.com/Oaklight/zerodep/pull/384))
+- **jsonrpc** (v0.5.1): add strict parsing and async dispatch, and harden dispatch and sync stream cleanup. ([#383](https://github.com/Oaklight/zerodep/pull/383))
+
+### Bug Fixes
+
+- **httpserver** (v0.10.2): contain static files by path components, bound disconnect cleanup, and drain the declared body remainder so a short request body cannot desynchronize the connection. ([#382](https://github.com/Oaklight/zerodep/pull/382), [#386](https://github.com/Oaklight/zerodep/pull/386))
+
+## [2026.12.23] - 2026-12-23
+
+### Bug Fixes
+
+- **benchmark**: stop cross-operation fallback pairs in the website report, so a missing method no longer pairs with an unrelated operation. ([#380](https://github.com/Oaklight/zerodep/pull/380))
+
+## [2026.12.18] - 2026-12-18
+
+### Features
+
+- **cli**: `zerodep add --trim` and `zerodep update --trim` slice named operations out of copied modules. ([#373](https://github.com/Oaklight/zerodep/pull/373))
 
 ### Bug Fixes
 
@@ -17,15 +35,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **frontmatter** (v0.3.6): align fenced YAML body whitespace and serialization blank line with python-frontmatter, accept permissive closing fences, and keep JSON/TOML support documented as zerodep extensions.
 - **aes** (v0.5.2): reject empty, misaligned or malformed padded ciphertext with a controlled `ValueError` on both pure-Python and OpenSSL paths instead of `IndexError` or `RuntimeError`.
 - **protobuf** (v0.4.6): reject truncated nested, packed, map and unknown wire fields, misaligned packed fixed types, zero field numbers and overlong varints with bounds checks.
-- **jsonschema** (v0.4.7): preserve and enforce boolean `$ref` targets, `prefixItems`, `contains`, boolean `allOf`/`anyOf`, and keep boolean constraints through flatten/simplify.
-- **httpclient** (v0.8.3): fix async bodyless streaming/keep-alive, truncation and Content-Length validation, strict chunked/trailer framing and connection reuse, redirect/Digest bodyless handling, and `timeout=None` streaming.
-- **jsonschema** (v0.4.8): `simplify_unions` and `flatten_schema` now preserve sibling `anyOf` and `oneOf` constraints instead of dropping one union when both are present.
-- **httpclient** (v0.8.4): synchronous chunked decoding now applies the async strict framing contract (hex-only chunk sizes, CRLF chunk terminators, trailers, final blank line) and raises controlled `HttpConnectionError` instead of accepting malformed framing or leaking `ValueError`/`IndexError`.
+- **jsonschema** (v0.4.7): preserve and enforce boolean `$ref` targets, `prefixItems`, `contains`, boolean `allOf`/`anyOf`, keep boolean constraints through flatten/simplify, and make `simplify_unions` and `flatten_schema` preserve sibling `anyOf` and `oneOf` constraints instead of dropping one union when both are present.
+- **httpclient** (v0.8.3): fix async bodyless streaming/keep-alive, truncation and Content-Length validation, strict chunked/trailer framing and connection reuse, redirect/Digest bodyless handling, and `timeout=None` streaming; synchronous chunked decoding now applies the async strict framing contract (hex-only chunk sizes, CRLF chunk terminators, trailers, final blank line) and raises a controlled `HttpConnectionError` instead of accepting malformed framing or leaking `ValueError`/`IndexError`.
 
 ### Infrastructure
 
-- **benchmark**: benchmark infrastructure reworked so historical comparisons survive renames and the report is safer to consume. Runs an alias table (`_scripts/benchmark_aliases.yaml`), a `pairing_id` fallback for old methods, ref-version capture, and a dedicated data.js migrator (`_scripts/migrate_bench_data.py`) that prunes old entries and rewrites module paths on every benchmark CI run. The report generator now hardens tables (caption, `scope="col"`) and iframe titles; docs for `ptyx`, `semantic_search` and `mcp` stdio comparisons were added, and all benchmark pages gained accessible iframe titles and a Benchmarks overview index.
-- **ci**: the test matrix no longer runs work it can skip. Lint installs only `ty` instead of the whole `[dev]` extra (293 s → 21 s per run); every `setup-python` caches pip; superseded PR runs are cancelled; master pushes test one Python version and PRs that touch only CI/tooling/docs test 3.10 and 3.12, while any module or packaging change keeps the full 3.10–3.13 matrix; the nightly release decides whether to run before starting the quality gate; and every job has a timeout. Pull requests run only the changed module directories and their transitive dependents, install only the matching `bench-*` extras, and fall back to the full suite on any shared-file change. pytest runs under `pytest-xdist` with `--dist loadfile`, plus a serial pass for files that cannot be parallelized. Measured on a full PR run: 24.3 → 10.2 job-min; the 3.12 test leg fell from 297 s to 109 s. ([#357](https://github.com/Oaklight/zerodep/issues/357), [#358](https://github.com/Oaklight/zerodep/pull/358), [#359](https://github.com/Oaklight/zerodep/pull/359), [#360](https://github.com/Oaklight/zerodep/pull/360), [#361](https://github.com/Oaklight/zerodep/pull/361))
+- **repo**: move the agent skill to the repository root, add scripts for running tests and benchmarks on a remote test host, ignore paper and correctness-audit scratch artifacts, archive experiment-only scripts to the `experiments/archive` branch, and add the remaining semantic audit checkpoint for 54 pairs. ([#372](https://github.com/Oaklight/zerodep/pull/372), [#374](https://github.com/Oaklight/zerodep/pull/374), [#375](https://github.com/Oaklight/zerodep/pull/375), [#376](https://github.com/Oaklight/zerodep/pull/376), [#377](https://github.com/Oaklight/zerodep/pull/377))
+
+## [2026.12.15] - 2026-12-15
+
+### Features
+
+- **cli**: `zerodep genie <args>` now runs the zerodep-genie pipeline. The command is resolved from `ZERODEP_GENIE_PATH`, the newest installed `zerodep.commands` entry point, or a sibling checkout; arguments and exit codes pass through, and `zerodep --help` reads no plugin metadata. ([#368](https://github.com/Oaklight/zerodep/pull/368))
+
+### Infrastructure
+
+- **benchmark**: benchmark infrastructure reworked so historical comparisons survive renames and the report is safer to consume. Adds an alias table (`_scripts/benchmark_aliases.yaml`), a `pairing_id` fallback for old methods, ref-version capture, and a dedicated data.js migrator (`_scripts/migrate_bench_data.py`) that prunes old entries and rewrites module paths on every benchmark CI run. The report gains a live filter bar, hardened tables (caption, `scope="col"`), iframe titles, docs for `ptyx`, `semantic_search` and `mcp` stdio comparisons, and a Benchmarks overview index. ([#369](https://github.com/Oaklight/zerodep/pull/369))
+
+## [2026.12.13] - 2026-12-13
+
+### Features
+
+- **cli**: fetch module files from jsDelivr, with raw.githubusercontent as fallback. ([#365](https://github.com/Oaklight/zerodep/pull/365))
+
+### Bug Fixes
+
+- **soup** (v0.9.1): track soupsieve 4 folding the legacy attribute set.
+
+### Infrastructure
+
+- **ci**: run a reduced matrix for CI/tooling and docs changes while keeping the full 3.10–3.13 matrix for module or packaging changes; route benchmark and PyPI off preflight outputs and make the preflight failure path run the full matrix. ([#367](https://github.com/Oaklight/zerodep/pull/367))
+- **deps**: pin a fixed soupsieve on Python 3.11+ for `bench-soup`. ([#366](https://github.com/Oaklight/zerodep/pull/366))
+
+## [2026.12.11] - 2026-12-11
+
+### Infrastructure
+
+- **ci**: choose the PR Python matrix in a preflight job. ([#363](https://github.com/Oaklight/zerodep/pull/363))
+
+## [2026.12.10] - 2026-12-10
+
+### Infrastructure
+
+- **ci**: cut the cost of every run. Pull requests run only the changed module directories and their transitive dependents, install only the matching `bench-*` extras, and fall back to the full suite on any shared-file change; pytest runs under `pytest-xdist` with `--dist loadfile` plus a serial pass for files that cannot be parallelized; pip is cached, superseded PR runs are cancelled, every job has a timeout, lint installs only `ty` (293 s → 21 s per run), and the nightly release decides whether to run before starting the quality gate. Measured on a full PR run: 24.3 → 10.2 job-min; the 3.12 test leg fell from 297 s to 109 s. ([#357](https://github.com/Oaklight/zerodep/issues/357), [#358](https://github.com/Oaklight/zerodep/pull/358), [#359](https://github.com/Oaklight/zerodep/pull/359), [#360](https://github.com/Oaklight/zerodep/pull/360), [#361](https://github.com/Oaklight/zerodep/pull/361))
 
 ## [2026.12.8] - 2026-12-08
 

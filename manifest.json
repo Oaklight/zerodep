@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-24T11:08:10.900971+00:00",
+  "generated": "2026-12-24T11:30:56.276243+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -193,8 +193,8 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-18T04:59:16-06:00",
-      "content_hash": "7086c1846376356cef4c505cc21405a5d9f1f17f54ae3b5a09ce03d197e9a428"
+      "last_updated": "2026-12-24T05:08:11-06:00",
+      "content_hash": "3c0090f45870879ed7b5eeeb0e554cc28d13d7819b607a27d41e1cb6ce3da325"
     },
     "httpserver": {
       "description": "Zero-dependency async HTTP server with decorator-based routing",
@@ -301,7 +301,7 @@
       ],
       "tier": "subsystem",
       "category": "protocol",
-      "last_updated": "2026-12-24T01:14:44-06:00",
+      "last_updated": "2026-12-24T05:08:11-06:00",
       "content_hash": "80bc2de3168e744897ff092ca062c8f9aa5e7699c0a8ecff5f5bd48420f7db00"
     },
     "mcp_server": {

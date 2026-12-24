@@ -1578,6 +1578,23 @@ class _SyncConnectionPool:
             self._pool.clear()
 
 
+def _async_pool_key(
+    host: str,
+    port: int,
+    is_https: bool,
+    verify: bool,
+    resolve_to: tuple[str, ...] | None,
+    uds: str | None,
+) -> tuple[Any, ...]:
+    """Return the async pool key for one connection target.
+
+    The Unix socket path is appended only when set, so keys for ordinary TCP
+    connections keep their original shape.
+    """
+    key: tuple[Any, ...] = (host, port, is_https, verify, resolve_to)
+    return key if uds is None else (*key, uds)
+
+
 class _AsyncConnectionPool:
     """Async connection pool for async HTTP connections.
 
@@ -1604,7 +1621,7 @@ class _AsyncConnectionPool:
         idle_timeout: float = DEFAULT_POOL_IDLE_TIMEOUT,
     ) -> None:
         self._pool: dict[
-            tuple[str, int, bool, bool, tuple[str, ...] | None, str | None],
+            tuple[Any, ...],
             list[
                 tuple[
                     asyncio.StreamReader,
@@ -1645,7 +1662,7 @@ class _AsyncConnectionPool:
         Returns:
             A (reader, writer) tuple or None.
         """
-        key = (host, port, is_https, verify, resolve_to, uds)
+        key = _async_pool_key(host, port, is_https, verify, resolve_to, uds)
         now = time.monotonic()
         async with self._lock:
             conns = self._pool.get(key, [])
@@ -1697,7 +1714,7 @@ class _AsyncConnectionPool:
             uds: The Unix socket path, if any.  Part of the key for the same
                 reason.
         """
-        key = (host, port, is_https, verify, resolve_to, uds)
+        key = _async_pool_key(host, port, is_https, verify, resolve_to, uds)
         async with self._lock:
             conns = self._pool.setdefault(key, [])
             if len(conns) < self._pool_size:

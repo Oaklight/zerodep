@@ -145,3 +145,22 @@ class TestUds:
             await async_get(
                 f"http://{HOST}/", uds="/tmp/x.sock", proxy="http://127.0.0.1:1"
             )
+
+
+class TestPoolKeys:
+    async def test_a_socket_connection_is_not_pooled_with_tcp(self, server):
+        async with AsyncClient(uds=server.path) as client:
+            await client.get(f"http://{HOST}/a")
+            keys = set(client._pool._pool)
+        assert keys == {(HOST, 80, False, True, None, server.path)}
+
+    def test_tcp_keys_keep_their_original_shape(self):
+        from httpclient import _async_pool_key
+
+        assert _async_pool_key("h", 80, False, True, None, None) == (
+            "h",
+            80,
+            False,
+            True,
+            None,
+        )

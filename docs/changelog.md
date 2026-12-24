@@ -6,15 +6,18 @@
 
 ## [Unreleased]
 
-### 新功能
+### 新模块
 
 - **mcp_server**（v0.1.0）：新模块。纯标准库的 Model Context Protocol 服务端，传输无关的分发器支持 2026-07-28 发现协议、2025-11-25 至 2024-11-05 初始化握手、工具、ping 与订阅，并提供基于同级 `httpserver` 模块的换行分隔 stdio、Streamable HTTP 与旧版 HTTP+SSE 适配器。（[#385](https://github.com/Oaklight/zerodep/pull/385)）
+
+### 新功能
+
 - **httpserver**（v0.10.2）：新增原生挂载与异步服务，加固原生组合生命周期，支持 Python 3.10 的取消与流清理。（[#384](https://github.com/Oaklight/zerodep/pull/384)）
 - **jsonrpc**（v0.5.1）：新增严格解析与异步分发，加固分发与同步流清理。（[#383](https://github.com/Oaklight/zerodep/pull/383)）
 
 ### 问题修复
 
-- **httpserver**（v0.10.2）：按路径组件限制静态文件，限制断连清理，并排空声明的剩余正文，避免过短的请求正文使连接失步。（[#382](https://github.com/Oaklight/zerodep/pull/382)、[#386](https://github.com/Oaklight/zerodep/pull/386)）
+- **httpserver**（v0.10.2）：按路径组件限制静态文件，限制断连清理，并排空声明的剩余正文，避免过短的请求正文使连接失步。（[#382](https://github.com/Oaklight/zerodep/pull/382)、[#384](https://github.com/Oaklight/zerodep/pull/384)、[#386](https://github.com/Oaklight/zerodep/pull/386)）
 
 ## [2026.12.23] - 2026-12-23
 
@@ -64,7 +67,7 @@
 
 ### 基础设施
 
-- **ci**：对 CI/工具/文档改动运行精简矩阵，模块或打包改动仍保留完整 3.10–3.13 矩阵；benchmark 与 PyPI 改用 preflight 输出，preflight 失败路径回退全量矩阵。（[#367](https://github.com/Oaklight/zerodep/pull/367)）
+- **ci**：对 CI/工具/文档改动运行精简矩阵，模块或打包改动仍保留完整 3.10–3.13 矩阵；benchmark 与 PyPI 改用 preflight 输出，preflight 失败路径回退全量矩阵。（[#364](https://github.com/Oaklight/zerodep/pull/364)、[#367](https://github.com/Oaklight/zerodep/pull/367)）
 - **依赖**：为 `bench-soup` 在 Python 3.11+ 固定修复版 soupsieve。（[#366](https://github.com/Oaklight/zerodep/pull/366)）
 
 ## [2026.12.11] - 2026-12-11

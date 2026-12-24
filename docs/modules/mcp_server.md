@@ -6,7 +6,7 @@ Model Context Protocol 服务端 -- 零依赖，仅标准库，Python 3.10+。
 
 ## 概述
 
-`mcp_server` 模块实现了 [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) 的服务端。`MCPServer` 是与传输无关的分发器：它负责帧处理、版本协商、工具、ping 与订阅，再挂接到内置的某一种传输上。
+`mcp_server` 模块实现了 [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) 的服务端。`MCPServer` 是与传输无关的分发器：它负责信封校验、版本协商、工具、ping 与订阅，再挂接到内置的某一种传输上。
 
 | 文件 | 说明 | 依赖 |
 |------|------|------|

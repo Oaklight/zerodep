@@ -154,7 +154,7 @@ class TestPoolKeys:
             keys = set(client._pool._pool)
         assert keys == {(HOST, 80, False, True, None, server.path)}
 
-    def test_tcp_keys_keep_their_original_shape(self):
+    async def test_tcp_keys_keep_their_original_shape(self):
         from httpclient import _async_pool_key
 
         assert _async_pool_key("h", 80, False, True, None, None) == (

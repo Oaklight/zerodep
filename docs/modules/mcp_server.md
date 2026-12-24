@@ -6,7 +6,7 @@ Model Context Protocol server -- zero dependencies, stdlib only, Python 3.10+.
 
 ## Overview
 
-The `mcp_server` module implements the server side of the [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28). `MCPServer` is a transport-neutral dispatcher: it handles framing, version negotiation, tools, ping and subscriptions, and you attach it to one of the bundled transports.
+The `mcp_server` module implements the server side of the [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28). `MCPServer` is a transport-neutral dispatcher: it handles envelope validation, version negotiation, tools, ping and subscriptions, and you attach it to one of the bundled transports.
 
 | File | Description | Dependencies |
 |------|-------------|--------------|

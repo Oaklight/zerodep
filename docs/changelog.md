@@ -6,15 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Features
+### New Modules
 
 - **mcp_server** (v0.1.0): new module. A stdlib-only Model Context Protocol server with a transport-neutral dispatcher for the 2026-07-28 discovery protocol, the 2025-11-25 through 2024-11-05 initialize handshake, tools, ping and subscriptions, plus newline-delimited stdio, Streamable HTTP and legacy HTTP+SSE adapters built on the sibling `httpserver` module. ([#385](https://github.com/Oaklight/zerodep/pull/385))
+
+### Features
+
 - **httpserver** (v0.10.2): add native mounts and async serving, harden the native composition lifecycle, and support cancellation and stream cleanup on Python 3.10. ([#384](https://github.com/Oaklight/zerodep/pull/384))
 - **jsonrpc** (v0.5.1): add strict parsing and async dispatch, and harden dispatch and sync stream cleanup. ([#383](https://github.com/Oaklight/zerodep/pull/383))
 
 ### Bug Fixes
 
-- **httpserver** (v0.10.2): contain static files by path components, bound disconnect cleanup, and drain the declared body remainder so a short request body cannot desynchronize the connection. ([#382](https://github.com/Oaklight/zerodep/pull/382), [#386](https://github.com/Oaklight/zerodep/pull/386))
+- **httpserver** (v0.10.2): contain static files by path components, bound disconnect cleanup, and drain the declared body remainder so a short request body cannot desynchronize the connection. ([#382](https://github.com/Oaklight/zerodep/pull/382), [#384](https://github.com/Oaklight/zerodep/pull/384), [#386](https://github.com/Oaklight/zerodep/pull/386))
 
 ## [2026.12.23] - 2026-12-23
 
@@ -64,7 +67,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Infrastructure
 
-- **ci**: run a reduced matrix for CI/tooling and docs changes while keeping the full 3.10–3.13 matrix for module or packaging changes; route benchmark and PyPI off preflight outputs and make the preflight failure path run the full matrix. ([#367](https://github.com/Oaklight/zerodep/pull/367))
+- **ci**: run a reduced matrix for CI/tooling and docs changes while keeping the full 3.10–3.13 matrix for module or packaging changes; route benchmark and PyPI off preflight outputs and make the preflight failure path run the full matrix. ([#364](https://github.com/Oaklight/zerodep/pull/364), [#367](https://github.com/Oaklight/zerodep/pull/367))
 - **deps**: pin a fixed soupsieve on Python 3.11+ for `bench-soup`. ([#366](https://github.com/Oaklight/zerodep/pull/366))
 
 ## [2026.12.11] - 2026-12-11

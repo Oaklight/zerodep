@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [2026.12.24] - 2026-12-24
+
 ### 新模块
 
 - **mcp_server**（v0.1.0）：新模块。纯标准库的 Model Context Protocol 服务端，传输无关的分发器支持 2026-07-28 发现协议、2025-11-25 至 2024-11-05 初始化握手、工具、ping 与订阅，并提供基于同级 `httpserver` 模块的换行分隔 stdio、Streamable HTTP 与旧版 HTTP+SSE 适配器。（[#385](https://github.com/Oaklight/zerodep/pull/385)）

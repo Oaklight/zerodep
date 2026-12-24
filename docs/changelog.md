@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.24.1] - 2026-12-24
+
+### Bug Fixes
+
+- **mcp** (v0.4.5): answer server-initiated requests over modern Streamable HTTP. `ping` gets an empty result and any other request gets `-32601`; notifications still reach the existing handler. ([#388](https://github.com/Oaklight/zerodep/pull/388), [#338](https://github.com/Oaklight/zerodep/issues/338))
+- **mcp** (v0.4.5), **sse** (v0.4.3), **mcp_server** (v0.1.1): stop mutating the global `sys.path` on import. Sibling modules load by package-relative import, an already-imported module, or by path, so `--bundle` builds and vendored packages no longer leak paths. ([#388](https://github.com/Oaklight/zerodep/pull/388))
+
 ## [2026.12.24] - 2026-12-24
 
 ### New Modules

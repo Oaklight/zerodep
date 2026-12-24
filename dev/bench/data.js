@@ -6509,4 +6509,4 @@ window.BENCHMARK_DATA = {
       }
     ]
   }
-}
+};

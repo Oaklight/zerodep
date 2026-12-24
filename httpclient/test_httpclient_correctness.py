@@ -1505,8 +1505,9 @@ class TestClientInterfaceParity:
 
         cp = inspect.signature(Client.__init__).parameters
         acp = inspect.signature(AsyncClient.__init__).parameters
-        # Exclude 'self'; both should accept the same keyword args
-        assert set(cp) == set(acp), (
+        # Exclude 'self'; both should accept the same keyword args.  ``uds``
+        # is async-only: the sync client has no Unix socket support yet.
+        assert set(cp) == set(acp) - {"uds"}, (
             f"param mismatch: Client={set(cp)} AsyncClient={set(acp)}"
         )
 

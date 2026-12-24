@@ -15,7 +15,7 @@ import tempfile
 import pytest
 import pytest_asyncio
 
-from httpclient import AsyncClient, HttpConnectionError, async_get
+from httpclient import AsyncClient, HttpConnectionError, aclose_pools, async_get
 
 pytestmark = [
     pytest.mark.skipif(
@@ -101,7 +101,12 @@ class TestUds:
         assert headers["host"] == HOST
 
     async def test_module_helper_accepts_uds(self, server):
-        resp = await async_get(f"http://{HOST}/hello", uds=server.path)
+        try:
+            resp = await async_get(f"http://{HOST}/hello", uds=server.path)
+        finally:
+            # The default pool keeps the connection open; the server cannot
+            # finish closing while it does.
+            await aclose_pools()
         assert resp.text == "via-uds"
 
     async def test_connection_is_pooled(self, server):

@@ -18,7 +18,7 @@ categories:
   - id: protocol
     name_en: "Agent Protocols"
     name_zh: "智能体协议"
-    modules: [jsonrpc, a2a, acp, mcp, skills, llmstxt, cdp]
+    modules: [jsonrpc, a2a, acp, mcp, mcp_server, skills, llmstxt, cdp]
 
   - id: serialization
     name_en: "Serialization"
@@ -111,6 +111,11 @@ modules:
     replaces_zh: "mcp（官方 SDK，客户端部分）"
     desc_en: "Model Context Protocol client: modern stateless discover, handshake and stdio transports, SSE fallback, tools, MRTR, subscriptions, resources, prompts, completion"
     desc_zh: "Model Context Protocol 客户端：现代无状态发现、握手与 stdio 传输、SSE 回退、工具、MRTR、订阅、资源、提示、completion"
+  mcp_server:
+    replaces: "mcp (official SDK, server side)"
+    replaces_zh: "mcp（官方 SDK，服务端部分）"
+    desc_en: "Model Context Protocol server: native stdio, Streamable HTTP and legacy HTTP+SSE transports, tools, subscriptions"
+    desc_zh: "Model Context Protocol 服务端：原生 stdio、Streamable HTTP 与旧版 HTTP+SSE 传输、工具、订阅"
   skills:
     desc_en: "Agent Skills runtime: parse, discover, manage, select skills"
     desc_zh: "Agent Skills 运行时：解析、发现、管理、选择技能"

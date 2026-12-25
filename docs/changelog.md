@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12.25] - 2026-12-25
+
+### Features
+
+- **httpclient** (v0.9.0), **mcp** (v0.5.0): add asynchronous Unix domain socket connections through `uds=`. Cross-origin redirects drop the socket, `uds` and `proxy` are mutually exclusive, and UDS connections do not share TCP pool entries. ([#389](https://github.com/Oaklight/zerodep/pull/389))
+
 ## [2026.12.24.1] - 2026-12-24
 
 ### Bug Fixes

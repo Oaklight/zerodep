@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+## [2026.12.25] - 2026-12-25
+
+### 新功能
+
+- **httpclient**（v0.9.0）、**mcp**（v0.5.0）：通过 `uds=` 支持异步 Unix 域套接字连接。跨源重定向会放弃套接字，`uds` 与 `proxy` 互斥，UDS 连接不与 TCP 连接共用池条目。（[#389](https://github.com/Oaklight/zerodep/pull/389)）
+
 ## [2026.12.24.1] - 2026-12-24
 
 ### Bug 修复

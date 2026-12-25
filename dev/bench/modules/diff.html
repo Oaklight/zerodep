@@ -145,25 +145,25 @@ td { white-space: nowrap; }
 <h1>diff</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: b93605d | Commit: b93605d3 | 2026-12-24T09:16:48.377051+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-24T09:16:48.377051+00:00"></span></p>
+<p class="meta">Version: 9c98f92 | Commit: 9c98f923 | 2026-12-25T09:37:32.454648+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-25T09:37:32.454648+00:00"></span></p>
 <h2>diff</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Parse (Large)</td><td>zerodep</td><td>unidiff</td><td>56.6 µs</td><td>107.5 µs</td><td>17.7K</td><td>9.3K</td><td title="CV=7.4% | rounds=9490">54.1 µs</td><td title="CV=7.4% | rounds=9490">142.8 µs</td><td title="CV=7.4% | rounds=9490">4.2 µs</td><td title="CV=7.4% | rounds=9490">64.8 µs</td><td title="CV=6.1% | rounds=5668">103.4 µs</td><td title="CV=6.1% | rounds=5668">170.4 µs</td><td title="CV=6.1% | rounds=5668">6.5 µs</td><td title="CV=6.1% | rounds=5668">117.5 µs</td><td class="ratio-cell faster">1.9x faster</td></tr>
-<tr><td>Parse (Medium)</td><td>zerodep</td><td>unidiff</td><td>18.2 µs</td><td>38.5 µs</td><td>54.8K</td><td>26.0K</td><td title="CV=12.8% | rounds=20781">17.2 µs</td><td title="CV=12.8% | rounds=20781">92.8 µs</td><td title="CV=12.8% | rounds=20781">2.3 µs</td><td title="CV=12.8% | rounds=20781">22.2 µs</td><td title="CV=30.4% | rounds=13486">33.7 µs</td><td title="CV=30.4% | rounds=13486">180.2 µs</td><td title="CV=30.4% | rounds=13486">11.7 µs</td><td title="CV=30.4% | rounds=13486">71.7 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
-<tr><td>Parse (Small)</td><td>zerodep</td><td>unidiff</td><td>6.0 µs</td><td>12.2 µs</td><td>166.5K</td><td>81.8K</td><td title="CV=19.3% | rounds=25245">5.6 µs</td><td title="CV=19.3% | rounds=25245">45.5 µs</td><td title="CV=19.3% | rounds=25245">1.2 µs</td><td title="CV=19.3% | rounds=25245">6.1 µs</td><td title="CV=14.4% | rounds=13085">11.6 µs</td><td title="CV=14.4% | rounds=13085">56.0 µs</td><td title="CV=14.4% | rounds=13085">1.8 µs</td><td title="CV=14.4% | rounds=13085">12.5 µs</td><td class="ratio-cell faster">2.0x faster</td></tr>
+<tr><td>Parse (Large)</td><td>zerodep</td><td>unidiff</td><td>95.3 µs</td><td>185.0 µs</td><td>10.5K</td><td>5.4K</td><td title="CV=11.2% | rounds=6143">90.1 µs</td><td title="CV=11.2% | rounds=6143">213.4 µs</td><td title="CV=11.2% | rounds=6143">10.6 µs</td><td title="CV=11.2% | rounds=6143">102.8 µs</td><td title="CV=8.7% | rounds=4196">178.8 µs</td><td title="CV=8.7% | rounds=4196">495.6 µs</td><td title="CV=8.7% | rounds=4196">16.0 µs</td><td title="CV=8.7% | rounds=4196">194.4 µs</td><td class="ratio-cell faster">1.9x faster</td></tr>
+<tr><td>Parse (Medium)</td><td>zerodep</td><td>unidiff</td><td>30.6 µs</td><td>60.3 µs</td><td>32.7K</td><td>16.6K</td><td title="CV=9.6% | rounds=18379">29.5 µs</td><td title="CV=9.6% | rounds=18379">100.3 µs</td><td title="CV=9.6% | rounds=18379">2.9 µs</td><td title="CV=9.6% | rounds=18379">31.2 µs</td><td title="CV=7.4% | rounds=7881">58.3 µs</td><td title="CV=7.4% | rounds=7881">136.6 µs</td><td title="CV=7.4% | rounds=7881">4.5 µs</td><td title="CV=7.4% | rounds=7881">68.4 µs</td><td class="ratio-cell faster">2.0x faster</td></tr>
+<tr><td>Parse (Small)</td><td>zerodep</td><td>unidiff</td><td>10.1 µs</td><td>21.2 µs</td><td>98.8K</td><td>47.2K</td><td title="CV=13.3% | rounds=23414">9.7 µs</td><td title="CV=13.3% | rounds=23414">81.7 µs</td><td title="CV=13.3% | rounds=23414">1.3 µs</td><td title="CV=13.3% | rounds=23414">10.2 µs</td><td title="CV=10.4% | rounds=12680">20.3 µs</td><td title="CV=10.4% | rounds=12680">64.5 µs</td><td title="CV=10.4% | rounds=12680">2.2 µs</td><td title="CV=10.4% | rounds=12680">21.6 µs</td><td class="ratio-cell faster">2.1x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Apply (Large)</td><td>zerodep</td><td>37.3 µs</td><td>26.8K</td><td title="CV=9.2% | rounds=6868">35.5 µs</td><td title="CV=9.2% | rounds=6868">109.6 µs</td><td title="CV=9.2% | rounds=6868">3.4 µs</td><td title="CV=9.2% | rounds=6868">43.5 µs</td></tr>
-<tr><td>Apply (Medium)</td><td>zerodep</td><td>4.6 µs</td><td>219.4K</td><td title="CV=22.6% | rounds=75735">4.2 µs</td><td title="CV=22.6% | rounds=75735">78.1 µs</td><td title="CV=22.6% | rounds=75735">1.0 µs</td><td title="CV=22.6% | rounds=75735">4.7 µs</td></tr>
-<tr><td>Apply (Small)</td><td>zerodep</td><td>1.4 µs</td><td>711.9K</td><td title="CV=32.7% | rounds=63731">1.3 µs</td><td title="CV=32.7% | rounds=63731">31.8 µs</td><td title="CV=32.7% | rounds=63731">459.1 ns</td><td title="CV=32.7% | rounds=63731">1.4 µs</td></tr>
+<tr><td>Apply (Large)</td><td>zerodep</td><td>59.9 µs</td><td>16.7K</td><td title="CV=9.3% | rounds=6712">57.0 µs</td><td title="CV=9.3% | rounds=6712">145.2 µs</td><td title="CV=9.3% | rounds=6712">5.6 µs</td><td title="CV=9.3% | rounds=6712">69.1 µs</td></tr>
+<tr><td>Apply (Medium)</td><td>zerodep</td><td>7.4 µs</td><td>135.2K</td><td title="CV=14.0% | rounds=64521">7.0 µs</td><td title="CV=14.0% | rounds=64521">64.0 µs</td><td title="CV=14.0% | rounds=64521">1.0 µs</td><td title="CV=14.0% | rounds=64521">7.4 µs</td></tr>
+<tr><td>Apply (Small)</td><td>zerodep</td><td>2.5 µs</td><td>396.9K</td><td title="CV=21.4% | rounds=54040">2.4 µs</td><td title="CV=21.4% | rounds=54040">41.4 µs</td><td title="CV=21.4% | rounds=54040">539.2 ns</td><td title="CV=21.4% | rounds=54040">2.6 µs</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -234,13 +234,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [17683.127229675807, 54846.01722569642, 166456.57993453147],
+        data: [10497.013009503364, 32702.059448808242, 98770.27589502641],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "unidiff" + ' (ops/s)',
-        data: [9298.129680423777, 25985.53964669245, 81778.59117763239],
+        data: [5406.8389218916645, 16583.522776542606, 47230.214958131684],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

@@ -145,28 +145,28 @@ td { white-space: nowrap; }
 <h1>profiler</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: b93605d | Commit: b93605d3 | 2026-12-24T09:16:48.377051+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-24T09:16:48.377051+00:00"></span></p>
+<p class="meta">Version: 9c98f92 | Commit: 9c98f923 | 2026-12-25T09:37:32.454648+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-25T09:37:32.454648+00:00"></span></p>
 <h2>profiler</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Multi Thread Overhead</td><td>zerodep_tracing_multithread</td><td>yappi</td><td>823.1 µs</td><td>825.0 µs</td><td>1.2K</td><td>1.2K</td><td title="CV=5.9% | rounds=767">705.2 µs</td><td title="CV=5.9% | rounds=767">1.05 ms</td><td title="CV=5.9% | rounds=767">48.5 µs</td><td title="CV=5.9% | rounds=767">910.0 µs</td><td title="CV=54.0% | rounds=894">697.7 µs</td><td title="CV=54.0% | rounds=894">12.76 ms</td><td title="CV=54.0% | rounds=894">445.5 µs</td><td title="CV=54.0% | rounds=894">899.7 µs</td><td class="ratio-cell similar">~equal</td></tr>
-<tr><td>Output Generation</td><td>zerodep_html</td><td>pyinstrument</td><td>16.0 µs</td><td>70.7 µs</td><td>62.6K</td><td>14.1K</td><td title="CV=12.6% | rounds=11439">14.9 µs</td><td title="CV=12.6% | rounds=11439">65.2 µs</td><td title="CV=12.6% | rounds=11439">2.0 µs</td><td title="CV=12.6% | rounds=11439">16.8 µs</td><td title="CV=9.9% | rounds=2902">64.6 µs</td><td title="CV=9.9% | rounds=2902">160.2 µs</td><td title="CV=9.9% | rounds=2902">7.0 µs</td><td title="CV=9.9% | rounds=2902">84.0 µs</td><td class="ratio-cell faster">4.4x faster</td></tr>
-<tr><td>Output Generation</td><td>zerodep_text</td><td>pyinstrument</td><td>17.6 µs</td><td>135.2 µs</td><td>57.0K</td><td>7.4K</td><td title="CV=14.1% | rounds=9425">16.2 µs</td><td title="CV=14.1% | rounds=9425">76.7 µs</td><td title="CV=14.1% | rounds=9425">2.5 µs</td><td title="CV=14.1% | rounds=9425">19.5 µs</td><td title="CV=32.3% | rounds=938">110.6 µs</td><td title="CV=32.3% | rounds=938">689.1 µs</td><td title="CV=32.3% | rounds=938">43.6 µs</td><td title="CV=32.3% | rounds=938">197.9 µs</td><td class="ratio-cell faster">7.7x faster</td></tr>
-<tr><td>Profiler Overhead</td><td>zerodep</td><td>cProfile (stdlib)</td><td>154.3 µs</td><td>138.7 µs</td><td>6.5K</td><td>7.2K</td><td title="CV=6.7% | rounds=3153">142.2 µs</td><td title="CV=6.7% | rounds=3153">293.2 µs</td><td title="CV=6.7% | rounds=3153">10.4 µs</td><td title="CV=6.7% | rounds=3153">170.3 µs</td><td title="CV=6.5% | rounds=5391">130.1 µs</td><td title="CV=6.5% | rounds=5391">351.1 µs</td><td title="CV=6.5% | rounds=5391">9.1 µs</td><td title="CV=6.5% | rounds=5391">150.7 µs</td><td class="ratio-cell slower">1.1x slower</td></tr>
-<tr><td>Profiler Overhead</td><td>zerodep</td><td>pyinstrument</td><td>154.3 µs</td><td>213.8 µs</td><td>6.5K</td><td>4.7K</td><td title="CV=6.7% | rounds=3153">142.2 µs</td><td title="CV=6.7% | rounds=3153">293.2 µs</td><td title="CV=6.7% | rounds=3153">10.4 µs</td><td title="CV=6.7% | rounds=3153">170.3 µs</td><td title="CV=8.2% | rounds=1804">197.1 µs</td><td title="CV=8.2% | rounds=1804">411.0 µs</td><td title="CV=8.2% | rounds=1804">17.5 µs</td><td title="CV=8.2% | rounds=1804">248.7 µs</td><td class="ratio-cell faster">1.4x faster</td></tr>
-<tr><td>Tracing Profiler Overhead</td><td>zerodep_tracing</td><td>yappi</td><td>142.2 µs</td><td>167.1 µs</td><td>7.0K</td><td>6.0K</td><td title="CV=5.1% | rounds=3818">133.3 µs</td><td title="CV=5.1% | rounds=3818">284.9 µs</td><td title="CV=5.1% | rounds=3818">7.2 µs</td><td title="CV=5.1% | rounds=3818">153.1 µs</td><td title="CV=7.5% | rounds=3651">147.2 µs</td><td title="CV=7.5% | rounds=3651">285.8 µs</td><td title="CV=7.5% | rounds=3651">12.5 µs</td><td title="CV=7.5% | rounds=3651">189.1 µs</td><td class="ratio-cell faster">1.2x faster</td></tr>
+<tr><td>Multi Thread Overhead</td><td>zerodep_tracing_multithread</td><td>yappi</td><td>1.12 ms</td><td>1.13 ms</td><td>889.9</td><td>884.4</td><td title="CV=133.8% | rounds=688">983.5 µs</td><td title="CV=133.8% | rounds=688">39.82 ms</td><td title="CV=133.8% | rounds=688">1.50 ms</td><td title="CV=133.8% | rounds=688">1.15 ms</td><td title="CV=117.6% | rounds=822">995.3 µs</td><td title="CV=117.6% | rounds=822">38.61 ms</td><td title="CV=117.6% | rounds=822">1.33 ms</td><td title="CV=117.6% | rounds=822">1.16 ms</td><td class="ratio-cell similar">~equal</td></tr>
+<tr><td>Output Generation</td><td>zerodep_html</td><td>pyinstrument</td><td>24.3 µs</td><td>149.8 µs</td><td>41.1K</td><td>6.7K</td><td title="CV=11.8% | rounds=10461">23.3 µs</td><td title="CV=11.8% | rounds=10461">119.8 µs</td><td title="CV=11.8% | rounds=10461">2.9 µs</td><td title="CV=11.8% | rounds=10461">26.4 µs</td><td title="CV=8.4% | rounds=2156">138.9 µs</td><td title="CV=8.4% | rounds=2156">253.3 µs</td><td title="CV=8.4% | rounds=2156">12.5 µs</td><td title="CV=8.4% | rounds=2156">174.2 µs</td><td class="ratio-cell faster">6.2x faster</td></tr>
+<tr><td>Output Generation</td><td>zerodep_text</td><td>pyinstrument</td><td>30.1 µs</td><td>7.3 µs</td><td>33.2K</td><td>136.5K</td><td title="CV=13.2% | rounds=8217">28.6 µs</td><td title="CV=13.2% | rounds=8217">86.8 µs</td><td title="CV=13.2% | rounds=8217">4.0 µs</td><td title="CV=13.2% | rounds=8217">36.9 µs</td><td title="CV=19.2% | rounds=12865">6.9 µs</td><td title="CV=19.2% | rounds=12865">78.0 µs</td><td title="CV=19.2% | rounds=12865">1.4 µs</td><td title="CV=19.2% | rounds=12865">7.5 µs</td><td class="ratio-cell slower">4.1x slower</td></tr>
+<tr><td>Profiler Overhead</td><td>zerodep</td><td>cProfile (stdlib)</td><td>215.7 µs</td><td>190.0 µs</td><td>4.6K</td><td>5.3K</td><td title="CV=7.2% | rounds=2741">199.9 µs</td><td title="CV=7.2% | rounds=2741">405.2 µs</td><td title="CV=7.2% | rounds=2741">15.4 µs</td><td title="CV=7.2% | rounds=2741">239.1 µs</td><td title="CV=5.5% | rounds=4388">179.5 µs</td><td title="CV=5.5% | rounds=4388">340.2 µs</td><td title="CV=5.5% | rounds=4388">10.5 µs</td><td title="CV=5.5% | rounds=4388">206.3 µs</td><td class="ratio-cell slower">1.1x slower</td></tr>
+<tr><td>Profiler Overhead</td><td>zerodep</td><td>pyinstrument</td><td>215.7 µs</td><td>330.8 µs</td><td>4.6K</td><td>3.0K</td><td title="CV=7.2% | rounds=2741">199.9 µs</td><td title="CV=7.2% | rounds=2741">405.2 µs</td><td title="CV=7.2% | rounds=2741">15.4 µs</td><td title="CV=7.2% | rounds=2741">239.1 µs</td><td title="CV=10.0% | rounds=1697">295.7 µs</td><td title="CV=10.0% | rounds=1697">640.2 µs</td><td title="CV=10.0% | rounds=1697">33.2 µs</td><td title="CV=10.0% | rounds=1697">385.9 µs</td><td class="ratio-cell faster">1.5x faster</td></tr>
+<tr><td>Tracing Profiler Overhead</td><td>zerodep_tracing</td><td>yappi</td><td>194.4 µs</td><td>229.9 µs</td><td>5.1K</td><td>4.3K</td><td title="CV=4.7% | rounds=3104">182.0 µs</td><td title="CV=4.7% | rounds=3104">291.7 µs</td><td title="CV=4.7% | rounds=3104">9.2 µs</td><td title="CV=4.7% | rounds=3104">209.0 µs</td><td title="CV=13.6% | rounds=3023">210.4 µs</td><td title="CV=13.6% | rounds=3023">426.7 µs</td><td title="CV=13.6% | rounds=3023">31.2 µs</td><td title="CV=13.6% | rounds=3023">261.4 µs</td><td class="ratio-cell faster">1.2x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Tracing Output Generation</td><td>zerodep_tracing_text</td><td>6.8 µs</td><td>147.1K</td><td title="CV=22.1% | rounds=12092">5.8 µs</td><td title="CV=22.1% | rounds=12092">65.4 µs</td><td title="CV=22.1% | rounds=12092">1.5 µs</td><td title="CV=22.1% | rounds=12092">7.3 µs</td></tr>
-<tr><td>Tracing Output Generation</td><td>zerodep_tracing_html_table</td><td>9.4 µs</td><td>106.3K</td><td title="CV=304.3% | rounds=22199">8.1 µs</td><td title="CV=304.3% | rounds=22199">4.27 ms</td><td title="CV=304.3% | rounds=22199">28.6 µs</td><td title="CV=304.3% | rounds=22199">11.6 µs</td></tr>
-<tr><td>Tracing Output Generation</td><td>zerodep_tracing_html_flamegraph</td><td>9.7 µs</td><td>103.3K</td><td title="CV=91.2% | rounds=13141">8.3 µs</td><td title="CV=91.2% | rounds=13141">572.8 µs</td><td title="CV=91.2% | rounds=13141">8.8 µs</td><td title="CV=91.2% | rounds=13141">10.6 µs</td></tr>
+<tr><td>Tracing Output Generation</td><td>zerodep_tracing_text</td><td>10.6 µs</td><td>94.4K</td><td title="CV=15.9% | rounds=17450">10.1 µs</td><td title="CV=15.9% | rounds=17450">81.2 µs</td><td title="CV=15.9% | rounds=17450">1.7 µs</td><td title="CV=15.9% | rounds=17450">10.7 µs</td></tr>
+<tr><td>Tracing Output Generation</td><td>zerodep_tracing_html_table</td><td>14.6 µs</td><td>68.7K</td><td title="CV=15.1% | rounds=19491">13.8 µs</td><td title="CV=15.1% | rounds=19491">69.4 µs</td><td title="CV=15.1% | rounds=19491">2.2 µs</td><td title="CV=15.1% | rounds=19491">15.7 µs</td></tr>
+<tr><td>Tracing Output Generation</td><td>zerodep_tracing_html_flamegraph</td><td>16.8 µs</td><td>59.6K</td><td title="CV=110.6% | rounds=14779">15.0 µs</td><td title="CV=110.6% | rounds=14779">1.56 ms</td><td title="CV=110.6% | rounds=14779">18.6 µs</td><td title="CV=110.6% | rounds=14779">19.1 µs</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">
@@ -237,13 +237,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [1214.9659711079537, 62621.64524094145, 6482.693619697004, 7034.544360906279],
+        data: [889.9295304011794, 33190.014966691255, 4636.9453010609805, 5142.95023192588],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "Reference" + ' (ops/s)',
-        data: [1212.0793748049143, 14139.067020381355, 7209.164241423917, 5983.672901933199],
+        data: [884.4161151781033, 136455.39167877473, 5263.000513541701, 4348.80240807612],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

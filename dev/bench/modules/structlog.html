@@ -145,17 +145,17 @@ td { white-space: nowrap; }
 <h1>structlog</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: b93605d | Commit: b93605d3 | 2026-12-24T09:16:48.377051+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-24T09:16:48.377051+00:00"></span></p>
+<p class="meta">Version: 9c98f92 | Commit: 9c98f923 | 2026-12-25T09:37:32.454648+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-25T09:37:32.454648+00:00"></span></p>
 <h2>structlog</h2>
 <div class="table-wrap"><table>
 <thead><tr><th rowspan="2">Operation</th><th rowspan="2">zerodep</th><th rowspan="2">Reference</th><th rowspan="2">zd mean</th><th rowspan="2">Ref mean</th><th rowspan="2">zd ops/s</th><th rowspan="2">Ref ops/s</th><th colspan="4" style="text-align:center">zerodep tail latency</th><th colspan="4" style="text-align:center">Ref tail latency</th><th rowspan="2">Ratio</th></tr>
 <tr><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr>
 </thead>
 <tbody>
-<tr><td>Bind And Log</td><td>zerodep</td><td>structlog</td><td>6.0 µs</td><td>10.7 µs</td><td>166.8K</td><td>93.9K</td><td title="CV=20.8% | rounds=19421">5.5 µs</td><td title="CV=20.8% | rounds=19421">47.1 µs</td><td title="CV=20.8% | rounds=19421">1.3 µs</td><td title="CV=20.8% | rounds=19421">6.1 µs</td><td title="CV=126.2% | rounds=16279">9.0 µs</td><td title="CV=126.2% | rounds=16279">1.32 ms</td><td title="CV=126.2% | rounds=16279">13.4 µs</td><td title="CV=126.2% | rounds=16279">11.4 µs</td><td class="ratio-cell faster">1.8x faster</td></tr>
-<tr><td>Bound Log</td><td>zerodep</td><td>structlog</td><td>6.2 µs</td><td>9.9 µs</td><td>161.4K</td><td>100.7K</td><td title="CV=20.9% | rounds=18794">5.7 µs</td><td title="CV=20.9% | rounds=18794">47.3 µs</td><td title="CV=20.9% | rounds=18794">1.3 µs</td><td title="CV=20.9% | rounds=18794">6.3 µs</td><td title="CV=18.4% | rounds=17573">9.2 µs</td><td title="CV=18.4% | rounds=17573">48.8 µs</td><td title="CV=18.4% | rounds=17573">1.8 µs</td><td title="CV=18.4% | rounds=17573">10.1 µs</td><td class="ratio-cell faster">1.6x faster</td></tr>
-<tr><td>JSONRendering</td><td>zerodep</td><td>structlog</td><td>5.3 µs</td><td>6.2 µs</td><td>189.7K</td><td>162.3K</td><td title="CV=22.8% | rounds=25223">4.8 µs</td><td title="CV=22.8% | rounds=25223">62.3 µs</td><td title="CV=22.8% | rounds=25223">1.2 µs</td><td title="CV=22.8% | rounds=25223">5.4 µs</td><td title="CV=22.2% | rounds=24343">5.6 µs</td><td title="CV=22.2% | rounds=24343">47.8 µs</td><td title="CV=22.2% | rounds=24343">1.4 µs</td><td title="CV=22.2% | rounds=24343">6.3 µs</td><td class="ratio-cell faster">1.2x faster</td></tr>
-<tr><td>Simple Log</td><td>zerodep</td><td>structlog</td><td>5.5 µs</td><td>8.2 µs</td><td>181.3K</td><td>121.4K</td><td title="CV=22.9% | rounds=14978">4.9 µs</td><td title="CV=22.9% | rounds=14978">41.6 µs</td><td title="CV=22.9% | rounds=14978">1.3 µs</td><td title="CV=22.9% | rounds=14978">5.7 µs</td><td title="CV=48.1% | rounds=15869">6.3 µs</td><td title="CV=48.1% | rounds=15869">52.5 µs</td><td title="CV=48.1% | rounds=15869">4.0 µs</td><td title="CV=48.1% | rounds=15869">17.9 µs</td><td class="ratio-cell faster">1.5x faster</td></tr>
+<tr><td>Bind And Log</td><td>zerodep</td><td>structlog</td><td>11.6 µs</td><td>22.4 µs</td><td>86.1K</td><td>44.7K</td><td title="CV=18.6% | rounds=18369">10.9 µs</td><td title="CV=18.6% | rounds=18369">60.5 µs</td><td title="CV=18.6% | rounds=18369">2.2 µs</td><td title="CV=18.6% | rounds=18369">12.3 µs</td><td title="CV=74.3% | rounds=11747">19.0 µs</td><td title="CV=74.3% | rounds=11747">1.24 ms</td><td title="CV=74.3% | rounds=11747">16.6 µs</td><td title="CV=74.3% | rounds=11747">29.4 µs</td><td class="ratio-cell faster">1.9x faster</td></tr>
+<tr><td>Bound Log</td><td>zerodep</td><td>structlog</td><td>12.0 µs</td><td>22.0 µs</td><td>83.3K</td><td>45.5K</td><td title="CV=18.2% | rounds=18185">11.2 µs</td><td title="CV=18.2% | rounds=18185">62.1 µs</td><td title="CV=18.2% | rounds=18185">2.2 µs</td><td title="CV=18.2% | rounds=18185">12.4 µs</td><td title="CV=36.7% | rounds=15927">17.7 µs</td><td title="CV=36.7% | rounds=15927">123.9 µs</td><td title="CV=36.7% | rounds=15927">8.1 µs</td><td title="CV=36.7% | rounds=15927">41.1 µs</td><td class="ratio-cell faster">1.8x faster</td></tr>
+<tr><td>JSONRendering</td><td>zerodep</td><td>structlog</td><td>9.6 µs</td><td>12.4 µs</td><td>104.6K</td><td>80.7K</td><td title="CV=16.6% | rounds=23558">9.0 µs</td><td title="CV=16.6% | rounds=23558">45.9 µs</td><td title="CV=16.6% | rounds=23558">1.6 µs</td><td title="CV=16.6% | rounds=23558">9.7 µs</td><td title="CV=39.7% | rounds=26055">10.3 µs</td><td title="CV=39.7% | rounds=26055">98.8 µs</td><td title="CV=39.7% | rounds=26055">4.9 µs</td><td title="CV=39.7% | rounds=26055">24.8 µs</td><td class="ratio-cell faster">1.3x faster</td></tr>
+<tr><td>Simple Log</td><td>zerodep</td><td>structlog</td><td>11.5 µs</td><td>13.0 µs</td><td>86.6K</td><td>76.7K</td><td title="CV=44.6% | rounds=13810">9.7 µs</td><td title="CV=44.6% | rounds=13810">57.6 µs</td><td title="CV=44.6% | rounds=13810">5.2 µs</td><td title="CV=44.6% | rounds=13810">28.5 µs</td><td title="CV=16.8% | rounds=13692">12.3 µs</td><td title="CV=16.8% | rounds=13692">74.3 µs</td><td title="CV=16.8% | rounds=13692">2.2 µs</td><td title="CV=16.8% | rounds=13692">13.6 µs</td><td class="ratio-cell faster">1.1x faster</td></tr>
 </tbody></table></div>
 <div class="chart-container"><canvas id="chart_0"></canvas></div>
 
@@ -227,13 +227,13 @@ new Chart(document.getElementById('chart_0'), {
     datasets: [
       {
         label: 'zerodep (ops/s)',
-        data: [166786.24791330294, 161428.25230371128, 189665.38486799528, 181337.8200735794],
+        data: [86115.53173145364, 83321.31508488726, 104595.44143088942, 86599.77147254608],
         backgroundColor: 'rgba(111, 66, 193, 0.8)',
         borderRadius: 4,
       },
       {
         label: "structlog" + ' (ops/s)',
-        data: [93859.53281433365, 100672.17366090248, 162331.72886947935, 121408.9955755166],
+        data: [44741.490054643924, 45451.213086375516, 80739.64868794876, 76737.7446382817],
         backgroundColor: 'rgba(13, 110, 253, 0.6)',
         borderRadius: 4,
       }

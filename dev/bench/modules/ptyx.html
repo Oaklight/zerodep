@@ -145,18 +145,18 @@ td { white-space: nowrap; }
 <h1>ptyx</h1>
 <button class="theme-toggle" id="theme-toggle">☾ Dark</button>
 </div>
-<p class="meta">Version: b93605d | Commit: b93605d3 | 2026-12-24T09:16:48.377051+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-24T09:16:48.377051+00:00"></span></p>
+<p class="meta">Version: 9c98f92 | Commit: 9c98f923 | 2026-12-25T09:37:32.454648+00:00 <span class="time-ago" id="time-ago" data-timestamp="2026-12-25T09:37:32.454648+00:00"></span></p>
 <h2>ptyx</h2>
 <h3>Standalone benchmarks</h3>
 <div class="table-wrap"><table class="standalone-table">
 <thead><tr><th>Operation</th><th>Variant</th><th>Mean</th><th>ops/s</th><th>Min</th><th>Max</th><th>StdDev</th><th>P95</th></tr></thead>
 <tbody>
-<tr><td>Bulk Output</td><td>ptyx</td><td>8.73 ms</td><td>114.5</td><td title="CV=8.3% | rounds=95">8.14 ms</td><td title="CV=8.3% | rounds=95">13.85 ms</td><td title="CV=8.3% | rounds=95">728.4 µs</td><td title="CV=8.3% | rounds=95">9.87 ms</td></tr>
-<tr><td>Bulk Output</td><td>ptyprocess</td><td>179.16 ms</td><td>5.6</td><td title="CV=3.9% | rounds=6">173.54 ms</td><td title="CV=3.9% | rounds=6">192.26 ms</td><td title="CV=3.9% | rounds=6">6.97 ms</td><td title="CV=3.9% | rounds=6">192.26 ms</td></tr>
-<tr><td>Echo Round Trip</td><td>ptyx</td><td>8.21 ms</td><td>121.8</td><td title="CV=3.2% | rounds=97">7.97 ms</td><td title="CV=3.2% | rounds=97">9.44 ms</td><td title="CV=3.2% | rounds=97">266.2 µs</td><td title="CV=3.2% | rounds=97">8.80 ms</td></tr>
-<tr><td>Echo Round Trip</td><td>ptyprocess</td><td>174.46 ms</td><td>5.7</td><td title="CV=0.4% | rounds=6">173.44 ms</td><td title="CV=0.4% | rounds=6">175.38 ms</td><td title="CV=0.4% | rounds=6">717.2 µs</td><td title="CV=0.4% | rounds=6">175.38 ms</td></tr>
-<tr><td>Spawn Teardown</td><td>ptyx</td><td>8.03 ms</td><td>124.5</td><td title="CV=3.4% | rounds=99">7.80 ms</td><td title="CV=3.4% | rounds=99">9.04 ms</td><td title="CV=3.4% | rounds=99">269.7 µs</td><td title="CV=3.4% | rounds=99">8.84 ms</td></tr>
-<tr><td>Spawn Teardown</td><td>ptyprocess</td><td>174.79 ms</td><td>5.7</td><td title="CV=0.7% | rounds=6">173.72 ms</td><td title="CV=0.7% | rounds=6">176.25 ms</td><td title="CV=0.7% | rounds=6">1.16 ms</td><td title="CV=0.7% | rounds=6">176.25 ms</td></tr>
+<tr><td>Bulk Output</td><td>ptyx</td><td>13.30 ms</td><td>75.2</td><td title="CV=2.7% | rounds=72">12.71 ms</td><td title="CV=2.7% | rounds=72">14.16 ms</td><td title="CV=2.7% | rounds=72">364.5 µs</td><td title="CV=2.7% | rounds=72">13.99 ms</td></tr>
+<tr><td>Bulk Output</td><td>ptyprocess</td><td>238.22 ms</td><td>4.2</td><td title="CV=0.7% | rounds=5">237.02 ms</td><td title="CV=0.7% | rounds=5">241.32 ms</td><td title="CV=0.7% | rounds=5">1.76 ms</td><td title="CV=0.7% | rounds=5">241.32 ms</td></tr>
+<tr><td>Echo Round Trip</td><td>ptyx</td><td>12.84 ms</td><td>77.9</td><td title="CV=4.6% | rounds=76">12.26 ms</td><td title="CV=4.6% | rounds=76">15.84 ms</td><td title="CV=4.6% | rounds=76">594.9 µs</td><td title="CV=4.6% | rounds=76">14.08 ms</td></tr>
+<tr><td>Echo Round Trip</td><td>ptyprocess</td><td>236.14 ms</td><td>4.2</td><td title="CV=0.2% | rounds=5">235.83 ms</td><td title="CV=0.2% | rounds=5">236.74 ms</td><td title="CV=0.2% | rounds=5">378.4 µs</td><td title="CV=0.2% | rounds=5">236.74 ms</td></tr>
+<tr><td>Spawn Teardown</td><td>ptyx</td><td>12.52 ms</td><td>79.9</td><td title="CV=4.5% | rounds=73">11.74 ms</td><td title="CV=4.5% | rounds=73">14.96 ms</td><td title="CV=4.5% | rounds=73">557.7 µs</td><td title="CV=4.5% | rounds=73">13.51 ms</td></tr>
+<tr><td>Spawn Teardown</td><td>ptyprocess</td><td>236.75 ms</td><td>4.2</td><td title="CV=1.0% | rounds=5">234.85 ms</td><td title="CV=1.0% | rounds=5">240.78 ms</td><td title="CV=1.0% | rounds=5">2.42 ms</td><td title="CV=1.0% | rounds=5">240.78 ms</td></tr>
 </tbody></table></div>
 
 <div class="trend-section" id="trend-section" style="display:none">

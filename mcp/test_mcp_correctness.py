@@ -795,6 +795,41 @@ class TestJsonTransport:
         run(body())
         assert server.requests_for("DELETE")
 
+    def test_close_reaps_reply_tasks_before_closing_the_client(self):
+        class Client:
+            def __init__(self, reply_started, reply_finished):
+                self.reply_started = reply_started
+                self.reply_finished = reply_finished
+
+            async def request(self, *args, **kwargs):
+                self.reply_started.set()
+                try:
+                    await asyncio.Future()
+                finally:
+                    self.reply_finished.set()
+
+            async def aclose(self):
+                assert self.reply_finished.is_set(), (
+                    "HTTP client closed before the reply task finished"
+                )
+
+        async def body():
+            reply_started = asyncio.Event()
+            reply_finished = asyncio.Event()
+            transport = StreamableHTTPTransport("https://example.test/mcp")
+            transport._client = Client(reply_started, reply_finished)
+            transport._dispatch_incoming(
+                {"jsonrpc": "2.0", "id": "ping-1", "method": "ping"}
+            )
+            await asyncio.wait_for(reply_started.wait(), timeout=1)
+
+            await transport.close()
+
+            assert reply_finished.is_set()
+            assert transport._background == set()
+
+        run(body())
+
     def test_delete_405_is_not_an_error(self, server_factory):
         server = server_factory("delete_405")
 

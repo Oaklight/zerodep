@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generated": "2026-12-24T11:30:56.276243+00:00",
+  "generated": "2026-12-31T21:05:30.455923+00:00",
   "modules": {
     "a2a": {
       "description": "A2A (Agent-to-Agent Protocol) - Zero-dependency Python implementation",
@@ -193,7 +193,7 @@
       "deps": [],
       "tier": "subsystem",
       "category": "network",
-      "last_updated": "2026-12-24T05:08:11-06:00",
+      "last_updated": "2026-12-24T05:30:58-06:00",
       "content_hash": "3c0090f45870879ed7b5eeeb0e554cc28d13d7819b607a27d41e1cb6ce3da325"
     },
     "httpserver": {
@@ -293,7 +293,7 @@
         "mcp/mcp.py"
       ],
       "primary_file": "mcp/mcp.py",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "deps": [
         "jsonrpc",
         "httpclient",
@@ -302,7 +302,7 @@
       "tier": "subsystem",
       "category": "protocol",
       "last_updated": "2026-12-24T05:08:11-06:00",
-      "content_hash": "80bc2de3168e744897ff092ca062c8f9aa5e7699c0a8ecff5f5bd48420f7db00"
+      "content_hash": "932eaf2cdbf58fbcf4bc61eea693aaf9a829b6d95c42b4dec1bbd4af0632211c"
     },
     "mcp_server": {
       "description": "Stdlib-only Model Context Protocol server and native transports",

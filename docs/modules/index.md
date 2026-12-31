@@ -25,7 +25,7 @@ title: 模块概览
 | [dotenv](dotenv.md) | 0.3.1 | 2026-04-27 |
 | [filelock](filelock.md) | 0.3.0 | 2026-04-27 |
 | [frontmatter](frontmatter.md) | 0.3.6 | 2026-12-18 |
-| [httpclient](httpclient.md) | 0.8.3 | 2026-12-18 |
+| [httpclient](httpclient.md) | 0.9.0 | 2026-12-24 |
 | [httpserver](httpserver.md) | 0.10.2 | 2026-12-23 |
 | [jsonrpc](jsonrpc.md) | 0.5.1 | 2026-12-23 |
 | [jsonschema](jsonschema.md) | 0.4.7 | 2026-12-18 |
@@ -33,8 +33,8 @@ title: 模块概览
 | [jwt](jwt.md) | 0.2.2 | 2026-12-02 |
 | [llmstxt](llmstxt.md) | 0.1.1 | 2026-04-27 |
 | [markdown](markdown.md) | 0.4.5 | 2026-12-18 |
-| [mcp](mcp.md) | 0.4.4 | 2026-12-02 |
-| [mcp_server](mcp_server.md) | 0.1.0 | 2026-12-23 |
+| [mcp](mcp.md) | 0.5.1 | 2026-12-24 |
+| [mcp_server](mcp_server.md) | 0.1.1 | 2026-12-24 |
 | [multipart](multipart.md) | 0.1.0 | 2026-05-16 |
 | [persistdict](persistdict.md) | 0.4.1 | 2026-04-27 |
 | [png](png.md) | 0.1.1 | 2026-04-27 |
@@ -54,7 +54,7 @@ title: 模块概览
 | [skills](skills.md) | 0.5.1 | 2026-11-22 |
 | [soup](soup.md) | 0.9.1 | 2026-12-12 |
 | [sparse_search](sparse_search.md) | 0.4.0 | 2026-04-27 |
-| [sse](sse.md) | 0.4.2 | 2026-11-28 |
+| [sse](sse.md) | 0.4.3 | 2026-12-24 |
 | [structlog](structlog.md) | 0.3.0 | 2026-04-27 |
 | [synctex](synctex.md) | 0.2.0 | 2026-05-02 |
 | [tabulate](tabulate.md) | 0.1.2 | 2026-10-22 |

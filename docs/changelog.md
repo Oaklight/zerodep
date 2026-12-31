@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 问题修复
+
+- **mcp**（v0.5.1）：在关闭旧版会话或 HTTP 客户端前回收已取消的 Streamable HTTP 回复任务，避免关闭传输时回复 POST 的生命周期超出传输。（[#390](https://github.com/Oaklight/zerodep/pull/390)）
+
 ## [2026.12.25] - 2026-12-25
 
 ### 新功能

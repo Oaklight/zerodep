@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- **mcp** (v0.5.1): reap cancelled Streamable HTTP reply tasks before closing the legacy session or HTTP client, preventing reply POSTs from outliving the transport during shutdown. ([#390](https://github.com/Oaklight/zerodep/pull/390))
+
 ## [2026.12.25] - 2026-12-25
 
 ### Features
